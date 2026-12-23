@@ -2,6 +2,10 @@
 
 Point at a strange line of code and find out why it exists.
 
+[![Tracing a line in Flask: git blame stops at a 2023 commit that only moved the code. The tool goes on to a 2022 commit that wrote the comment and a 2013 commit that explains it.](docs/demo.webp)](docs/demo.mp4)
+
+[Watch with sound](docs/demo.mp4) (25 seconds)
+
 `git blame` names the last commit to touch a line, which may only have reformatted or moved it. This tool follows the line
 back through its history, including renames and moves between files, and flags the commits that only changed formatting. It runs as
 an MCP server, so Claude Code can read the evidence and answer with commit ids.
