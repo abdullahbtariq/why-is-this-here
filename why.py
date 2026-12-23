@@ -156,8 +156,9 @@ def moved_from(repo: Path, commit: Commit, text: list[str]) -> tuple[str, int, s
     if offset is None:
         return None
     n = int(start[1]) + offset
-    # -C twice also searches other files. 20 is how many letters and digits must match, so short lines don't.
-    blame = git(repo, "blame", "--porcelain", "-C20", "-C20", "-L", f"{n},{n}", commit.sha, "--", commit.file)
+    # -C only looks in files the same commit changed, which a real move must. Using it twice would search every file and
+    # match common lines by accident. 20 is how many letters and digits must match, so short lines don't.
+    blame = git(repo, "blame", "--porcelain", "-C20", "-L", f"{n},{n}", commit.sha, "--", commit.file)
     sha, line = blame.split()[:2]
     if sha == commit.sha:
         return None

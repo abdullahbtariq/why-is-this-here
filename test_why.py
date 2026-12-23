@@ -101,6 +101,12 @@ def test_follows_a_line_moved_to_another_file(repo):
     assert (found[0].subject, found[0].moved_from) == ("Split files", "app.py")
     assert found[1].subject == "Limit retries"
 
+    # The same line in a new file isn't a move if the commit left the old file alone.
+    (repo / "other.py").write_text(line, encoding="utf-8")
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "Add other"], check=True)
+    assert [(c.subject, c.moved_from) for c in why.why_line(repo, "other.py", 1)] == [("Add other", "")]
+
 
 def test_search_by_meaning(repo, monkeypatch):
     np = pytest.importorskip("numpy")
