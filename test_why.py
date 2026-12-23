@@ -75,6 +75,11 @@ def test_line_was_there(old, new, expected):
     assert why.line_was_there(diff) is expected
 
 
+def test_replaced_lines():
+    diff = "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n@@ -5,2 +5 @@ def f():\n-c\n-d\n+e\n@@ -9,0 +9,2 @@\n+g\n+h"
+    assert [why.replaced_lines(diff, n) for n in (1, 5, 6, 10)] == [["-a"], ["-c", "-d"], [], []]
+
+
 def test_small_deletion_is_a_real_change(repo):
     (repo / "app.py").write_text('import x\nWAIT = f("a")\n', encoding="utf-8")
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=T", "-c", "user.email=t@example.com",

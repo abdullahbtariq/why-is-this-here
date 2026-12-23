@@ -51,7 +51,7 @@ def git(repo: Path, *args: str) -> str:
     # stdin=DEVNULL: otherwise git inherits the MCP server's stdin, which carries the protocol.
     done = subprocess.run(
         ["git", "-C", str(repo), "-c", "core.quotePath=false", *args],
-        stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace",
+        check=False, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace",
     )
     if done.returncode:
         raise WhyError(done.stderr.strip() or f"git {args[0]} failed")
@@ -80,9 +80,23 @@ def line_was_there(diff: str) -> bool:
 
 
 @lru_cache(maxsize=1024)
+def file_diff(repo: Path, sha: str, file: str) -> str:
+    """Everything one commit changed in one file."""
+    return git(repo, "show", "--format=", "--unified=0", "--no-ext-diff", "--no-textconv", sha, "--", file)
+
+
+def replaced_lines(diff: str, line: int) -> list[str]:
+    """The removed lines of the change that produced this line number."""
+    for hunk in re.split(r"^(?=@@ )", diff, flags=re.MULTILINE)[1:]:
+        start, count = re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))?", hunk).groups(default="1")
+        if int(start) <= line < int(start) + int(count):
+            return [ln for ln in hunk.splitlines()[1:] if ln.startswith("-")]
+    return []
+
+
 def mostly_formatting(repo: Path, sha: str, file: str) -> bool:
     """True if a commit kept at least 90% of the tokens it touched in a file."""
-    diff = git(repo, "show", "--format=", "--no-ext-diff", "--no-textconv", sha, "--", file)
+    diff = file_diff(repo, sha, file)
     old, new = Counter(tokens(diff, "-")), Counter(tokens(diff, "+"))
     return 2 * (old & new).total() >= 0.9 * (old.total() + new.total()) > 0
 
@@ -119,9 +133,14 @@ def trace(repo: Path, sha: str, line: int, file: str, limit: int) -> list[Commit
     ))
     for c in commits:
         header, at, hunk = c.detail.partition("@@")
-        path = re.search(r"^\+\+\+ b/(.+?)\t?$", header, re.M)
+        path = re.search(r"^\+\+\+ b/(.+?)\t?$", header, re.MULTILINE)
         c.file = path[1] if path else ""
         c.detail = at + hunk
+        start = re.match(r"@@ -\S+ \+(\d+)", c.detail)
+        if c.file and start and not tokens(c.detail, "-"):
+            # Newer git versions (seen in 2.56) leave out the lines a change replaced, so look them up.
+            first, *rest = c.detail.splitlines()
+            c.detail = "\n".join([first, *replaced_lines(file_diff(repo, c.sha, c.file), int(start[1])), *rest])
         # Known limit: a small real deletion inside a big reformat still gets flagged, so commits are never hidden.
         c.cosmetic = bool(c.file) and line_was_there(c.detail) and mostly_formatting(repo, c.sha, c.file)
     return commits

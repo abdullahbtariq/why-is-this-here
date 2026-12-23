@@ -28,7 +28,7 @@ FLOORS = {"past Black": 0.95, "same as git": 0.65, "words top 10": 0.72}
 def blame(file: str, *flags: str) -> list[str]:
     """The commit git blame gives for each line of a file."""
     out = why.git(REPO, "blame", "--porcelain", *flags, "HEAD", "--", file)
-    return re.findall(r"^([0-9a-f]{40}) \d+ \d+", out, re.M)
+    return re.findall(r"^([0-9a-f]{40}) \d+ \d+", out, re.MULTILINE)
 
 
 def line_cases(half: int) -> tuple[list, list, float]:
@@ -81,7 +81,7 @@ def search_cases(half: int) -> list[tuple[str, set[str]]]:
         for number in re.findall(r"#(\d+)\b", f"{c.subject}\n{c.body}"):
             by_id.setdefault(number, []).append(c)
     cases = []
-    for entry in re.split(r"^-   ", (REPO / "CHANGES.rst").read_text(encoding="utf-8"), flags=re.M)[1:]:
+    for entry in re.split(r"^-   ", (REPO / "CHANGES.rst").read_text(encoding="utf-8"), flags=re.MULTILINE)[1:]:
         entry = entry.split("\n\n")[0]
         ids = re.findall(r":(?:issue|pr):`(\d+)`", entry)
         answers = [c for i in ids for c in by_id.get(i, [])]
@@ -147,6 +147,7 @@ def searches(half: int) -> dict[str, float]:
 
 def main(split: str, *parts: str) -> None:
     half = {"dev": 0, "test": 1}[split]
+    print(why.git(REPO, "version").strip())
     print(f"Flask {why.git(REPO, 'rev-parse', '--short', 'HEAD').strip()}, {split} half")
     scores = searches(half) | ({} if parts else lines(half, verbose=split == "dev"))
     low = [f"{name} is {scores[name]:.0%}, floor {floor:.0%}"
