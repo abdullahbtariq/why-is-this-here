@@ -24,7 +24,7 @@ FIELDS = "%x00%H%x00%as%x00%an%x00%s%x00%b%x00"  # NUL can't appear in a commit 
 MAX_DIFF = 1500
 CODE_FILES = re.compile(r"\.(py|pyi|pyx|c|h|cc|cpp|hpp|cs|go|java|js|jsx|kt|php|rb|rs|scala|sh|sql|swift|ts|tsx)\"?$")
 CODE_WORDS = 300  # per commit, most frequent first, so that huge commits don't match everything
-MEANING_WEIGHT = 1.0  # in search, against 1 for words
+MEANING_WEIGHT = 0.25  # against 1 for words. Chosen with `python eval.py tune`
 CODE_COMMITS = 20_000  # only the newest ones, so that a first search can't run for many minutes
 
 
