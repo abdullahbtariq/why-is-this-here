@@ -125,6 +125,27 @@ def why_line(repo: Path, file: str, line: int, limit: int = 10) -> list[Commit]:
     return commits
 
 
+def around(repo: Path, file: str, line: int) -> str:
+    """The line with 5 neighbours each way, under the function and class it sits in."""
+    # git grep reads the working copy but, unlike open(), won't follow a symlink out of the repo.
+    code = git(repo, "grep", "-h", "-a", "--no-color", "--no-column", "--no-line-number", "-e", "", "--",
+               f":(literal){file}").split("\n")
+    shown = set(range(max(1, line - 5), min(len(code) - 1, line + 5) + 1))
+    indent = len(code[line - 1]) - len(code[line - 1].lstrip())
+    for n in range(line - 1, 0, -1):
+        text = code[n - 1].strip()
+        depth = len(code[n - 1]) - len(code[n - 1].lstrip())
+        if text and depth < indent and text[0] not in ")]}":
+            shown.add(n)
+            indent = depth
+    return "\n".join(f"{'>' if n == line else ' '}{n:>5}  {clip(code[n - 1].rstrip(), 200)}" for n in sorted(shown))
+
+
+def explain(repo: Path, file: str, line: int) -> str:
+    history = render(why_line(repo, file, line))  # first, because it rejects bad paths and lines
+    return f"{file} today:\n{around(repo, file, line)}\n\n----\n\n{history}"
+
+
 def trace(repo: Path, sha: str, line: int, file: str, limit: int) -> list[Commit]:
     """Follow one line back through a file and its renames."""
     commits = parse_log(git(
@@ -248,8 +269,8 @@ def serve(repo: Path) -> None:
     @server.tool(name="why_line")
     @readable_errors()
     def why_line_tool(file: str, line: int) -> str:
-        """Commits that shaped one line, newest first, each with its change to that line. File is relative to the repo root."""
-        return render(why_line(repo, file, line))
+        """The code around one line, then the commits that shaped it, newest first. File is relative to the repo root."""
+        return explain(repo, file, line)
 
     @server.tool()
     @readable_errors()
@@ -288,7 +309,7 @@ def main(argv: list[str]) -> None:
             if not path.is_file():
                 raise WhyError(f"no such file: {file}")
             root = repo_root(path.parent)
-            print(render(why_line(root, path.relative_to(root.resolve()).as_posix(), int(line))))
+            print(explain(root, path.relative_to(root.resolve()).as_posix(), int(line)))
         case _:
             raise WhyError((__doc__ or "").strip())
 

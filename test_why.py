@@ -31,6 +31,20 @@ def test_line_history_flags_formatting(repo):
     assert found[1].body == "Seen in the March outage."
 
 
+def test_shows_which_function_a_repeated_line_is_in(repo):
+    body = "        # same comment\n" + "        step()\n" * 9 + "        return 1  # end\n"
+    code = f"class Group:\n    def get(self):\n{body}\n    def list(\n        self,\n    ):\n{body}"
+    (repo / "app.py").write_text(code, encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=T", "-c", "user.email=t@example.com",
+                    "commit", "-qam", "Add group"], check=True)
+    last = code.count("\n")
+    shown = why.around(repo, "app.py", last)
+    assert "class Group" in shown and "def list(" in shown and "def get" not in shown
+    assert shown.splitlines()[-1] == f">{last:>5}          return 1  # end"
+    assert why.around(repo, "app.py", 1).startswith(">    1  class Group:")
+    assert "today:" in why.explain(repo, "app.py", 1)
+
+
 def test_line_number_follows_uncommitted_edits(repo):
     (repo / "app.py").write_text('import x\nnew = 1\nWAIT = f("a", 30,)\n', encoding="utf-8")
     assert len(why.why_line(repo, "app.py", 3)) == 3
