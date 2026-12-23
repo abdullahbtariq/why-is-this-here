@@ -1,0 +1,35 @@
+name: compare embedding models
+# Run it from the Actions tab. Each model gets its own machine, so no local GPU is needed.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [all-minilm, nomic-embed-text, embeddinggemma, "qwen3-embedding:0.6b", bge-m3]
+    env:
+      WHY_MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install numpy
+      - run: curl -fsSL https://ollama.com/install.sh | sh
+      - name: Start Ollama and get the model
+        run: |
+          curl -fs http://localhost:11434/api/version || (nohup ollama serve > ollama.log 2>&1 &)
+          curl -fs --retry 20 --retry-delay 2 --retry-all-errors http://localhost:11434/api/version
+          ollama pull "$WHY_MODEL"
+      - run: git clone -q --single-branch https://github.com/pallets/flask .eval/flask
+      - run: git -C .eval/flask checkout -q 49943b5a
+      - name: Embed Flask's history
+        working-directory: .eval/flask
+        run: time python ../../why.py embed
+      - name: Score on the tuning half
+        shell: bash # turns on pipefail, so a failed eval fails the step
+        run: python eval.py dev search | tee -a "$GITHUB_STEP_SUMMARY"

@@ -2,6 +2,7 @@ import subprocess
 
 import pytest
 
+import vectors
 import why
 
 
@@ -79,3 +80,43 @@ def test_small_deletion_is_a_real_change(repo):
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=T", "-c", "user.email=t@example.com",
                     "commit", "-qam", "Drop the wait"], check=True)
     assert not why.why_line(repo, "app.py", 2)[0].cosmetic
+
+
+def test_follows_a_line_moved_to_another_file(repo):
+    line = "RETRY_LIMIT_FOR_BANK = compute_limit(30)\n"
+    git = ["git", "-C", str(repo), "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false"]
+    steps = [("Limit retries", {"app.py": "import x\n" + line}),
+             ("Split files", {"app.py": "import x\n", "limits.py": "import y\n" + line})]
+    for message, files in steps:
+        for name, text in files.items():
+            (repo / name).write_text(text, encoding="utf-8")
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "commit", "-qm", message], check=True)
+    found = why.why_line(repo, "limits.py", 2)
+    assert (found[0].subject, found[0].moved_from) == ("Split files", "app.py")
+    assert found[1].subject == "Limit retries"
+
+
+def test_search_by_meaning(repo, monkeypatch):
+    np = pytest.importorskip("numpy")
+    # Stand-in for a model: "sluggish" and "Wait" point the same way although they share no words.
+    monkeypatch.setattr(vectors, "embed", lambda texts, timeout=0: np.array(
+        [[1.0, 0.0] if "Wait" in t or "sluggish" in t else [0.0, 1.0] for t in texts], dtype=np.float32))
+    assert why.search(repo, "sluggish") == []
+    commits = why.parse_log(why.git(repo, "log", f"--format={why.FIELDS}"))
+    assert vectors.build(why.vector_cache(repo), commits) == 4
+    assert vectors.build(why.vector_cache(repo), commits) == 0  # nothing new, nothing recomputed
+    assert why.search(repo, "sluggish")[0].subject.startswith("Wait")
+
+
+def test_search_works_when_ollama_is_down(repo, monkeypatch):
+    np = pytest.importorskip("numpy")
+    cache = why.vector_cache(repo)
+    cache.parent.mkdir(parents=True)
+    np.savez(cache, shas=np.array(["0" * 40]), vectors=np.ones((1, 2)))
+    monkeypatch.setattr(vectors, "URL", "http://127.0.0.1:9")
+    assert why.search(repo, "bank")[0].subject.startswith("Wait")
+
+
+def test_fuse_rewards_agreement():
+    assert why.fuse(["a", "b"], ["b", "c"])[0] == "b"

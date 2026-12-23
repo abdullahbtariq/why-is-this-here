@@ -17,3 +17,16 @@ jobs:
       - run: pip install -r requirements.txt pytest ruff
       - run: ruff check --line-length 120 .
       - run: pytest -q
+
+  quality:
+    # Fails the build if retrieval on Flask drops below the floors in eval.py.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: git clone -q --single-branch https://github.com/pallets/flask .eval/flask
+      - run: git -C .eval/flask checkout -q 49943b5a
+      - run: python eval.py dev

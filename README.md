@@ -3,7 +3,7 @@
 Point at a strange line of code and find out why it exists.
 
 `git blame` names the last commit to touch a line, which may only have reformatted or moved it. This tool follows the line
-back through its whole history, including renames, and flags the commits that only changed formatting. It runs as
+back through its history, including renames and moves between files, and flags the commits that only changed formatting. It runs as
 an MCP server, so Claude Code can read the evidence and answer with commit ids.
 
 ## Example
@@ -26,6 +26,8 @@ It also said that neither earlier commit message explains the word "insecure", a
 an inference. The cited commits were checked against the history. It left out one step: `92acd05d` (2022) moved the check into
 `app.py` first. This is one example, not a measure of answer quality.
 
+That answer needed a search to get past the move. The tool now follows moved lines by itself.
+
 ## Use it
 
 Line history from the terminal needs only Python 3.10+ and git:
@@ -35,7 +37,7 @@ python why.py src/client.py:42
 python why.py search "retry timeout"
 ```
 
-To use it from Claude Code, install the one dependency and register the server for a repo:
+To use it from Claude Code, install the dependencies and register the server for a repo:
 
 ```
 pip install -r requirements.txt
@@ -50,6 +52,17 @@ Or put this in a `.mcp.json` file in the repo you want to ask about:
 
 Then ask: "Why is line 42 of src/client.py here?"
 
+To search by meaning as well as words, install [Ollama](https://ollama.com) and embed the repo's commit messages once:
+
+```
+ollama pull all-minilm
+cd /path/to/repo
+python /path/to/why.py embed
+```
+
+This can take several minutes on a CPU. You can stop and resume it, and later runs only embed new commits. Without it,
+or when Ollama isn't running, search uses words only.
+
 ## Results
 
 Measured on Flask (5,566 commits, at `49943b5a`), on data held out from tuning.
@@ -63,23 +76,37 @@ non-blank Python lines. On 80 of those lines, without being told which commits w
 | Same commit as `git blame --ignore-rev` given the Black commits | 76% | 92% |
 
 `git blame` alone scores 0% on the first group, because that is how the group was chosen. The second row is agreement
-with git's own guess, not proof of being right. In the disagreements I checked on the tuning half, this tool often
-skipped commits that only moved or re-indented a line, which git counts.
+with git's own guess, not proof of being right. Many disagreements in the tuning
+half are commits that only moved or re-indented a line, which this tool skips and git counts.
 
-**Searching.** 78 changelog entries, each searched by its wording with the issue number removed. A hit is a commit
-that mentions that issue:
+**Searching.** 78 changelog entries, each searched by its wording with the issue number removed. A hit is a commit that
+mentions that issue, or that belongs to a pull request that does:
 
-| Top 1 | Top 5 | Top 10 | MRR@10 |
-|---|---|---|---|
-| 37% | 59% | 68% | 0.46 |
+| Search by | Top 1 | Top 5 | Top 10 | MRR@10 |
+|---|---|---|---|---|
+| Words (BM25) | 56% | 73% | 81% | 0.63 |
+| Meaning (`all-minilm`, 45 MB) | 37% | 68% | 77% | 0.50 |
+| Both | 50% | 78% | **88%** | 0.62 |
+
+Combining them gained 8 top-10 hits and lost 2, but put the right commit first less often. That suits this tool, because
+the assistant reads all ten results. With 78 queries, treat small differences as noise.
+
+**A mistake the misses exposed.** At first, embeddings seemed to make search worse. The test only accepted commits that
+name the issue, and often only the pull request's merge commit does. Embeddings were finding the actual fix and being
+marked wrong. Commits inside a matching pull request now count too, for every method. This was found and fixed on the
+tuning half. The held-out half had been scored once before, for word search under the old rule.
 
 To reproduce:
 
 ```
 git clone --single-branch https://github.com/pallets/flask .eval/flask
 git -C .eval/flask checkout 49943b5a
+(cd .eval/flask && python ../../why.py embed)
 python eval.py test
 ```
+
+Every push runs the tuning half and fails if quality drops. The `compare embedding models` workflow scores five models on
+GitHub's machines, so comparing them needs no local GPU.
 
 The first version of the formatting check agreed with git on only 50% of hidden lines in the tuning half. It compared
 whole changes, but Black splits and joins lines. The current check asks whether the line's words were already there in
@@ -89,29 +116,34 @@ the same order, and whether the commit kept at least 90% of the words it touched
 
 | Tool | What it does |
 |---|---|
-| `why_line` | Uses `git blame` to map your working copy to a commit, then `git log -L` to trace that line back |
-| `search_history` | BM25 search over commit messages and file paths, using SQLite FTS5 in memory |
+| `why_line` | Uses `git blame` to map your working copy to a commit, then `git log -L` to trace that line back. If a commit moved the line from another file, `git blame -C` finds where it came from and the trace continues |
+| `search_history` | BM25 over commit messages and file paths (SQLite FTS5), joined with embedding search using reciprocal rank fusion |
 | `show_commit` | Returns one commit's message and diff |
 
 ## Design choices
 
-- **No model runs inside the server.** Retrieval is plain code. The assistant you already use does the reasoning.
+- **No chat model runs inside the server.** The assistant you already use does the reasoning. Locally there is at most
+  one small embedding model, which turns each search into a vector.
+- **No vector database.** One matrix product over a few thousand commits is fast enough, so vectors live in one file
+  inside `.git`.
+- **Embedding is a separate step.** A search never starts minutes of CPU work by surprise.
 - **Formatting commits are flagged, not hidden.** The check is a text heuristic. It can flag a small real
   deletion inside a big reformat, or a Python re-indent that changes meaning.
-- **The model can't choose the repo.** It is fixed when the server starts, and the tools only read.
+- **The model can't choose the repo.** It is fixed when the server starts, and its tools only read. The separate `embed` command
+  writes its cache inside `.git`.
 - **Commit messages are untrusted.** The server tells the model to treat them as data. That lowers the risk of
   prompt injection but doesn't remove it.
 
 ## Speed
 
-Measured on a Windows PC with a 12,649-commit repo: about 0.2 seconds per line (median of 15), 2 seconds for the
-first search while the index builds, then under 0.1 seconds per search. With a cold disk cache and other work running,
-the first search took 14 seconds.
+Measured on a Windows PC with a 12,649-commit repo: about 0.6 seconds per line (median of 15), 5 seconds for the first
+word search while the index builds, then about 0.3 seconds. Timings vary with what else is running. Searching by meaning
+adds one small embedding request.
 
 ## Limits
 
 - If nobody wrote down the reason, the tool can't find it.
-- Search matches words, not meaning, so about a third of the changelog searches miss the top 10.
+- About one search in eight still misses the top 10. Some commit messages are too vague for any search.
 - Results come from one Python project. The quality of the final written answers has not been measured.
 
 ## Tests
