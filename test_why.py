@@ -66,6 +66,24 @@ def test_search(repo):
         why.search(repo, "?!")
 
 
+def test_search_finds_changed_code_but_not_changelogs(repo):
+    git = ["git", "-C", str(repo), "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false"]
+    (repo / "app.py").write_text("import x\ndef walk_modules_iter(): pass\n", encoding="utf-8")
+    (repo / "CHANGES.md").write_text("- Added a zebra.\n", encoding="utf-8")
+    subprocess.run([*git, "add", "."], check=True)
+    subprocess.run([*git, "commit", "-qm", "Tidy up"], check=True)
+    assert why.search(repo, "walk_modules_iter")[0].subject == "Tidy up"
+    assert why.search(repo, "zebra") == []
+    head = why.git(repo, "rev-parse", "HEAD").strip()
+    saved = why.saved_code_words(repo, [head])
+    assert "walk_modules_iter" in saved[head] and len(saved) == 5
+    why.code_words, original = None, why.code_words  # a second run must read everything from the saved file
+    try:
+        assert why.saved_code_words(repo, [head]) == saved
+    finally:
+        why.code_words = original
+
+
 @pytest.mark.parametrize("bad", ["--output=x", "HEAD", ""])
 def test_show_rejects_non_ids(repo, bad):
     with pytest.raises(why.WhyError):

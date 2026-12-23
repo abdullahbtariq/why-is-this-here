@@ -1,7 +1,7 @@
 """Why Is This Here? Ask a codebase why a line exists and get the commits that explain it.
 
   python why.py path/to/file.py:42        history of one line, formatting-only commits flagged
-  python why.py search "retry on timeout" search commit messages by words, and by meaning after `embed`
+  python why.py search "retry on timeout" search messages and changed code; also by meaning after `embed`
   python why.py embed                     compute embeddings for this repo once (needs Ollama)
   python why.py mcp [repo]                MCP server, so Claude Code can do both
 """
@@ -12,7 +12,8 @@ import sqlite3
 import subprocess
 import sys
 from collections import Counter
-from contextlib import contextmanager
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -21,6 +22,10 @@ import vectors
 
 FIELDS = "%x00%H%x00%as%x00%an%x00%s%x00%b%x00"  # NUL can't appear in a commit message
 MAX_DIFF = 1500
+CODE_FILES = re.compile(r"\.(py|pyi|pyx|c|h|cc|cpp|hpp|cs|go|java|js|jsx|kt|php|rb|rs|scala|sh|sql|swift|ts|tsx)\"?$")
+CODE_WORDS = 300  # per commit, most frequent first, so that huge commits don't match everything
+MEANING_WEIGHT = 1.0  # in search, against 1 for words
+CODE_COMMITS = 20_000  # only the newest ones, so that a first search can't run for many minutes
 
 
 class WhyError(Exception):
@@ -186,40 +191,94 @@ def moved_from(repo: Path, commit: Commit, text: list[str]) -> tuple[str, int, s
     return sha, int(line), next(ln[9:] for ln in blame.splitlines() if ln.startswith("filename "))
 
 
+def code_words(repo: Path, shas: list[str]) -> Iterator[tuple[str, str]]:
+    """The words on the changed lines of each commit's source files, and the functions around them.
+
+    Docs and changelogs are left out: a changelog repeats what the message says, often in the same commit.
+    """
+    command = ["git", "-C", str(repo), "-c", "core.quotePath=false", "log", "--no-walk=unsorted", "--stdin", "--patch",
+               "--unified=0", "--no-color", "--no-ext-diff", "--no-textconv", "--format=%x00%H"]
+    # Read line by line, because the changes of a whole history can be larger than memory.
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
+        process.stdin.write("\n".join(shas).encode())
+        process.stdin.close()
+        sha, words, is_code = "", Counter(), False
+        for raw in process.stdout:
+            line = raw[:1000].decode("utf-8", "replace").rstrip()  # longer lines are generated or minified
+            if line.startswith("\0"):
+                if sha:
+                    yield sha, " ".join(w for w, _ in words.most_common(CODE_WORDS))
+                sha, words, is_code = line[1:], Counter(), False
+            elif line.startswith("diff --git "):
+                is_code = bool(CODE_FILES.search(line))
+            elif is_code and line.startswith("@@"):
+                words.update(re.findall(r"\w+", line.split("@@", 2)[-1]))
+            elif is_code and line[:1] in ("+", "-") and line[:3] not in ("+++", "---"):
+                words.update(re.findall(r"\w+", line))
+        if sha:
+            yield sha, " ".join(w for w, _ in words.most_common(CODE_WORDS))
+    if process.returncode:
+        raise WhyError("git could not list the code changes")
+
+
+def saved_code_words(repo: Path, shas: list[str]) -> dict[str, str]:
+    """Code words for the newest commits, kept inside .git so that only new commits are read next time."""
+    path = git_path(repo, "why/code.sqlite")
+    try:
+        path.parent.mkdir(exist_ok=True)
+        db = sqlite3.connect(path, timeout=60)
+        db.execute("CREATE TABLE IF NOT EXISTS code (sha PRIMARY KEY, words)")
+    except (OSError, sqlite3.OperationalError):  # a read-only repo can still be searched, just not saved
+        db = sqlite3.connect(":memory:")
+        db.execute("CREATE TABLE code (sha PRIMARY KEY, words)")
+    with closing(db), db:
+        have = dict(db.execute("SELECT sha, words FROM code"))
+        if todo := [s for s in shas[:CODE_COMMITS] if s not in have]:
+            found = dict(code_words(repo, todo))
+            db.executemany("INSERT OR IGNORE INTO code VALUES (?,?)", found.items())
+            have |= found
+    return have
+
+
 @lru_cache(maxsize=4)
-def index(repo: Path, head: str) -> sqlite3.Connection:
+def index(repo: Path, head: str, with_code: bool = True) -> sqlite3.Connection:
     """In-memory full-text index. Keyed on HEAD, so a new commit rebuilds it."""
     db = sqlite3.connect(":memory:", check_same_thread=False)
     db.execute("CREATE VIRTUAL TABLE commits USING fts5("
-               "sha UNINDEXED, date UNINDEXED, author UNINDEXED, subject, body, files, tokenize='porter')")
+               "sha UNINDEXED, date UNINDEXED, author UNINDEXED, subject, body, files, code, tokenize='porter')")
     log = parse_log(git(repo, "log", "--name-only", f"--format={FIELDS}", head, "--"))
-    db.executemany("INSERT INTO commits VALUES (?,?,?,?,?,?)",
-                   ((c.sha, c.date, c.author, c.subject, c.body, c.detail) for c in log))
+    code = saved_code_words(repo, [c.sha for c in log]) if with_code else {}
+    db.executemany("INSERT INTO commits VALUES (?,?,?,?,?,?,?)",
+                   ((c.sha, c.date, c.author, c.subject, c.body, c.detail, code.get(c.sha, "")) for c in log))
     return db
 
 
-def vector_cache(repo: Path) -> Path:
+def git_path(repo: Path, name: str) -> Path:
     # Inside .git, so it never shows up in the user's changes and goes away with the repo.
+    return Path(git(repo, "rev-parse", "--path-format=absolute", "--git-path", name).strip())
+
+
+def vector_cache(repo: Path) -> Path:
     name = re.sub(r"\W+", "-", vectors.MODEL)
-    return Path(git(repo, "rev-parse", "--path-format=absolute", "--git-path", f"why/{name}.npz").strip())
+    return git_path(repo, f"why/{name}.npz")
 
 
-def by_words(db: sqlite3.Connection, query: str, limit: int) -> list[str]:
-    """BM25 over subject, body and file paths."""
+def by_words(db: sqlite3.Connection, query: str, limit: int, title_weight: int = 2) -> list[str]:
+    """BM25 over subject, body, file paths and changed code."""
     words = re.findall(r"\w+", query)
     if not words:
         raise WhyError("the search needs at least one word")
-    rows = db.execute("SELECT sha FROM commits WHERE commits MATCH ? ORDER BY rank LIMIT ?",
-                      (" OR ".join(f'"{w}"' for w in words), limit))
+    rows = db.execute("SELECT sha FROM commits WHERE commits MATCH ? ORDER BY bm25(commits, 0, 0, 0, ?) LIMIT ?",
+                      (" OR ".join(f'"{w}"' for w in words), title_weight, limit))
     return [sha for sha, in rows]
 
 
-def fuse(*rankings: list[str]) -> list[str]:
+def fuse(words: list[str], meaning: list[str], meaning_weight: float = MEANING_WEIGHT) -> list[str]:
     """Reciprocal rank fusion: reward commits that rank well in either list, without comparing raw scores."""
     scores: Counter[str] = Counter()
-    for ranking in rankings:
+    for ranking, weight in ((words, 1), (meaning, meaning_weight)):
         for place, sha in enumerate(ranking, 1):
-            scores[sha] += 1 / (60 + place)  # 60 is the constant from the original RRF paper
+            scores[sha] += weight / (60 + place)  # 60 is the constant from the original RRF paper
     return [sha for sha, _ in scores.most_common()]
 
 
@@ -275,7 +334,7 @@ def serve(repo: Path) -> None:
     @server.tool()
     @readable_errors()
     def search_history(query: str) -> str:
-        """Search commit messages and file paths. Use words a commit author would have written."""
+        """Search commit messages, file paths and changed code. Names of functions, settings and classes work well."""
         return render(search(repo, query))
 
     @server.tool()
