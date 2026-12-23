@@ -1,0 +1,182 @@
+{
+ "src/flask/sansio/blueprints.py:84": {
+  "file": "src/flask/sansio/blueprints.py",
+  "line": 84,
+  "history": "thin",
+  "code": "   81  \n   82          #: A dictionary with URL defaults that is added to each and every\n   83          #: URL that was defined with the blueprint.\n   84          self.url_defaults = dict(self.blueprint.url_values_defaults)\n   85          self.url_defaults.update(self.options.get(\"url_defaults\", ()))\n   86  \n   87      def add_url_rule("
+ },
+ "src/flask/cli.py:679": {
+  "file": "src/flask/cli.py",
+  "line": 679,
+  "history": "rich",
+  "code": "  676          return super().make_context(info_name, args, parent=parent, **extra)\n  677  \n  678      def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:\n  679          if (not args and self.no_args_is_help) or (\n  680              len(args) == 1 and args[0] in self.get_help_option_names(ctx)\n  681          ):\n  682              # Attempt to load --env-file and --app early in case they"
+ },
+ "src/flask/sansio/scaffold.py:293": {
+  "file": "src/flask/sansio/scaffold.py",
+  "line": 293,
+  "history": "rich",
+  "code": "  290          if \"methods\" in options:\n  291              raise TypeError(\"Use the 'route' decorator to use the 'methods' argument.\")\n  292  \n  293          return self.route(rule, methods=[method], **options)\n  294  \n  295      @setupmethod\n  296      def get(self, rule: str, **options: t.Any) -> t.Callable[[T_route], T_route]:"
+ },
+ "src/flask/sansio/scaffold.py:35": {
+  "file": "src/flask/sansio/scaffold.py",
+  "line": 35,
+  "history": "rich",
+  "code": "   32  T_template_context_processor = t.TypeVar(\n   33      \"T_template_context_processor\", bound=ft.TemplateContextProcessorCallable\n   34  )\n   35  T_url_defaults = t.TypeVar(\"T_url_defaults\", bound=ft.URLDefaultCallable)\n   36  T_url_value_preprocessor = t.TypeVar(\n   37      \"T_url_value_preprocessor\", bound=ft.URLValuePreprocessorCallable\n   38  )"
+ },
+ "src/flask/typing.py:59": {
+  "file": "src/flask/typing.py",
+  "line": 59,
+  "history": "thin",
+  "code": "   56      t.Callable[[], ResponseReturnValue | None]\n   57      | t.Callable[[], t.Awaitable[ResponseReturnValue | None]]\n   58  )\n   59  ShellContextProcessorCallable = t.Callable[[], dict[str, t.Any]]\n   60  TeardownCallable = (\n   61      t.Callable[[BaseException | None], None]\n   62      | t.Callable[[BaseException | None], t.Awaitable[None]]"
+ },
+ "src/flask/cli.py:990": {
+  "file": "src/flask/cli.py",
+  "line": 990,
+  "history": "rich",
+  "code": "  987          use_debugger=debugger,\n  988          threaded=with_threads,\n  989          ssl_context=cert,\n  990          extra_files=extra_files,\n  991          exclude_patterns=exclude_patterns,\n  992      )\n  993  "
+ },
+ "src/flask/app.py:1158": {
+  "file": "src/flask/app.py",
+  "line": 1158,
+  "history": "rich",
+  "code": " 1155      ) -> str:\n 1156          \"\"\"Generate a URL to the given endpoint with the given values.\n 1157  \n 1158          This is called by :func:`flask.url_for`, and can be called\n 1159          directly as well.\n 1160  \n 1161          An *endpoint* is the name of a URL rule, usually added with"
+ },
+ "src/flask/cli.py:607": {
+  "file": "src/flask/cli.py",
+  "line": 607,
+  "history": "thin",
+  "code": "  604          for ep in importlib.metadata.entry_points(group=\"flask.commands\"):\n  605              self.add_command(ep.load(), ep.name)\n  606  \n  607          self._loaded_plugin_commands = True\n  608  \n  609      def get_command(self, ctx: click.Context, name: str) -> click.Command | None:\n  610          self._load_plugin_commands()"
+ },
+ "src/flask/ctx.py:106": {
+  "file": "src/flask/ctx.py",
+  "line": 106,
+  "history": "rich",
+  "code": "  103          return self.__dict__.setdefault(name, default)\n  104  \n  105      def __contains__(self, item: str) -> bool:\n  106          return item in self.__dict__\n  107  \n  108      def __iter__(self) -> t.Iterator[str]:\n  109          return iter(self.__dict__)"
+ },
+ "src/flask/app.py:953": {
+  "file": "src/flask/app.py",
+  "line": 953,
+  "history": "thin",
+  "code": "  950          propagate = self.config[\"PROPAGATE_EXCEPTIONS\"]\n  951  \n  952          if propagate is None:\n  953              propagate = self.testing or self.debug\n  954  \n  955          if propagate:\n  956              # Re-raise if called with an active exception, otherwise"
+ },
+ "src/flask/sansio/app.py:370": {
+  "file": "src/flask/sansio/app.py",
+  "line": 370,
+  "history": "rich",
+  "code": "  367          self.shell_context_processors: list[ft.ShellContextProcessorCallable] = []\n  368  \n  369          #: Maps registered blueprint names to blueprint objects. The\n  370          #: dict retains the order the blueprints were registered in.\n  371          #: Blueprints can be registered multiple times, this dict does\n  372          #: not track how often they were attached.\n  373          #:"
+ },
+ "src/flask/cli.py:950": {
+  "file": "src/flask/cli.py",
+  "line": 950,
+  "history": "thin",
+  "code": "  947      This server is for development purposes only. It does not provide\n  948      the stability, security, or performance of production WSGI servers.\n  949  \n  950      The reloader and debugger are enabled by default with the '--debug'\n  951      option.\n  952      \"\"\"\n  953      try:"
+ },
+ "src/flask/app.py:1499": {
+  "file": "src/flask/app.py",
+  "line": 1499,
+  "history": "rich",
+  "code": " 1496          collect_errors = _CollectErrors()\n 1497  \n 1498          for name in chain(ctx.request.blueprints, (None,)):\n 1499              if name in self.teardown_request_funcs:\n 1500                  for func in reversed(self.teardown_request_funcs[name]):\n 1501                      with collect_errors:\n 1502                          self.ensure_sync(func)(exc)"
+ },
+ "src/flask/sansio/scaffold.py:259": {
+  "file": "src/flask/sansio/scaffold.py",
+  "line": 259,
+  "history": "rich",
+  "code": "  256              return self._static_url_path\n  257  \n  258          if self.static_folder is not None:\n  259              basename = os.path.basename(self.static_folder)\n  260              return f\"/{basename}\".rstrip(\"/\")\n  261  \n  262          return None"
+ },
+ "src/flask/blueprints.py:99": {
+  "file": "src/flask/blueprints.py",
+  "line": 99,
+  "history": "rich",
+  "code": "   96  \n   97          # send_file only knows to call get_send_file_max_age on the app,\n   98          # call it here so it works for blueprints too.\n   99          max_age = self.get_send_file_max_age(filename)\n  100          return send_from_directory(\n  101              t.cast(str, self.static_folder), filename, max_age=max_age\n  102          )"
+ },
+ "src/flask/sansio/blueprints.py:405": {
+  "file": "src/flask/sansio/blueprints.py",
+  "line": 405,
+  "history": "rich",
+  "code": "  402          extend(self.before_request_funcs, app.before_request_funcs)\n  403          extend(self.after_request_funcs, app.after_request_funcs)\n  404          extend(\n  405              self.teardown_request_funcs,\n  406              app.teardown_request_funcs,\n  407          )\n  408          extend(self.url_default_functions, app.url_default_functions)"
+ },
+ "src/flask/config.py:72": {
+  "file": "src/flask/config.py",
+  "line": 72,
+  "history": "thin",
+  "code": "   69      In both cases (loading from any Python file or loading from modules),\n   70      only uppercase keys are added to the config.  This makes it possible to use\n   71      lowercase values in the config file for temporary values that are not added\n   72      to the config or to define the config keys in the same file that implements\n   73      the application.\n   74  \n   75      Probably the most interesting way to load configurations is from an"
+ },
+ "src/flask/templating.py:54": {
+  "file": "src/flask/templating.py",
+  "line": 54,
+  "history": "rich",
+  "code": "   51      the blueprint folders.\n   52      \"\"\"\n   53  \n   54      def __init__(self, app: App) -> None:\n   55          self.app = app\n   56  \n   57      def get_source("
+ },
+ "src/flask/sansio/blueprints.py:302": {
+  "file": "src/flask/sansio/blueprints.py",
+  "line": 302,
+  "history": "rich",
+  "code": "  299              blueprint to be registered multiple times with unique names\n  300              for ``url_for``.\n  301          \"\"\"\n  302          name_prefix = options.get(\"name_prefix\", \"\")\n  303          self_name = options.get(\"name\", self.name)\n  304          name = f\"{name_prefix}.{self_name}\".lstrip(\".\")\n  305  "
+ },
+ "src/flask/globals.py:42": {
+  "file": "src/flask/globals.py",
+  "line": 42,
+  "history": "thin",
+  "code": "   39  \"\"\"\n   40  _cv_app: ContextVar[AppContext] = ContextVar(\"flask.app_ctx\")\n   41  app_ctx: AppContextProxy = LocalProxy(  # type: ignore[assignment]\n   42      _cv_app, unbound_message=_no_app_msg\n   43  )\n   44  current_app: FlaskProxy = LocalProxy(  # type: ignore[assignment]\n   45      _cv_app, \"app\", unbound_message=_no_app_msg"
+ },
+ "src/flask/app.py:1068": {
+  "file": "src/flask/app.py",
+  "line": 1068,
+  "history": "rich",
+  "code": " 1065          request dispatching as well as error handlers.\n 1066  \n 1067          Because this means that it might be called as a result of a\n 1068          failure a special safe mode is available which can be enabled\n 1069          with the `from_error_handler` flag.  If enabled, failures in\n 1070          response processing will be logged and otherwise ignored.\n 1071  "
+ },
+ "src/flask/cli.py:643": {
+  "file": "src/flask/cli.py",
+  "line": 643,
+  "history": "rich",
+  "code": "  640          info = ctx.ensure_object(ScriptInfo)\n  641  \n  642          # Add commands provided by the app, showing an error and\n  643          # continuing if the app couldn't be loaded.\n  644          try:\n  645              rv.update(info.load_app().cli.list_commands(ctx))\n  646          except NoAppException as e:"
+ },
+ "src/flask/json/tag.py:212": {
+  "file": "src/flask/json/tag.py",
+  "line": 212,
+  "history": "rich",
+  "code": "  209      def check(self, value: t.Any) -> bool:\n  210          return isinstance(value, datetime)\n  211  \n  212      def to_json(self, value: t.Any) -> t.Any:\n  213          return http_date(value)\n  214  \n  215      def to_python(self, value: t.Any) -> t.Any:"
+ },
+ "src/flask/config.py:147": {
+  "file": "src/flask/config.py",
+  "line": 147,
+  "history": "rich",
+  "code": "  144              separated with an underscore (``_``).\n  145          :param loads: Pass each string value to this function and use\n  146              the returned value as the config value. If any error is\n  147              raised it is ignored and the value remains a string. The\n  148              default is :func:`json.loads`.\n  149  \n  150          .. versionadded:: 2.1"
+ },
+ "src/flask/app.py:1344": {
+  "file": "src/flask/app.py",
+  "line": 1344,
+  "history": "rich",
+  "code": " 1341              else:\n 1342                  raise TypeError(\n 1343                      \"The view function did not return a valid response tuple.\"\n 1344                      \" The tuple must have the form (body, status, headers),\"\n 1345                      \" (body, status), or (body, headers).\"\n 1346                  )\n 1347  "
+ },
+ "src/flask/ctx.py:124": {
+  "file": "src/flask/ctx.py",
+  "line": 124,
+  "history": "thin",
+  "code": "  121      \"\"\"Decorate a function to run after the current request. The behavior is the\n  122      same as :meth:`.Flask.after_request`, except it only applies to the current\n  123      request, rather than every request. Therefore, it must be used within a\n  124      request context, rather than during setup.\n  125  \n  126      .. code-block:: python\n  127  "
+ },
+ "src/flask/typing.py:55": {
+  "file": "src/flask/typing.py",
+  "line": 55,
+  "history": "thin",
+  "code": "   52      | t.Callable[[ResponseClass], t.Awaitable[ResponseClass]]\n   53  )\n   54  BeforeFirstRequestCallable = t.Callable[[], None] | t.Callable[[], t.Awaitable[None]]\n   55  BeforeRequestCallable = (\n   56      t.Callable[[], ResponseReturnValue | None]\n   57      | t.Callable[[], t.Awaitable[ResponseReturnValue | None]]\n   58  )"
+ },
+ "src/flask/sessions.py:261": {
+  "file": "src/flask/sessions.py",
+  "line": 261,
+  "history": "thin",
+  "code": "  258          context will fall back to using :meth:`make_null_session`\n  259          in this case.\n  260          \"\"\"\n  261          raise NotImplementedError()\n  262  \n  263      def save_session(\n  264          self, app: Flask, session: SessionMixin, response: Response"
+ },
+ "src/flask/wrappers.py:36": {
+  "file": "src/flask/wrappers.py",
+  "line": 36,
+  "history": "rich",
+  "code": "   33      #: The internal URL rule that matched the request.  This can be\n   34      #: useful to inspect which methods are allowed for the URL from\n   35      #: a before/after handler (``request.url_rule.methods``) etc.\n   36      #: Though if the request's method was invalid for the URL rule,\n   37      #: the valid list is available in ``routing_exception.valid_methods``\n   38      #: instead (an attribute of the Werkzeug exception\n   39      #: :exc:`~werkzeug.exceptions.MethodNotAllowed`)"
+ },
+ "src/flask/sansio/blueprints.py:619": {
+  "file": "src/flask/sansio/blueprints.py",
+  "line": 619,
+  "history": "rich",
+  "code": "  616          by the blueprint. Equivalent to :meth:`.Flask.before_request`.\n  617          \"\"\"\n  618          self.record_once(\n  619              lambda s: s.app.before_request_funcs.setdefault(None, []).append(f)\n  620          )\n  621          return f\n  622  "
+ }
+}
