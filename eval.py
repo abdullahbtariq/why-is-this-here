@@ -50,7 +50,8 @@ class Project:
         if self.formatting:
             return {why.git(self.repo, "rev-parse", s).strip() for s in self.formatting}
         listed = why.git(self.repo, "show", "HEAD:.git-blame-ignore-revs")
-        return set(re.findall(r"^[0-9a-f]{40}", listed, re.MULTILINE))
+        history = set(why.git(self.repo, "rev-list", "HEAD").split())  # some lists name commits that were rewritten
+        return set(re.findall(r"^[0-9a-f]{40}", listed, re.MULTILINE)) & history
 
 
 # Flask has no such list, so its Black runs were picked by hand from the log. The tool never sees any of these lists.
