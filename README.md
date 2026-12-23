@@ -123,24 +123,30 @@ Claude Sonnet answered "why is this line here?" for 30 lines of Flask, using onl
 - **Grounded:** everything it says about the history is supported, and guesses are labelled as guesses.
 - **Reason:** it gives the recorded reason, or says that none was recorded.
 
-| Judge | Grounded | Reason | Planted mistakes caught |
-|---|---|---|---|
-| Opus | 29/30 | 29/30 | 29/29 |
-| Haiku | 27/30 | 24/30 | 24/27 |
+The first run exposed a weakness, so the tool was changed and the same 30 questions were asked again:
 
-All 30 answers cite commits, and code confirmed that every one exists.
+| | Judge | Grounded | Reason | Planted mistakes caught |
+|---|---|---|---|---|
+| First run | Opus | 29/30 | 29/30 | 29/29 |
+| | Haiku | 27/30 | 24/30 | 24/27 |
+| After the change | Opus | 28/30 | 29/30 | 27/27 |
+| | Haiku | 22/30 | 23/30 | 15/22 |
+
+All 60 answers cite commits, and code confirmed that every one exists.
 
 Nobody labelled these answers by hand. Instead, the judges were tested on copies with a known mistake: a wrong commit, an invented reason, or an answer to a different question. Copies of answers a judge had already failed are left out, because failing them again proves nothing.
 
 What this showed:
 
-- **The one answer Opus failed is wrong.** The same comment appears in two functions, and the answer describes the other one. The tool shows a line's history but not the code around it.
-- **Haiku isn't a reliable judge here.** It failed answers for not giving a reason when they correctly said that none was recorded. The two judges agree on 28 and 23 of 30 answers, but Cohen's kappa is only 0.47 and -0.06. With so few failures, kappa is also unstable.
-- **An answer found a bug in this tool.** It pointed out that a line marked as moved from another file never was. That is now fixed. These answers were written before the fix.
+- **The weakness was missing context.** In the first run, one answer described the wrong function, because the same comment appears in two of them and the tool only showed the line's history. It now shows the code around the line too, with its function and class.
+- **The change fixed that mistake.** The same question was asked five more times with each version. The old one was clearly right once, and the new one all five times. Also, 8 of the 30 first answers were unsure which line they were looking at. After the change, none were.
+- **The overall score didn't improve.** Opus failed three different answers in the second run. All three were real but small mistakes, such as saying a commit closes an issue that it only continues. Thirty questions, asked once, are too few to tell 29 from 27.
+- **Haiku isn't a reliable judge here.** It missed planted mistakes, and failed answers for not giving a reason when they correctly said that none was recorded. Its agreement with Opus is barely above chance (Cohen's kappa 0.10 and -0.06 in the second run).
+- **An answer found a bug in this tool.** It pointed out that a line marked as moved from another file never was. That was fixed between the runs.
 
 Planted mistakes are more obvious than natural ones, and both judges are Claude models that may share blind spots. So this shows what the judges miss, not that every pass is right.
 
-The questions, answers and verdicts are in [`answers/`](answers). To repeat the test, delete them and run `python answers.py` with `pick`, `ask`, `judge` and `score`. It needs Claude Code and makes about 150 calls.
+The questions, and the answers and verdicts from the second run, are in [`answers/`](answers). The first run is in [the git history](https://github.com/abdullahbtariq/why-is-this-here/tree/ed0f5fd/answers). To repeat the test, delete the files and run `python answers.py` with `pick`, `ask`, `judge` and `score`. It needs Claude Code and makes about 150 calls.
 
 ## How it works
 
@@ -175,7 +181,6 @@ adds one small embedding request.
 - If nobody wrote down the reason, the tool can't find it.
 - About one search in eight still misses the top 10. Some commit messages are too vague for any search.
 - Results come from one Python project. Final answers were checked by AI judges on 30 lines, not by people.
-- `why_line` doesn't show the code around a line, which can mislead when the same text appears twice in a file.
 
 ## Tests
 

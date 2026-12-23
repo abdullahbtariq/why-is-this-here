@@ -166,8 +166,8 @@ def citations(text: str) -> dict[str, list[str]]:
 
 
 def evidence(question: dict, answer: dict) -> str:
-    """The line's history, plus every cited commit as the tools show it, so the judge can check what the answer read."""
-    trace = why.render(why.why_line(REPO, question["file"], question["line"]))
+    """What why_line shows, plus every cited commit as the tools show it, so the judge can check what the answer read."""
+    trace = why.explain(REPO, question["file"], question["line"])
     return "\n\n----\n\n".join([trace, *(why.show(REPO, i) for i in answer["cited"] if i not in answer["missing"])])
 
 
