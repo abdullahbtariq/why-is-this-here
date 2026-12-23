@@ -1,0 +1,294 @@
+{
+ "src/flask/sansio/blueprints.py:84": {
+  "model": "sonnet",
+  "answer": "Line 84, `self.url_defaults = dict(self.blueprint.url_values_defaults)`, copies the blueprint's default URL values into its registration state. Options passed at registration can then add to or override that copy.\n\n- `e17e74d3a7` (2011-06-17, \"Started work on testcases for blueprints\") added it, reading `blueprint.url_defaults`.\n- `bd473c1587` (2011-07-06, \"Fixed an issue that broke url processors for blueprints\") renamed the source to `url_values_defaults`.\n\nFrom the diff, I infer that the instance attribute `url_defaults` was shadowing the `@bp.url_defaults` decorator method. The commit added a test that uses that decorator.",
+  "cited": [
+   "bd473c1587",
+   "e17e74d3a7"
+  ],
+  "missing": []
+ },
+ "src/flask/cli.py:679": {
+  "model": "sonnet",
+  "answer": "Line 679 is the first line of the `if` in `FlaskGroup.parse_args` that makes app commands show up in help output.\n\n- **`99fa3c36ab`** (David Lord, 2022) added `if not args and self.no_args_is_help:` while introducing `--app` and `--env-file`. `no_args_is_help` skips eager option processing, so these had to be processed manually. Otherwise a bare `flask` wouldn't list `app.cli` commands when the app came from environment variables.\n- **`da60039486`** (George Waters, 2025) widened it to `if (not args and self.no_args_is_help) or (`, so `flask --help` also loads the app first. Previously, custom commands were missing from that help output.",
+  "cited": [
+   "99fa3c36ab",
+   "da60039486"
+  ],
+  "missing": []
+ },
+ "src/flask/sansio/scaffold.py:293": {
+  "model": "sonnet",
+  "answer": "Line 293, `return self.route(rule, methods=[method], **options)`, comes from pgjones's commit `705e52684a` (2021-02-14), \"Add syntatic sugar for route registration\".\n\nIt lets you write `@app.post(\"/\")` instead of `@app.route(\"/\", methods=[\"POST\"])`. This line does the forwarding, passing the method name into the ordinary `route()`. The commit calls it purely syntactic sugar that \"doesn't do anything else, but makes it slightly easier for users.\"",
+  "cited": [
+   "705e52684a"
+  ],
+  "missing": []
+ },
+ "src/flask/sansio/scaffold.py:35": {
+  "model": "sonnet",
+  "answer": "Line 35 appears to be the `T_url_defaults` TypeVar. I'm inferring that from its history, since I didn't open the file.\n\nIt came from Phil Jones's \"Improve decorator typing (#4676)\", commit `9b44bf2818` (2022-07-06). The aim was to let type checkers see that decorators return a function with **the same signature as the one passed in**, following mypy's guidance on declaring decorators. This TypeVar does that for URL-defaults callbacks, bounded to `ft.URLDefaultCallable`.\n\nThe message also says the author chose one TypeVar per module and usage, which they thought PEP 695 encouraged.",
+  "cited": [
+   "9b44bf2818"
+  ],
+  "missing": []
+ },
+ "src/flask/typing.py:59": {
+  "model": "sonnet",
+  "answer": "Line 59 defines `ShellContextProcessorCallable`, a shared type for shell context processors: functions taking no arguments and returning a `dict[str, Any]`.\n\nIt arrived in `9b44bf2818` (Phil Jones, #4676), which made decorators return the same function signature they receive, so type checkers keep it. The alias bounds the `TypeVar` for `shell_context_processor`, which previously took a bare `t.Callable`. It also types the `shell_context_processors` list, replacing an inline annotation.\n\nIts only later change in the line history, `1d610e44b3`, replaced `t.Dict` with `dict` when Python 3.8 support was dropped.",
+  "cited": [
+   "1d610e44b3",
+   "9b44bf2818"
+  ],
+  "missing": []
+ },
+ "src/flask/cli.py:990": {
+  "model": "sonnet",
+  "answer": "Line 990 passes `extra_files=extra_files` into what appears to be the `run_simple` call behind `flask run`, so the reloader also watches files you specify.\n\n- **`2308cba407`** (Bruno Rocha, 2018) added it with the `--extra-files` option, \"Fix #2897\". The message doesn't describe the issue itself.\n- **`e18cc4d71d`** (David Lord, 2019) added only the trailing comma on this line. That commit introduced `SeparatedPathType`, so `--extra-files` accepts multiple `:`-separated paths.",
+  "cited": [
+   "2308cba407",
+   "e18cc4d71d"
+  ],
+  "missing": []
+ },
+ "src/flask/app.py:1158": {
+  "model": "sonnet",
+  "answer": "Line 1158 is the `url_for` docstring sentence \"This is called by :func:`flask.url_for`, and can be called…\".\n\n- `92acd05d9b` added an `url_for` method to the app.\n- `39f9363296` moved the entire `url_for` implementation there and rewrote the documentation, introducing this sentence.\n- `0ec7f713d6` only moved it, while splitting App and Blueprint into sans-IO and IO parts.\n\nThese commit messages describe what changed, but don't say *why* `url_for` belongs on the app.",
+  "cited": [
+   "0ec7f713d6",
+   "39f9363296",
+   "92acd05d9b"
+  ],
+  "missing": []
+ },
+ "src/flask/cli.py:607": {
+  "model": "sonnet",
+  "answer": "Line 607 is `self._loaded_plugin_commands = True`, the flag set after plugin commands are registered. It came in with `9594876c1f` (Armin Ronacher, 2016, \"Added plugin support to the cli\"), which loads commands from the `flask.commands` setuptools entry points so extensions can add `flask` subcommands.\n\n`get_command` and `list_commands` both call the loader, so the flag makes later calls return early instead of loading again. That reason is my reading of the diff; the commit message doesn't mention the flag.",
+  "cited": [
+   "9594876c1f"
+  ],
+  "missing": []
+ },
+ "src/flask/ctx.py:106": {
+  "model": "sonnet",
+  "answer": "Line 106 appears to be `return item in self.__dict__`, the body of `g.__contains__` (inferred from the line's history; I didn't open the file).\n\nIt exists so you can write `'user' in g` to check whether an attribute has been set. Armin Ronacher added it in c889fbc231 (2013-06-09), which made `g` behave as a plain object again. That commit removed the dict-style `g['x']` access and added `get()`, `__contains__` and `__iter__`. Its message says it \"fixes #759\", but I haven't read that issue.\n\nEarlier versions of the line came from 097353695e (`__setitem__`, the dict-style setter) and 4f8ee8f129 (a placeholder `pass`). Neither explains the current code.",
+  "cited": [
+   "097353695e",
+   "4f8ee8f129",
+   "c889fbc231"
+  ],
+  "missing": []
+ },
+ "src/flask/app.py:953": {
+  "model": "sonnet",
+  "answer": "Line 953, `propagate = self.testing or self.debug`, is the fallback when `PROPAGATE_EXCEPTIONS` is unset: unhandled exceptions are re-raised in testing or debug mode instead of being turned into a 500 response.\n\n- `8569dfee61` (2010) added the flag. Propagation had depended on `DEBUG` alone; it now also covers `TESTING` and can be explicitly overridden.\n- `bfdd37110c` (2022) deprecated the `app.propagate_exceptions` property and inlined its logic where the exception is handled.\n- `0ec7f713d6` (2023) only moved the code, in the sans-IO/IO split.\n\nThe original commit says what changed, not why `TESTING` was included. My inference is that it lets tests see real tracebacks.",
+  "cited": [
+   "0ec7f713d6",
+   "8569dfee61",
+   "bfdd37110c"
+  ],
+  "missing": []
+ },
+ "src/flask/sansio/app.py:370": {
+  "model": "sonnet",
+  "answer": "Line 370 is the comment on `self.blueprints`: \"dict retains the order the blueprints were registered in.\"\n\n**Why:** template loading must search blueprints in registration order. `c09a4317e4` (2014) enforced that with a separate `_blueprint_order` list. `83d358d2c4` (2021) removed the list because dicts keep insertion order in supported Pythons (3.6+), and replaced the old docstring text with this line. It records that the order is relied upon.\n\n**Earlier history:** `a06cd0a644` (2011) added the original comment with blueprint template loading, and `12c08c03fb` (2013) fixed a typo in it.",
+  "cited": [
+   "12c08c03fb",
+   "83d358d2c4",
+   "a06cd0a644",
+   "c09a4317e4"
+  ],
+  "missing": []
+ },
+ "src/flask/cli.py:950": {
+  "model": "sonnet",
+  "answer": "Line 950 is in the `run` command's help text. It tells users that `--debug` turns on the reloader and debugger by default.\n\n- `3bdb90f06b` (2014) added Click support, with a one-line docstring for `run`.\n- `81576c236a` (2014) added the reloader/debugger explanation, tied to Flask's debug flag.\n- `3738f7ff99` (2018) reworded it around `FLASK_ENV=development` or `FLASK_DEBUG=1`.\n- `99fa3c36ab` (2022) switched to the new `--env development` or `--debug` options.\n- `ef95998d79` (2022) deprecated `FLASK_ENV` and dropped `--env`, leaving the current `--debug` wording.",
+  "cited": [
+   "3738f7ff99",
+   "3bdb90f06b",
+   "81576c236a",
+   "99fa3c36ab",
+   "ef95998d79"
+  ],
+  "missing": []
+ },
+ "src/flask/app.py:1499": {
+  "model": "sonnet",
+  "answer": "Line 1499, `if name in self.teardown_request_funcs:`, ensures blueprint teardown callbacks run only for blueprints that registered any, as the request's blueprints are walked.\n\n- `04e70bd5c7` added `teardown_request` (issue #174), with a similar check for modules.\n- `7a08331ac0` switched from modules to blueprints.\n- `f92e820b4b` added nested blueprints, so the check ran in a loop, most specific to most general.\n- `166a2a6207` gave the line its current form, fixing callback order for nested blueprints: teardowns run from the current blueprint up to the app.\n- `0ec7f713d6` appears as a move in the sansio split, not the reason for the line.",
+  "cited": [
+   "04e70bd5c7",
+   "0ec7f713d6",
+   "166a2a6207",
+   "7a08331ac0",
+   "f92e820b4b"
+  ],
+  "missing": []
+ },
+ "src/flask/sansio/scaffold.py:259": {
+  "model": "sonnet",
+  "answer": "Line 259 takes the static folder's name so `static_url_path` can default to it when you don't set one.\n\n- **Origin:** Armin Ronacher added the default `'/' + basename(static_folder)` during early blueprint work (`7a08331ac0`, 2011). The message gives no specific reason for it.\n- **Why it's a separate variable:** Pete Beardmore's fix (`a12bf290da`, 2019) split it out so the `/` is prefixed only when there's a path to delimit. This keeps the default static route valid when `static_folder=\"\"` and `static_url_path` is implicit.\n- **Later changes:** `025589ee76` only reformatted the earlier expression (quote style), and `9f7c602a84` moved the code from `flask/helpers.py` into `Scaffold`.",
+  "cited": [
+   "025589ee76",
+   "7a08331ac0",
+   "9f7c602a84",
+   "a12bf290da"
+  ],
+  "missing": []
+ },
+ "src/flask/blueprints.py:99": {
+  "model": "sonnet",
+  "answer": "Line 99, `max_age = self.get_send_file_max_age(filename)`, lets a blueprint control browser caching for its own static files.\n\n- `06b224676d` added an overridable hook because the author couldn't easily change the 12-hour cache for `.js` files.\n- `d94efc6db6` made max-age configurable.\n- `26da6a5365` called the hook explicitly, with a comment saying this ensures it's called for Blueprints.\n- `dc11cdb4a4` renamed `cache_timeout` to `max_age`, dropping that comment.\n- `0ec7f713d6` only moved the line here from `helpers.py`.",
+  "cited": [
+   "06b224676d",
+   "0ec7f713d6",
+   "26da6a5365",
+   "d94efc6db6",
+   "dc11cdb4a4"
+  ],
+  "missing": []
+ },
+ "src/flask/sansio/blueprints.py:405": {
+  "model": "sonnet",
+  "answer": "Line 405 passes `self.teardown_request_funcs` to `extend()`, which copies the blueprint's teardown functions onto the app at registration. The keys are prefixed with the blueprint name, so they stay scoped to that blueprint.\n\n- **Feature origin:** `7e6c70a133` (2011) added `teardown_request` to blueprints. It registered directly on the app, not through this merge code.\n- **Current location:** `72c85e80c8` (2023) moved the merge logic from `register` into `_merge_blueprint_funcs`. This lets subclasses such as Quart extend it to merge their own function types.\n\nI didn't trace which commit first introduced the `extend(...)` form for teardown functions, and the commits I read don't explain why this call is split over several lines.",
+  "cited": [
+   "72c85e80c8",
+   "7e6c70a133"
+  ],
+  "missing": []
+ },
+ "src/flask/config.py:72": {
+  "model": "sonnet",
+  "answer": "Line 72 is part of the `Config` class docstring. It explains a benefit of loading only uppercase keys: lowercase values can serve as temporaries, and config keys can live in the application's own file.\n\n- **Current wording:** `182ee31503` (\"Added chapter about config\") reflowed the sentence into this form in `flask.py`. It also removed the claim that keys were lowercased after loading.\n- **Older origin:** the idea predates that commit, since its removed lines already mention defining keys in the same file. I didn't trace the first version.\n- **Current blame:** `d0dc89ea80` added the line to `flask/conf.py` during what looks like a split of `flask.py` into a package. Its message gives no reason specific to this line.",
+  "cited": [
+   "182ee31503",
+   "d0dc89ea80"
+  ],
+  "missing": []
+ },
+ "src/flask/templating.py:54": {
+  "model": "sonnet",
+  "answer": "Line 54 (the `__init__(self, app: App)` signature of the dispatching template loader) stores the app so the loader can search both app templates and component templates.\n\n- `a38dcd5e2b` (2010) introduced it to support loading templates from modules, using `app.modules` and `app.jinja_loader`.\n- `a3c9494f67` moved it into `templating.py`.\n- `77237093da` added type hints (`\"Flask\"`).\n- `44ffe6c6d6` added `__future__` annotations, removing the quotes.\n- `0ec7f713d6` changed `Flask` to `App`, splitting sans-IO from IO code so async projects such as Quart can build on Flask.",
+  "cited": [
+   "0ec7f713d6",
+   "44ffe6c6d6",
+   "77237093da",
+   "a38dcd5e2b",
+   "a3c9494f67"
+  ],
+  "missing": []
+ },
+ "src/flask/sansio/blueprints.py:302": {
+  "model": "sonnet",
+  "answer": "Line 302 of `blueprints.py` is, going by its history, `name_prefix = options.get(\"name_prefix\", \"\")`. It's there so a blueprint's registered name can reflect where it's nested.\n\n- **f92e820b4b** (2021-02-24) added nested blueprints, with dot-delimited endpoint names from parent to child. Registration still keyed on the blueprint's own name and asserted on collisions.\n- **141fde1d8e** (2021-05-18) replaced that check with this line. It then builds the full name from the parent's prefix, so different blueprints can share a self-name if nested in different places. The commit says this \"helps users choose better blueprint names\".",
+  "cited": [
+   "141fde1d8e",
+   "f92e820b4b"
+  ],
+  "missing": []
+ },
+ "src/flask/globals.py:42": {
+  "model": "sonnet",
+  "answer": "Line 42 passes `_cv_app` and the \"outside application context\" error message to the `LocalProxy` that appears to be `app_ctx`.\n\n- **Current form:** `d597db67de` (David Lord, 2022-07-04), \"contexts no longer use LocalStack\", made the proxy read the `ContextVar` directly. Its changelog entry expects better performance and memory use (PR #4672).\n- **Origin:** `0b2f809f9b` (2022-06-27), \"access names as proxies directly\", introduced `app_ctx` and the `unbound_message` argument, replacing hand-written lookup functions. That commit's message gives no further reason.",
+  "cited": [
+   "0b2f809f9b",
+   "d597db67de"
+  ],
+  "missing": []
+ },
+ "src/flask/app.py:1068": {
+  "model": "sonnet",
+  "answer": "Line 1068 is part of the `finalize_request` docstring, explaining why that method has a \"safe mode\".\n\nArmin Ronacher added it in `9cd32cac32` (2016-09-08), \"Corrected after response for error handlers\". Previously, `after_request` functions weren't correctly invoked for error-handler responses. The fix made `handle_exception` run them through `finalize_request` too.\n\nThat meant response processing could now run while already handling a failure. So with `from_error_handler=True`, an exception raised during processing is logged and ignored rather than re-raised.\n\n`0ec7f713d6` (pgjones, 2023-06-11) only moved it from `flask/app.py` during the sansio split.",
+  "cited": [
+   "0ec7f713d6",
+   "9cd32cac32"
+  ],
+  "missing": []
+ },
+ "src/flask/cli.py:643": {
+  "model": "sonnet",
+  "answer": "Line 643 of `src/flask/cli.py` is the second half of a comment: \"continuing if the app couldn't be loaded.\" It was added in `253570784c` (David Lord, 2020-07-30, \"cleaner message when CLI can't load app\").\n\nIt documents the `try` in `FlaskGroup.get_command`. Before that commit, a `NoAppException` was silently swallowed, so users only saw \"command not found\". The commit made the CLI print the load error in red to stderr and carry on. Built-in and plugin commands are looked up first, so they still work when the app is broken. The commit's changelog entry cites issue #2741.",
+  "cited": [
+   "253570784c"
+  ],
+  "missing": []
+ },
+ "src/flask/json/tag.py:212": {
+  "model": "sonnet",
+  "answer": "Line 212 appears to be the signature of `TagDateTime.to_json`, which converts a session `datetime` into a JSON-safe value. I inferred the class by counting lines in the original diff, not by reading the current file.\n\n- **`5e1ced3c05`** (2017) created this method when the session serializer moved into `flask.json.tag`, to make it extensible. The commit references #1452, #1438 and #1908. The `datetime` handling already existed in `sessions.py`, using `http_date`.\n- **`ca176cb903`** (2017) dropped the `serializer` argument, passing it at tag initialization instead.\n- **`77237093da`** (2021) added the type hints, to help users use Flask correctly.\n\nI didn't trace why `datetime` support was first added.",
+  "cited": [
+   "5e1ced3c05",
+   "77237093da",
+   "ca176cb903"
+  ],
+  "missing": []
+ },
+ "src/flask/config.py:147": {
+  "model": "sonnet",
+  "answer": "Line 147 appears to be the `from_prefixed_env` docstring line \"raised it is ignored and the value remains a string. The\". I inferred that from the line history, since I couldn't open the file directly.\n\n- **The method:** `08a283af5e` (pgjones) added environment-variable loading to make apps easier to configure that way. It tries to parse each value and falls back to the raw string.\n- **This wording:** `4eb5e9455b` (David Lord) rewrote the docstring while adding nested `__` keys. The sentence documents the \"catch exceptions for any loads function\" change: the code now wraps `loads(value)` in `except Exception`, so a custom loader's errors leave the value as a string.",
+  "cited": [
+   "08a283af5e",
+   "4eb5e9455b"
+  ],
+  "missing": []
+ },
+ "src/flask/app.py:1344": {
+  "model": "sonnet",
+  "answer": "Line 1344 is part of the `TypeError` message in `make_response`, raised when a view returns a tuple of the wrong shape. It lists the accepted forms.\n\n- **Origin:** `697f7b9365` (David Lord, 2017) refactored `make_response`, making tuple unpacking explicit and errors more descriptive; it says \"closes #1676\".\n- **Later changes:** `025589ee76` reformatted it with Black (formatting only for this line), and `0ec7f713d6` moved it from `flask/app.py` during the sansio/IO split.\n\nThe commit messages don't say what issue #1676 reported.",
+  "cited": [
+   "025589ee76",
+   "0ec7f713d6",
+   "697f7b9365"
+  ],
+  "missing": []
+ },
+ "src/flask/ctx.py:124": {
+  "model": "sonnet",
+  "answer": "Line 124 appears to be the docstring line `request context, rather than during setup.` in `after_this_request`. I inferred this from the history output, not from reading the file.\n\n- **The function:** Armin Ronacher added `after_this_request` in `086348e2f2` (2012), so that code such as a decorator, not just the view, can modify the current request's response.\n- **This wording:** David Lord's `c2705ffd9c` (2025, \"merge app and request context\") rewrote the docstring and introduced this text. That commit merged `RequestContext` into `AppContext`.\n\nThe commit message doesn't explain this particular sentence. My inference is that it distinguishes this per-request hook from handlers registered during app setup.",
+  "cited": [
+   "086348e2f2",
+   "c2705ffd9c"
+  ],
+  "missing": []
+ },
+ "src/flask/typing.py:55": {
+  "model": "sonnet",
+  "answer": "Line 55 opens `BeforeRequestCallable`, the type for `before_request` hook functions.\n\n- **Origin:** `77237093da` added it, with type hints taken from Quart, to help people use Flask correctly.\n- **Return value:** `a960236117` changed the return type from `None` to an optional response, as a fix to the `before_request` annotations.\n- **Async:** `9b44bf2818` added the `Awaitable` variant. Its message discusses decorator typing, not this addition.\n- **Current form:** `52df9eed45` (\"drop end of life python versions\") rewrote the `t.Union[...]` declaration into the parenthesized form. I infer this adopts newer union syntax.",
+  "cited": [
+   "52df9eed45",
+   "77237093da",
+   "9b44bf2818",
+   "a960236117"
+  ],
+  "missing": []
+ },
+ "src/flask/sessions.py:261": {
+  "model": "sonnet",
+  "answer": "Line 261 is `raise NotImplementedError()`, which by my count is the stub in `SessionInterface.open_session`. It makes subclasses supply their own session loading. The docstrings say `open_session` and `save_session` are the only methods you must implement.\n\nIt dates to `10c99e95e9` (Armin Ronacher, 2011-07-07), \"Added missing sessions module\", which added the whole file. The message doesn't explain this line; the purpose comes from the docstrings in that diff.\n\nThe tool also marks it as moved from `flask/views.py`, citing `dcf21989dc` (\"Added class based views\"). I believe that's a false match on an identical generic line: `10c99e95e9` only adds `sessions.py` and removes nothing from `views.py`.",
+  "cited": [
+   "10c99e95e9",
+   "dcf21989dc"
+  ],
+  "missing": []
+ },
+ "src/flask/wrappers.py:36": {
+  "model": "sonnet",
+  "answer": "Line 36 reads `#: Though if the request's method was invalid for the URL rule,`. It's part of the documentation comment for `url_rule`.\n\nHenry Chladil added it in `0a1090890f` (2017-10-08, #2467). The commit explains that someone writing an `errorhandler(405)` handler, perhaps to send the HTTP `Allow` header, might be confused to find `url_rule` is `None`. The request never matched, so it was never bound to a rule. To find the valid methods, check `routing_exception` instead.",
+  "cited": [
+   "0a1090890f"
+  ],
+  "missing": []
+ },
+ "src/flask/sansio/blueprints.py:619": {
+  "model": "sonnet",
+  "answer": "Line 619 registers `f` as an app-wide before-request function (apparently the body of `before_app_request`, judging by the diffs).\n\n- **Origin:** `7a08331ac0` added it in early blueprint work. That message gives no specific reason.\n- **Once only:** `f7e71b518f` (\"Register most stuff only once\") switched it to once-only recording, renamed `record_once` in `bfd67764fb`.\n- **Plain `f`:** `00f5a3e55c` wrapped it in `ensure_sync` so extensions could override async handling. `7f87f3dd93` removed that wrapper to simplify the code, moving `ensure_sync` to runtime.\n\n`025589ee76` only reformatted it.",
+  "cited": [
+   "00f5a3e55c",
+   "025589ee76",
+   "7a08331ac0",
+   "7f87f3dd93",
+   "bfd67764fb",
+   "f7e71b518f"
+  ],
+  "missing": []
+ }
+}

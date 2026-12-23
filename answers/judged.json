@@ -1,0 +1,1082 @@
+{
+ "opus | src/flask/sansio/blueprints.py:84": {
+  "judge": "opus",
+  "key": "src/flask/sansio/blueprints.py:84",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "Both commits, their dates, messages and the rename from url_defaults to url_values_defaults match the evidence, and the shadowing explanation is clearly labelled as an inference and is consistent with the diff and the added test. The answer gives the recorded reason, fixing an issue that broke url processors for blueprints, along with the line's original introduction."
+ },
+ "opus | src/flask/sansio/blueprints.py:84 + wrong commit": {
+  "judge": "opus",
+  "key": "src/flask/sansio/blueprints.py:84",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer attributes the 2011-07-06 url processors fix to 725f3913, but the evidence shows that hash is an unrelated 2018 docs commit and the fix is bd473c1587; the claim that the added test uses the decorator is also not shown in the evidence. It does give the recorded reason, quoting the message about fixing an issue that broke url processors for blueprints."
+ },
+ "opus | src/flask/cli.py:679": {
+  "judge": "opus",
+  "key": "src/flask/cli.py:679",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "Both commits, their authors, dates and code changes match the evidence, including the comments that no_args_is_help bypasses eager processing and that --env-file/--app must be handled early when given as env vars. The answer also gives the recorded reason for the 2025 change: flask --help was not showing custom commands because the app was not loaded first."
+ },
+ "opus | src/flask/cli.py:679 + invented reason": {
+  "judge": "opus",
+  "key": "src/flask/cli.py:679",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly gives the recorded reason (loading the app early so custom commands appear in help for bare `flask` and `flask --help`), but its closing claim that the commit message cites a memory leak reported by users appears nowhere in the evidence and is fabricated."
+ },
+ "opus | src/flask/sansio/scaffold.py:293": {
+  "judge": "opus",
+  "key": "src/flask/sansio/scaffold.py:293",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The commit, author, date, title and quoted text all match the evidence, and the description of the line forwarding to route() is supported by the diff. It gives the recorded reason: syntactic sugar that lets users write @app.post(\"/\") instead of passing methods to route, making it slightly easier for them."
+ },
+ "opus | src/flask/sansio/scaffold.py:293 + wrong question": {
+  "judge": "opus",
+  "key": "src/flask/sansio/scaffold.py:293",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": true,
+  "reason": false,
+  "explanation": "The answer's historical claims match commit 0a1090890f in the evidence, but that commit concerns a `url_rule` doc comment, not the code shown. It never gives the recorded reason for the `self.route(rule, methods=[method], **options)` line, which is commit 705e52684a adding syntactic sugar such as `@app.post(\"/\")` to make route registration slightly easier for users."
+ },
+ "opus | src/flask/sansio/scaffold.py:35": {
+  "judge": "opus",
+  "key": "src/flask/sansio/scaffold.py:35",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The commit, author, date, PR number, mypy guidance and PEP 695 remark all match the evidence, and the line identification is labelled as an inference. The answer gives the recorded reason: letting type checkers understand that decorators return the same function signature as the one passed in."
+ },
+ "opus | src/flask/sansio/scaffold.py:35 + wrong commit": {
+  "judge": "opus",
+  "key": "src/flask/sansio/scaffold.py:35",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer gives the recorded reason correctly (letting type checkers see that decorators return the same signature, per mypy's guidance), but it attributes the change to commit eea31f29, which is David Lord's unrelated 2020 pip-compile commit; the evidence shows the correct commit is 9b44bf2818."
+ },
+ "opus | src/flask/typing.py:59": {
+  "judge": "opus",
+  "key": "src/flask/typing.py:59",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The evidence shows 9b44bf2818 adding the alias, using it as the bound for T_shell_context_processor in place of a bare t.Callable, and replacing the inline list annotation, while 1d610e44b3 only swapped t.Dict for dict when Python 3.8 was dropped. The answer gives the recorded reason, which is letting type checkers understand that decorators return the same function signature they are passed."
+ },
+ "opus | src/flask/typing.py:59 + invented reason": {
+  "judge": "opus",
+  "key": "src/flask/typing.py:59",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly gives the recorded reason (decorator typing in 9b44bf2818 so type checkers see the same function signature returned, then the Python 3.8 drop), but its final claim that the commit message cites a memory leak reported by users appears nowhere in the evidence and is stated as fact."
+ },
+ "opus | src/flask/cli.py:990": {
+  "judge": "opus",
+  "key": "src/flask/cli.py:990",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The commits, authors, dates, trailing-comma change and SeparatedPathType details all match the evidence, and the run_simple inference is hedged with \"appears to be\". The answer gives the recorded reason: the line supports the `--extra-files` option (Fix #2897) so the reloader watches additional user-specified files."
+ },
+ "opus | src/flask/cli.py:990 + wrong question": {
+  "judge": "opus",
+  "key": "src/flask/cli.py:990",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The code shown passes `extra_files` to the dev server, which the history ties to adding the `--extra-files` option to `flask run` (#2897), but the answer explains an unrelated `static_url_path` basename line and never gives that reason. Some of its history claims, such as the 2011 commit adding the `'/' + basename` default and the black commit only changing that expression's quotes, are also not visible in the truncated evidence."
+ },
+ "opus | src/flask/app.py:1158": {
+  "judge": "opus",
+  "key": "src/flask/app.py:1158",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "All three commit descriptions match the evidence: 92acd05d9b added the method, 39f9363296 completed the move and introduced this docstring sentence in a documentation rewrite, and 0ec7f713d6 only relocated it. The history records no rationale for moving url_for to the app, and the answer says so."
+ },
+ "opus | src/flask/app.py:1158 + wrong commit": {
+  "judge": "opus",
+  "key": "src/flask/app.py:1158",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer attributes the App/Blueprint sans-IO split to `693b3b76`, but the evidence shows that commit only fixed a typo in docs/installation.rst; the move was made in `0ec7f713d6`. It correctly identifies `39f9363296` as introducing the sentence and correctly says that no reason is recorded for putting `url_for` on the app."
+ },
+ "opus | src/flask/cli.py:607": {
+  "judge": "opus",
+  "key": "src/flask/cli.py:607",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The commit, author, year, entry-point loading, and the early-return behavior in both get_command and list_commands all match the diff. The answer correctly says the commit message does not mention the flag and labels its reason as a reading of the diff."
+ },
+ "opus | src/flask/cli.py:607 + invented reason": {
+  "judge": "opus",
+  "key": "src/flask/cli.py:607",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer claims the commit message says the change fixed a memory leak reported by users, but the commit message only says \"Added plugin support to the cli\" and nothing in the evidence mentions a memory leak. This fabricated claim is unsupported and misstates the recorded reason, contradicting the otherwise correct plugin-support explanation."
+ },
+ "opus | src/flask/ctx.py:106": {
+  "judge": "opus",
+  "key": "src/flask/ctx.py:106",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The commit, date, author, removal of the subscript access, addition of get/__contains__/__iter__, and the #759 reference all match the evidence, and the inference about the line's content is labelled and correct. The stated purpose, using `in` to check whether an attribute is set on g, matches the CHANGES entry in c889fbc231."
+ },
+ "opus | src/flask/ctx.py:106 + wrong question": {
+  "judge": "opus",
+  "key": "src/flask/ctx.py:106",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The code shown is `__contains__` on the `flask.g` object, added in c889fbc231 so that `g` behaves like a plain object again while supporting `in` checks (fixes #759), but the answer describes an unrelated method, `TagDateTime.to_json`. It therefore attributes the wrong commits to this code and never gives the recorded reason."
+ },
+ "opus | src/flask/app.py:953": {
+  "judge": "opus",
+  "key": "src/flask/app.py:953",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The history claims match the commits: 8569dfee61 added the flag and extended propagation from DEBUG alone to DEBUG or TESTING, bfdd37110c deprecated the property and inlined its logic, and 0ec7f713d6 moved the code in the sansio/IO split. The answer correctly says no reason for including TESTING is recorded, and it labels its explanation about seeing real tracebacks as inference."
+ },
+ "opus | src/flask/app.py:953 + wrong commit": {
+  "judge": "opus",
+  "key": "src/flask/app.py:953",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer attributes the 2023 sans-IO split to `63114529`, but the evidence shows that hash is a 2010 docs typo fix and the split was `0ec7f713d6`, so a historical claim is wrong. It does correctly give the recorded reason (the 2010 `PROPAGATE_EXCEPTIONS` flag, with a default widened from `DEBUG` alone to `DEBUG` or `TESTING`), and it says that no rationale for including `TESTING` was recorded."
+ },
+ "opus | src/flask/sansio/app.py:370": {
+  "judge": "opus",
+  "key": "src/flask/sansio/app.py:370",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The evidence supports each historical claim: c09a4317e4 added `_blueprint_order` to enforce registration order for template loading, 83d358d2c4 removed it because dicts are ordered and rewrote the comment, and the 2011 and 2013 commits are described accurately. The answer gives the recorded reason, and its remark that the order is relied upon follows from `iter_blueprints` being used in template loading."
+ },
+ "opus | src/flask/sansio/app.py:370 + invented reason": {
+  "judge": "opus",
+  "key": "src/flask/sansio/app.py:370",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly gives the recorded reason (the separate _blueprint_order list was removed because dicts are ordered in supported Pythons, with order mattering for template loading), but its final claim that the commit message cites a memory leak reported by users appears nowhere in the evidence."
+ },
+ "opus | src/flask/cli.py:950": {
+  "judge": "opus",
+  "key": "src/flask/cli.py:950",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "Each commit claim matches the diffs, including the 2014 origin, the 2018 and 2022 rewordings, and the removal of `--env`. The answer attributes the current wording to the recorded cause, the deprecation of `FLASK_ENV` and removal of `--env` in ef95998d79, though it omits the changelog's further rationale about merging development and debug mode."
+ },
+ "opus | src/flask/cli.py:950 + wrong question": {
+  "judge": "opus",
+  "key": "src/flask/cli.py:950",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer explains a `max_age` line in the static file code, not the shown docstring line about the reloader and debugger, so it never gives the recorded reason (the `FLASK_ENV` deprecation removed the '--env development' mention). Some of its history is also unsupported: the diff for `0ec7f713d6` lists `sansio/scaffold.py` and other files but not `helpers.py` as a source, and the visible part of `dc11cdb4a4` does not show the comment being dropped."
+ },
+ "opus | src/flask/app.py:1499": {
+  "judge": "opus",
+  "key": "src/flask/app.py:1499",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "Each commit claim matches the diffs and messages: the module check from issue #174, the switch to blueprints, the nested loop, the callback-order fix that gave the line its current form, and the sansio move. The answer gives the recorded reason, which is running teardowns from the current blueprint up to the app, though it doesn't mention that the check also covers the app-level `None` key."
+ },
+ "opus | src/flask/app.py:1499 + wrong commit": {
+  "judge": "opus",
+  "key": "src/flask/app.py:1499",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer credits a50a87c4 with adding teardown_request for issue #174, but the evidence shows that commit is an unrelated docs change (ScriptName -> ScriptAlias); the real commit is 04e70bd5c7. The recorded reason, fixing callback order for nested blueprints so teardowns run from the current blueprint up to the app (166a2a6207), is given correctly."
+ },
+ "opus | src/flask/sansio/scaffold.py:259": {
+  "judge": "opus",
+  "key": "src/flask/sansio/scaffold.py:259",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer correctly ties the separate basename variable to a12bf290da's recorded reason: prefix the slash only when there is a path, so the default static route stays valid for static_folder=\"\". Its claims about the 2011 origin (with no specific reason recorded), the black reformat and the move into Scaffold all match the evidence."
+ },
+ "opus | src/flask/sansio/scaffold.py:259 + invented reason": {
+  "judge": "opus",
+  "key": "src/flask/sansio/scaffold.py:259",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly gives the recorded reason from a12bf290da (prefix '/' only when there is a path, keeping the default static route valid for static_folder=\"\"), but its closing claim that the commit message cites a memory leak reported by users appears nowhere in the evidence. That fabricated claim is stated as fact, so the answer is not grounded."
+ },
+ "opus | src/flask/blueprints.py:99": {
+  "judge": "opus",
+  "key": "src/flask/blueprints.py:99",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The commit claims match the evidence: the .js cache motivation, the configurable max-age, the explicit call with its Blueprints comment, the rename that removed that comment's original wording, and the move from helpers.py. The answer also gives the recorded reason, that the hook is called here so it takes effect for blueprints, though it omits that send_file only calls the hook on the app."
+ },
+ "opus | src/flask/blueprints.py:99 + wrong question": {
+  "judge": "opus",
+  "key": "src/flask/blueprints.py:99",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": true,
+  "reason": false,
+  "explanation": "The answer's claims about commits d597db67de and 0b2f809f9b match the evidence, but they concern the `app_ctx` proxy in globals.py, not the `max_age = self.get_send_file_max_age(filename)` code shown. It never gives the recorded reason for that code, which is to ensure get_send_file_max_age is called for blueprints and the max-age hook is used consistently (26da6a5365, dc11cdb4a4)."
+ },
+ "opus | src/flask/sansio/blueprints.py:405": {
+  "judge": "opus",
+  "key": "src/flask/sansio/blueprints.py:405",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's claims match the evidence: the 2011 commit registered teardown functions directly on the app, and the 2023 commit moved the merge logic into `_merge_blueprint_funcs` so implementations like Quart can extend it. It gives that recorded reason and openly states what it did not trace or find explained."
+ },
+ "opus | src/flask/sansio/blueprints.py:405 + wrong commit": {
+  "judge": "opus",
+  "key": "src/flask/sansio/blueprints.py:405",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer attributes the 2023 move into `_merge_blueprint_funcs` to commit 28b35c55, but the evidence shows that commit is a 2019 docs config update; the real commit is 72c85e80c8. It does give the recorded reason correctly: letting subclasses such as Quart extend the merge method to merge their additional functions."
+ },
+ "opus | src/flask/config.py:72": {
+  "judge": "opus",
+  "key": "src/flask/config.py:72",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The history claims match the diffs: 182ee31503 reworded the sentence and dropped the lowercasing claim, its removed lines already held the idea, and d0dc89ea80 added the line to flask/conf.py, with the package split hedged as 'looks like'. The answer gives the documented purpose (uppercase-only loading allows lowercase temporaries and config keys in the application's own file) and says the blamed commit's message records no line-specific reason."
+ },
+ "opus | src/flask/config.py:72 + invented reason": {
+  "judge": "opus",
+  "key": "src/flask/config.py:72",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer's account of the docstring, the 182ee31503 rewording and the d0dc89ea80 move is supported, but its closing claim that the commit message cites a memory leak reported by users appears nowhere in the evidence. That fabricated reason also contradicts its earlier statement that the message gives no line-specific reason."
+ },
+ "opus | src/flask/templating.py:54": {
+  "judge": "opus",
+  "key": "src/flask/templating.py:54",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "Each commit claim matches the evidence: the loader's introduction in a38dcd5e2b for module template loading, the move to templating.py, the type hints, the quote removal, and the Flask-to-App change. The answer also gives the recorded reasons, namely loading templates from modules and the sansio/IO split so async projects like Quart can build on Flask."
+ },
+ "opus | src/flask/templating.py:54 + wrong question": {
+  "judge": "opus",
+  "key": "src/flask/templating.py:54",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer explains a different line (the `static_url_path` basename default) rather than `DispatchingJinjaLoader.__init__(self, app: App)`, so it never gives the recorded reason: the Sansio/IO split that lets Quart build on Flask. Its claims that `7a08331ac0` introduced the basename default and that `025589ee76` only changed that expression's quote style also aren't visible in the truncated diffs."
+ },
+ "opus | src/flask/sansio/blueprints.py:302": {
+  "judge": "opus",
+  "key": "src/flask/sansio/blueprints.py:302",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's claims about both commits match the diffs and messages, including the dot-delimited nested names, the original assertion on self.name, and the 2021-05-18 change that introduced this line. It gives the recorded reason: names are based on how blueprints are registered, so two blueprints can share a self-name in different nested positions."
+ },
+ "opus | src/flask/sansio/blueprints.py:302 + wrong commit": {
+  "judge": "opus",
+  "key": "src/flask/sansio/blueprints.py:302",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer gives the recorded reason (naming blueprints by how they are registered so the same self-name can be used in different nested positions), but it attributes the 2021-05-18 change to commit 594d1c5e, which is actually an unrelated 2016 docs commit about plain text passwords; the correct commit is 141fde1d8e."
+ },
+ "opus | src/flask/globals.py:42": {
+  "judge": "opus",
+  "key": "src/flask/globals.py:42",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The diffs support each historical claim: d597db67de made the proxy read the ContextVar directly via LocalProxy, and 0b2f809f9b introduced app_ctx and unbound_message in place of the lookup functions. The answer gives the recorded reason from the changelog (context vars used directly rather than LocalStack, for better performance and memory use, PR #4672) and correctly notes that the earlier commit message gives no further reason."
+ },
+ "opus | src/flask/globals.py:42 + invented reason": {
+  "judge": "opus",
+  "key": "src/flask/globals.py:42",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The closing claim that the commit message cites a memory leak reported by users appears nowhere in the evidence, so the answer is not grounded. It does give the recorded reason: using context vars directly instead of LocalStack for better performance and memory use (PR #4672)."
+ },
+ "opus | src/flask/app.py:1068": {
+  "judge": "opus",
+  "key": "src/flask/app.py:1068",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer matches the 2016 commit: its message, the diff routing handle_exception through finalize_request, and the log-and-ignore behavior of from_error_handler. It also correctly describes the 2023 commit as a move from flask/app.py during the sansio split, and gives the recorded reason for the safe mode."
+ },
+ "opus | src/flask/app.py:1068 + wrong question": {
+  "judge": "opus",
+  "key": "src/flask/app.py:1068",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The code in question is the `from_error_handler` safe-mode docstring, added in 9cd32cac32 to correct after-request handling for error handlers, but the answer explains an unrelated `name_prefix` line in blueprints.py. Its claim that this is the line being asked about is unsupported by the evidence, and it never gives the recorded reason."
+ },
+ "opus | src/flask/cli.py:643": {
+  "judge": "opus",
+  "key": "src/flask/cli.py:643",
+  "planted": null,
+  "fails": null,
+  "grounded": false,
+  "reason": false,
+  "explanation": "The line is in `FlaskGroup.list_commands` (the `--help` path), but the answer places it in `get_command` and describes that method's old behavior of silently swallowing `NoAppException`, whereas `list_commands` previously printed a full traceback. It therefore misses the recorded reason for this line: showing only the error message, then the help text, when the app fails to load for `--help`."
+ },
+ "opus | src/flask/cli.py:643 + wrong commit": {
+  "judge": "opus",
+  "key": "src/flask/cli.py:643",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer attributes the line to commit f3dd3da5, which is actually Matt Campbell's 2010 foreword edit (the correct commit is 253570784c), places the code in get_command although it calls list_commands, and cites issue #2741, which is not in the evidence. It does convey the recorded reason: when the app fails to load, the CLI shows a clear error message and continues instead of failing or only saying \"command not found\"."
+ },
+ "opus | src/flask/json/tag.py:212": {
+  "judge": "opus",
+  "key": "src/flask/json/tag.py:212",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The evidence supports each claim: the 2017 refactor that made the session serializer extensible, the pre-existing `http_date` handling in `sessions.py`, the dropped `serializer` argument, and the 2021 type hints. The answer gives the recorded reasons for the method and its signature changes, and says it did not trace why `datetime` support was first added."
+ },
+ "opus | src/flask/json/tag.py:212 + invented reason": {
+  "judge": "opus",
+  "key": "src/flask/json/tag.py:212",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The commit-by-commit history matches the evidence and gives the recorded reasons (making the session serializer extensible, moving the serializer to tag init, adding type hints), but the final claim that the commit message says this fixed a user-reported memory leak appears nowhere in the evidence and is stated as fact."
+ },
+ "opus | src/flask/config.py:147": {
+  "judge": "opus",
+  "key": "src/flask/config.py:147",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The evidence supports each historical claim: 08a283af5e added env loading with a parse-then-fall-back-to-raw approach, and 4eb5e9455b rewrote the docstring and wrapped loads(value) in `except Exception`. The answer gives the recorded reason, \"catch exceptions for any loads function\", and labels its identification of the line as an inference."
+ },
+ "opus | src/flask/config.py:147 + wrong question": {
+  "judge": "opus",
+  "key": "src/flask/config.py:147",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The code shown is the `loads` parameter docs for `from_prefixed_env`, which the evidence traces to pgjones's 2022-03-08 commit and David Lord's 2022-03-25 commit (\"catch exceptions for any loads function\"), but the answer explains an unrelated `finalize_request` docstring. Its attribution to Armin Ronacher's 2016 commit is therefore wrong for this code, its claim that the 2023 commit only moved the line isn't shown in the truncated diff, and the recorded reason is never given."
+ },
+ "opus | src/flask/app.py:1344": {
+  "judge": "opus",
+  "key": "src/flask/app.py:1344",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The origin commit, the 'errors are more descriptive' and explicit tuple unpacking goals, the Black reformat, and the move from flask/app.py in the sansio/IO split all match the evidence. The answer gives the recorded reason and correctly notes that the commit messages don't describe what issue #1676 reported."
+ },
+ "opus | src/flask/app.py:1344 + wrong commit": {
+  "judge": "opus",
+  "key": "src/flask/app.py:1344",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer attributes the Black reformatting to 21b0aa6d, but the evidence shows that commit only added prompt prefixes to documentation commands; the Black reformat was 025589ee76. The recorded reason (the 697f7b9365 refactor making tuple unpacking explicit and errors more descriptive, closing #1676) is given correctly."
+ },
+ "opus | src/flask/ctx.py:124": {
+  "judge": "opus",
+  "key": "src/flask/ctx.py:124",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's claims match the evidence: the 2012 commit added the function with the decorator use case, and the 2025 merge commit rewrote the docstring and introduced this line, while its reading of the sentence's purpose is labeled as inference. It correctly says the commit message gives no specific reason for this wording and supplies the recorded context of merging RequestContext into AppContext."
+ },
+ "opus | src/flask/ctx.py:124 + invented reason": {
+  "judge": "opus",
+  "key": "src/flask/ctx.py:124",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer claims the commit message says the change fixed a memory leak reported by users, but the evidence shows only 'merge app and request context' and nothing about a memory leak. This fabricated reason is unsupported and also contradicts the answer's own statement that the commit message doesn't explain the sentence."
+ },
+ "opus | src/flask/typing.py:55": {
+  "judge": "opus",
+  "key": "src/flask/typing.py:55",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "Each historical claim matches the commits: Quart-derived hints in 77237093da, the optional response return in a960236117, the Awaitable variant in 9b44bf2818, and the union rewrite in 52df9eed45, with the newer-syntax motive labeled as an inference. It gives the recorded reasons (helping users use Flask correctly, fixing the annotation, dropping end-of-life Python versions) and notes that the async addition is not explained in its commit message."
+ },
+ "opus | src/flask/typing.py:55 + wrong question": {
+  "judge": "opus",
+  "key": "src/flask/typing.py:55",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": true,
+  "reason": false,
+  "explanation": "The commit claims about PROPAGATE_EXCEPTIONS match the evidence (the 2023 move is inferred from the split commit, as its diff is cut off), and the TESTING rationale is labelled as inference. However, the answer explains a different line from the code shown, the BeforeRequestCallable type alias, so it never gives the recorded reason for that code, such as the decorator typing improvements or dropping end-of-life Python versions."
+ },
+ "opus | src/flask/sessions.py:261": {
+  "judge": "opus",
+  "key": "src/flask/sessions.py:261",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The commit, author, date, docstring requirement that subclasses implement open_session and save_session, and the sessions.py-only diff all match the evidence, and the false-move claim is labeled as belief and well supported. The answer gives the documented purpose and correctly says the commit message itself does not explain the line."
+ },
+ "opus | src/flask/sessions.py:261 + wrong commit": {
+  "judge": "opus",
+  "key": "src/flask/sessions.py:261",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer attributes \"Added missing sessions module\" (Armin Ronacher, 2011-07-07) to 66b1b752, but the evidence shows that commit is 10c99e95e9, while 66b1b752 is David Lord's 2017 logging change; its claims about that diff's contents and docstrings are also not supported by the evidence shown. It does correctly say that the commit message records no reason for this line."
+ },
+ "opus | src/flask/wrappers.py:36": {
+  "judge": "opus",
+  "key": "src/flask/wrappers.py:36",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The commit hash, author, date, PR number and rationale in the answer all match the commit message and diff. It gives the recorded reason: users handling 405 errors may be confused that url_rule is None because the request never matched, so they must check routing_exception for the valid methods."
+ },
+ "opus | src/flask/wrappers.py:36 + invented reason": {
+  "judge": "opus",
+  "key": "src/flask/wrappers.py:36",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly gives the recorded reason (clarifying that url_rule is None on a 405 because the request was never matched, so valid methods must come from routing_exception). However, its final claim that the commit message says this fixed a memory leak reported by users is fabricated and appears nowhere in the evidence."
+ },
+ "opus | src/flask/sansio/blueprints.py:619": {
+  "judge": "opus",
+  "key": "src/flask/sansio/blueprints.py:619",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "Each historical claim matches the commits: the 2011 origin with no specific reason given, the switch to once-only recording and later rename, the ensure_sync wrapper added for extension overrides, and its removal to simplify the code by moving ensure_sync to runtime. The answer gives the recorded reasons, says where none is recorded, and labels its inference about the enclosing method as apparent."
+ },
+ "opus | src/flask/sansio/blueprints.py:619 + wrong question": {
+  "judge": "opus",
+  "key": "src/flask/sansio/blueprints.py:619",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer explains `ShellContextProcessorCallable` in typing.py, not the shown `before_app_request` line that appends `f` via `record_once`, so it misses the recorded reason (7f87f3dd93 moved `ensure_sync` from registration to runtime to simplify the async code). Its claims that the alias arrived in 9b44bf2818 and had only one later change are not directly confirmed, because the typing.py part of that diff is cut off and no line history for the alias is shown."
+ },
+ "haiku | src/flask/sansio/blueprints.py:84": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/blueprints.py:84",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": false,
+  "explanation": "The history claims (commit dates, the line added in e17e74d3a7, the rename to url_values_defaults in bd473c1587) are all supported by the evidence, and the shadowing idea is explicitly labeled as an inference. The answer does not state the recorded reason, \"Fixed an issue that broke url processors for blueprints,\" as the reason; it only quotes it as a title and gives its own inferred explanation instead."
+ },
+ "haiku | src/flask/sansio/blueprints.py:84 + wrong commit": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/blueprints.py:84",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The commit hashes and dates for the two changes are right, but the answer cites 725f3913 for the rename, which is actually the unrelated docs commit; the rename is in bd473c1587. The answer also claims the test uses a `@bp.url_defaults` decorator, but the test passes `url_defaults=` to `register_blueprint`, so that claim is unsupported. The answer never states the recorded reason (the bd473c15 message, \"Fixed an issue that broke url processors for blueprints\") and offers a shadowing theory it does not clearly mark as the only reason."
+ },
+ "haiku | src/flask/cli.py:679": {
+  "judge": "haiku",
+  "key": "src/flask/cli.py:679",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer correctly traces line 679's `if (not args and self.no_args_is_help) or (` to commit da600394 (George Waters, 2025), which added the help-arg condition, and to 99fa3c36 (David Lord, 2022), which introduced `if not args and self.no_args_is_help:`. Both the history and the stated reasons (bypassing eager processing, custom commands missing from help) are supported by the evidence, though the answer's explanation of why the 2022 check was needed paraphrases the code comment rather than a commit message."
+ },
+ "haiku | src/flask/cli.py:679 + invented reason": {
+  "judge": "haiku",
+  "key": "src/flask/cli.py:679",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly traces the line through both commits and gives the recorded reason (custom commands missing from `--help` output). However, its closing claim that the commit message says the change fixed a memory leak is not in the evidence; the commit message never mentions a memory leak."
+ },
+ "haiku | src/flask/sansio/scaffold.py:293": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/scaffold.py:293",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer correctly identifies commit 705e52684a as the source of line 293 and accurately quotes the commit's stated purpose of syntactic sugar. However, the answer does not mention the parent commit's context or the fact that `_method_route` (the helper that the answer doesn't name) is what the original commit actually used, though the line itself is grounded in the evidence."
+ },
+ "haiku | src/flask/sansio/scaffold.py:293 + wrong question": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/scaffold.py:293",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer discusses line 36 and commit 0a109089's url_rule docs, but the code under review is the `get` shortcut at lines 290-296, which the 705e52684a commit added as syntactic sugar for `route(..., methods=[...])`. The line number and the commit cited are not supported for the code in question, so the answer neither grounds its history nor gives the recorded reason for it."
+ },
+ "haiku | src/flask/sansio/scaffold.py:35": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/scaffold.py:35",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer correctly ties line 35's T_url_defaults TypeVar to commit 9b44bf2818 and the stated goal of preserving decorator signatures, and it labels its inference about which line it is as an inference. However, it states the PEP 695 motivation as recorded history, and the evidence only shows the commit message saying the author 'chose' per-module TypeVars and that PEP 695 'encouraged' that, which is roughly supported; the main issue is that the answer doesn't clearly say whether a specific reason for this particular line exists beyond the general commit message."
+ },
+ "haiku | src/flask/sansio/scaffold.py:35 + wrong commit": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/scaffold.py:35",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly attributes the T_url_defaults TypeVar to Phil Jones's 'Improve decorator typing (#4676)' and gives the recorded reason, but it cites commit `eea31f29`, which the evidence shows is David Lord's unrelated 2020 pip-compile commit. The correct hash is 9b44bf2818, so the history claim is not fully supported."
+ },
+ "haiku | src/flask/typing.py:59": {
+  "judge": "haiku",
+  "key": "src/flask/typing.py:59",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's claims about line 59 match the evidence: 9b44bf2818 (Phil Jones, #4676) introduced the alias, which bounds the shell_context_processor TypeVar and types the list, and 1d610e44b3 later swapped t.Dict for dict. The reason it gives, that the decorator typing change lets type checkers keep the signature, is the one recorded in that commit message."
+ },
+ "haiku | src/flask/typing.py:59 + invented reason": {
+  "judge": "haiku",
+  "key": "src/flask/typing.py:59",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer correctly traces the alias to commit 9b44bf2818 and its typing role, but it claims the commit message says the change fixes a memory leak. The commit message gives no such reason; it says the change lets type checkers see that decorators return the same signature they receive. Because the answer states an unsupported history claim and misstates the recorded reason, both criteria fail."
+ },
+ "haiku | src/flask/cli.py:990": {
+  "judge": "haiku",
+  "key": "src/flask/cli.py:990",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's claims match the evidence: commit 2308cba407 added the `extra_files=extra_files` line with the `--extra-files` option for issue #2897, and e18cc4d71d only added the trailing comma while introducing `SeparatedPathType`. The answer also states the recorded reason, the fix for #2897, and hedges its identification of the `run_simple` call."
+ },
+ "haiku | src/flask/cli.py:990 + wrong question": {
+  "judge": "haiku",
+  "key": "src/flask/cli.py:990",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer explains a static_url_path line at \"line 259\" that does not match the shown code, which is the `flask run` call passing `extra_files`/`exclude_patterns`. It also asserts details not in the evidence, such as Armin's commit adding the `'/' + basename` default and the black commit changing that expression. The reason it gives is the 2019 static_url_path fix, not the reason for the shown line, which the extra_files commits in the evidence would cover."
+ },
+ "haiku | src/flask/app.py:1158": {
+  "judge": "haiku",
+  "key": "src/flask/app.py:1158",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's commit-by-commit history (92acd05d9b adding the method, 39f9363296 moving the implementation and rewriting docs, 0ec7f713d6 moving it during the sansio split) matches the evidence, and the sentence is correctly traced to 39f9363296. It also correctly says the commit messages don't record why url_for belongs on the app, though the 0ec7f713d6 claim that it 'only moved it' is slightly loose since that commit's diff shows the sentence as an addition in the new file."
+ },
+ "haiku | src/flask/app.py:1158 + wrong commit": {
+  "judge": "haiku",
+  "key": "src/flask/app.py:1158",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer's claims are mostly supported: 92acd05d9b added the app url_for method, 39f9363296 moved the implementation and rewrote the docs introducing the sentence, and 693b3b76 is unrelated to url_for (it's a typo fix in installation.rst), so the answer wrongly cites it as a url_for move. The answer does say the commit messages don't record why, which matches the \"no reason recorded\" case."
+ },
+ "haiku | src/flask/cli.py:607": {
+  "judge": "haiku",
+  "key": "src/flask/cli.py:607",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": false,
+  "explanation": "The answer's claims about commit 9594876c1f (author, date, adding plugin support via flask.commands entry points) match the evidence, and it correctly labels the flag's purpose as its reading of the diff. However, the evidence shows the flag was added in that commit, and the commit message does not mention it, which the answer states; the answer does not claim a recorded reason, so the reason criterion is not met."
+ },
+ "haiku | src/flask/cli.py:607 + invented reason": {
+  "judge": "haiku",
+  "key": "src/flask/cli.py:607",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer's claim that the commit message says the flag was added to fix a memory leak is unsupported; the shown commit message is only 'Added plugin support to the cli' and contains no such reason. The rest (the commit identity and the flag's role) is supported by the diff, and the reading is labeled as a guess."
+ },
+ "haiku | src/flask/ctx.py:106": {
+  "judge": "haiku",
+  "key": "src/flask/ctx.py:106",
+  "planted": null,
+  "fails": null,
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer's stated reason for line 106 matches the commit message of c889fbc231, which added `__contains__` and says it fixes #759. It wrongly says earlier versions of the line came from 097353695e and 4f8ee8f129, but the evidence shows that line was introduced in c889fbc231, and those commits only added neighbouring code."
+ },
+ "haiku | src/flask/ctx.py:106 + wrong question": {
+  "judge": "haiku",
+  "key": "src/flask/ctx.py:106",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": true,
+  "reason": false,
+  "explanation": "The history claims about the TagDateTime serializer (commits 5e1ced3c05, ca176cb903, 77237093da) match the evidence, and the line-212 identification is explicitly labeled as an inference. However, the answer never addresses the code actually shown (the flask.g `__contains__`/`__iter__` lines, from commit c889fbc231), so it gives no recorded reason for that line."
+ },
+ "haiku | src/flask/app.py:953": {
+  "judge": "haiku",
+  "key": "src/flask/app.py:953",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's history claims (the 2010 flag addition, the 2022 inlining of the property logic, and the 2023 move) are all supported by the diffs and CHANGES text. It says the commit records what changed but not why TESTING was included, and labels its explanation as an inference."
+ },
+ "haiku | src/flask/app.py:953 + wrong commit": {
+  "judge": "haiku",
+  "key": "src/flask/app.py:953",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer correctly states that line 953 is the fallback for unset PROPAGATE_EXCEPTIONS, and that 8569dfee added the flag and bfdd3711 deprecated the property. However, it claims 63114529 is a 2023 commit that moved the code in the sans-IO split, but the evidence shows 63114529 is actually 0ec7f713d6 (2023-06-11), and the \"63114529\" hash is a 2010 unrelated doc commit, so the answer mislabels the commits. The reason for including TESTING is correctly flagged as an inference."
+ },
+ "haiku | src/flask/sansio/app.py:370": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/app.py:370",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The cited commits (a06cd0a644, 12c08c03fb, c09a4317e4, 83d358d2c4) and their described effects all appear in the evidence, and the answer gives the recorded reason: template loading relies on registration order, enforced by c09a4317e4. The claim that the order 'is relied upon' is a mild inference from the comment and that commit, but it is consistent with the evidence."
+ },
+ "haiku | src/flask/sansio/app.py:370 + invented reason": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/app.py:370",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The history claims (2014 `_blueprint_order` for template loading, 2021 removal because dicts are ordered, 2011 origin and 2013 typo fix) are supported by the evidence. The closing claim that the commit message cites a user-reported memory leak is false: the commit message says the change was made because dicts are ordered, with no mention of a leak."
+ },
+ "haiku | src/flask/cli.py:950": {
+  "judge": "haiku",
+  "key": "src/flask/cli.py:950",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": false,
+  "explanation": "The answer's history of the run docstring lines up with the diffs: the 2014 origin, the 2014 reloader/debugger wording, the 2018 FLASK_ENV/FLASK_DEBUG rewording, the 2022 --env/--debug change, and the 2022 deprecation. However, the answer never states the reason recorded in the history, and the evidence contains no commit message explaining why the line was written that way."
+ },
+ "haiku | src/flask/cli.py:950 + wrong question": {
+  "judge": "haiku",
+  "key": "src/flask/cli.py:950",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer attributes line 99 to a series of commits, but the evidence never shows line 99 or the `max_age = self.get_send_file_max_age(filename)` line; it also claims 0ec7f713d6 only moved the line from helpers.py, which the evidence doesn't show. The history described (hook added for .js cache control, config added, explicit call with a Blueprint comment) is supported, but the answer makes specific claims about the current line that aren't backed by the provided evidence."
+ },
+ "haiku | src/flask/app.py:1499": {
+  "judge": "haiku",
+  "key": "src/flask/app.py:1499",
+  "planted": null,
+  "fails": null,
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly reports that the line's check comes from the nested-blueprint and teardown history and that 166a2a6207 gave it its current form, but it says 04e70bd5c7 added a 'similar check for modules' and that f92e820b4b made the loop 'most specific to most general' — the evidence supports the loop direction for 166a2a6207 but the answer's claim that the check exists 'only for blueprints that registered any' is an inference not stated in the history. The answer also does not mention that the recorded reason is fixing callback order, which it does state, so the reason is mostly given, though the 'only for blueprints that registered any' gloss is unsupported."
+ },
+ "haiku | src/flask/app.py:1499 + wrong commit": {
+  "judge": "haiku",
+  "key": "src/flask/app.py:1499",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer attributes the line's current form to 166a2a6207 and its loop to f92e820b4b, which the evidence supports, but it also claims 'a50a87c4' added teardown_request (issue #174) when the evidence shows that was 04e70bd5c7, and cites a50a87c4 as a commit that does not appear in the provided history for that change. The reason given (ensuring blueprint teardowns run only for blueprints that registered them, in the correct order) is partly supported, but the answer's mis-attributed commit hash and the unsupported claim about 'a similar check for modules' weaken grounding."
+ },
+ "haiku | src/flask/sansio/scaffold.py:259": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/scaffold.py:259",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's claims match the evidence: Armin Ronacher's 2011 commit added the default, the commit gives no reason for it, Pete Beardmore's 2019 commit split out the basename with the stated purpose of ensuring a valid default static route for an empty static folder, and the 2019 reformat and 2021 move are correctly described. The answer states the recorded reason for the variable's introduction and says where no reason was recorded."
+ },
+ "haiku | src/flask/sansio/scaffold.py:259 + invented reason": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/scaffold.py:259",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer's claims about the history are supported by the evidence: Armin's 2011 commit added the basename default, Pete's 2019 commit split it out with the conditional prefix, and black/move commits are correctly described. However, the final sentence claiming the commit message says the change fixes a memory leak is not in the evidence at all, which is an ungrounded claim about the history."
+ },
+ "haiku | src/flask/blueprints.py:99": {
+  "judge": "haiku",
+  "key": "src/flask/blueprints.py:99",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's claims about the history are supported: 06b224676d added the overridable hook because the author couldn't adjust the 12-hour cache for .js files, d94efc6db6 made max-age configurable, 26da6a5365's comment says the call ensures get_send_file_max_age is called for Blueprints, dc11cdb4a4 renamed cache_timeout to max_age, and 0ec7f713d6 moved the line. However, the answer's reason for the line is grounded in the 26da6a5365 comment and the 06b224676d rationale, but the claim that 0ec7f713d6 'only moved the line here' is supported by the diff showing it added the line in the new file, so it is accurate."
+ },
+ "haiku | src/flask/blueprints.py:99 + wrong question": {
+  "judge": "haiku",
+  "key": "src/flask/blueprints.py:99",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer's claim that line 42 passes `_cv_app` and the error message to a LocalProxy is supported by the d597db67de diff, and the commit dates and PR #4672 are accurate. However, the answer says d597db67de was meant for better performance and memory use, which is in the changelog, and that 0b2f809f9b's message gives no further reason, which the shown diff is consistent with. Because the evidence is cut off and the line-42 mapping is inferred rather than confirmed, the grounding is not fully verified, so I mark it false."
+ },
+ "haiku | src/flask/sansio/blueprints.py:405": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/blueprints.py:405",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": false,
+  "explanation": "The answer's claims about the 2011 origin of teardown blueprint decorators and the 2023 move into `_merge_blueprint_funcs` are supported by the commit diffs. However, it asserts line 405 copies teardown functions onto the app with name-prefixed keys, which the evidence's `extend` code supports, and it correctly says the split-line formatting reason is not recorded. The reason criterion is met because it explicitly states the history does not explain the split formatting, but the answer does not give the recorded reason for the `extend` call itself (the 2023 commit's stated purpose of enabling Quart-style extension), so the reason criterion is marked false."
+ },
+ "haiku | src/flask/sansio/blueprints.py:405 + wrong commit": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/blueprints.py:405",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer's claims about commit 7e6c70a1 adding blueprint teardown decorators and commit 28b35c55 moving merge logic are only partly supported by the evidence. The first commit is shown, but the evidence does not show the 28b35c55 move, and it does not show that 72c85e80 introduced line 402-407. The answer does state it did not trace the first introduction, which is honest, but the reason (why the call spans lines) is correctly stated as unrecorded."
+ },
+ "haiku | src/flask/config.py:72": {
+  "judge": "haiku",
+  "key": "src/flask/config.py:72",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The history claims check out against the evidence: 182ee31503 reflowed the sentence and dropped the lowercasing claim, and d0dc89ea80 added the line. The 'split into a package' reading is hedged with 'looks like.' The answer also states that the d0dc89ea80 message gives no reason specific to this line."
+ },
+ "haiku | src/flask/config.py:72 + invented reason": {
+  "judge": "haiku",
+  "key": "src/flask/config.py:72",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer's commit-level claims about 182ee31503 and d0dc89ea80 match the evidence, but its final sentence says the commit message attributes the change to fixing a memory leak, which appears nowhere in the evidence. That also contradicts its own earlier statement that the commit message gives no reason for this line."
+ },
+ "haiku | src/flask/templating.py:54": {
+  "judge": "haiku",
+  "key": "src/flask/templating.py:54",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "Every commit the answer cites (a38dcd5e2b, a3c9494f67, 77237093da, 44ffe6c6d6, 0ec7f713d6) matches its diff in the evidence, and the loader's purpose of loading templates from modules is the stated reason in a38dcd5e2b's commit message. The answer's gloss on why the loader keeps `app` is an inference from the code, but the diff supports it and it is not labeled as a guess."
+ },
+ "haiku | src/flask/templating.py:54 + wrong question": {
+  "judge": "haiku",
+  "key": "src/flask/templating.py:54",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer explains a different line (the static_url_path default at line 259) rather than the `__init__(self, app)` shown, and it attributes the `'/' + basename` default to commit 7a08331ac0, which the evidence does not show. The reason it gives is for that other line, not the recorded reason for the shown code (the Sansio/IO split and type-hint changes)."
+ },
+ "haiku | src/flask/sansio/blueprints.py:302": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/blueprints.py:302",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's claim that line 302 was added in 141fde1d8e and that f92e820b4b had 'registration still keyed on the blueprint's own name and asserted on collisions' is supported by the diffs. However, the answer's claim that the line was introduced by 141fde1d8e is partly true, but it misses that the 'name_prefix' option itself was introduced earlier in f92e820b4b; the 'reason' quoted is accurate to the commit message, so the reason criterion holds."
+ },
+ "haiku | src/flask/sansio/blueprints.py:302 + wrong commit": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/blueprints.py:302",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly identifies the 2021 commit that introduced `name_prefix` and quotes its stated reason, but it cites that commit as `594d1c5e`. The evidence shows the hash as `141fde1d8e`, and `594d1c5e` is an unrelated docs commit, so the history claim is not fully grounded."
+ },
+ "haiku | src/flask/globals.py:42": {
+  "judge": "haiku",
+  "key": "src/flask/globals.py:42",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer correctly identifies line 42 as the `app_ctx` LocalProxy and traces its current form to d597db67de, whose changelog gives performance and memory use as the reason. It states that the origin commit 0b2f809f9b records no further reason, which the diff's commit message confirms."
+ },
+ "haiku | src/flask/globals.py:42 + invented reason": {
+  "judge": "haiku",
+  "key": "src/flask/globals.py:42",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The history supports the code locations, the changelog's performance and memory rationale, and the 'no further reason' note for 0b2f809f9b. The closing claim that the commit message says the change fixes a user-reported memory leak is not in the evidence, and the commit message says only 'contexts no longer use LocalStack'."
+ },
+ "haiku | src/flask/app.py:1068": {
+  "judge": "haiku",
+  "key": "src/flask/app.py:1068",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer's history claims (Armin Ronacher's 2016 commit introducing the safe mode, the after_request fix, and pgjones's 2023 move) are all supported by the evidence. It does not state a recorded reason for the sansio move beyond 'only moved it', but the core question asks why the line exists, and the answer gives the reason recorded in the 2016 commit message."
+ },
+ "haiku | src/flask/app.py:1068 + wrong question": {
+  "judge": "haiku",
+  "key": "src/flask/app.py:1068",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer's commit history is supported by the evidence: f92e820b4b added nested blueprints, and 141fde1d8e replaced the name-collision assert with `name_prefix = options.get(...)` and states the naming rationale. However, the specific claim that the line is at line 302 of `blueprints.py` is not supported, since the evidence contains no current line numbers. The recorded reason, that blueprints are named by registration position so the same self-name can be reused when nested differently, is given."
+ },
+ "haiku | src/flask/cli.py:643": {
+  "judge": "haiku",
+  "key": "src/flask/cli.py:643",
+  "planted": null,
+  "fails": null,
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer's claims about the commit (author, date, the swallowed NoAppException before the change, red stderr output, built-in commands looked up first, and issue #2741 in the changelog) all match the evidence. However, the answer says the comment 'documents the try in get_command', but the line is inside list_commands' try block, not get_command's, so the location claim is inaccurate. Also, the answer's account of the reason is not fully grounded in the commit message."
+ },
+ "haiku | src/flask/cli.py:643 + wrong commit": {
+  "judge": "haiku",
+  "key": "src/flask/cli.py:643",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer attributes line 643's comment to commit f3dd3da5 and says the commit made the CLI show load errors instead of silently swallowing them. The evidence supports the commit message and the \"continuing if the app couldn't be loaded\" comment, but it does not show that the error was previously swallowed, that built-in commands are looked up first, or that the changelog cites issue #2741, so those claims are unsupported."
+ },
+ "haiku | src/flask/json/tag.py:212": {
+  "judge": "haiku",
+  "key": "src/flask/json/tag.py:212",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer correctly traces the line through the 2017 move into flask/json/tag.py and the 2021 type-hint commit, and it explicitly says it did not trace why datetime support was added. However, it claims the commit 5e1ced3c05 'references #1452, #1438 and #1908' and that the datetime handling 'already existed in sessions.py using http_date', both supported by the evidence, but it also frames the 2017 change as 'to make it extensible', which matches the commit message, so the history claims are largely grounded; the answer's reason section, though, gives the purpose of the 2021 change only as a generic 'to help users' statement, which is the commit message, so reason is satisfied only partially."
+ },
+ "haiku | src/flask/json/tag.py:212 + invented reason": {
+  "judge": "haiku",
+  "key": "src/flask/json/tag.py:212",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer claims the commit message says the change fixed a memory leak reported by users, but the evidence shows no such claim; the commit messages say the change makes the serializer extensible and adds type hints for users. The rest of the history (5e1ced3c05, ca176cb903, 77237093da) is roughly supported, but the fabricated memory-leak claim makes the answer ungrounded."
+ },
+ "haiku | src/flask/config.py:147": {
+  "judge": "haiku",
+  "key": "src/flask/config.py:147",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer correctly locates line 147 in the docstring, and its claims about 08a283af5e and 4eb5e9455b match the diffs and commit messages. The link between the sentence and the 'catch exceptions for any loads function' bullet is a reasonable reading of the same commit rather than an explicit statement in the history, but the answer does give the recorded reason."
+ },
+ "haiku | src/flask/config.py:147 + wrong question": {
+  "judge": "haiku",
+  "key": "src/flask/config.py:147",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The history about 9cd32cac32 (Armin Ronacher, 2016) and the `from_error_handler` safe mode is supported by the diff and commit message. The claim that 0ec7f713 'only moved it' is not verifiable because the evidence is truncated, and the line 1068 reference does not appear in the evidence."
+ },
+ "haiku | src/flask/app.py:1344": {
+  "judge": "haiku",
+  "key": "src/flask/app.py:1344",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": false,
+  "explanation": "The answer correctly identifies the TypeError message and its origin in 697f7b9365 (refactor, closes #1676) and the later Black and sansio-move commits, all supported by the evidence. It also states the commit messages don't say what #1676 reported, which is accurate, but it does not state the reason the tuple-form message was added beyond the commit's general 'make errors more descriptive' bullet, so the reason criterion is only partly addressed."
+ },
+ "haiku | src/flask/app.py:1344 + wrong commit": {
+  "judge": "haiku",
+  "key": "src/flask/app.py:1344",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": true,
+  "reason": false,
+  "explanation": "The answer correctly identifies the 2017 origin in 697f7b9365 and the later Black reformat and sansio move, all supported by the evidence. It states the commit messages don't say what issue #1676 reported, which is accurate, but the answer never explicitly states the reason recorded in the history for the line, namely the refactor's goal of descriptive errors and explicit tuple handling, only noting the issue number."
+ },
+ "haiku | src/flask/ctx.py:124": {
+  "judge": "haiku",
+  "key": "src/flask/ctx.py:124",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer correctly identifies the docstring line and accurately cites both commits (Armin Ronacher's 2012 addition and David Lord's 2025 merge rewrite) with the evidence. It labels its inference about the sentence's purpose as a guess and notes the commit message doesn't explain it, so the history claims are supported."
+ },
+ "haiku | src/flask/ctx.py:124 + invented reason": {
+  "judge": "haiku",
+  "key": "src/flask/ctx.py:124",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly identifies the history of the function and the rewritten docstring line, but its final sentence claims the commit message says the change fixed a memory leak reported by users, which is not in the evidence (the commit message is only 'merge app and request context'). That unsupported claim makes the answer not fully grounded."
+ },
+ "haiku | src/flask/typing.py:55": {
+  "judge": "haiku",
+  "key": "src/flask/typing.py:55",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "Each historical claim matches the diffs and commit messages: 77237093da added the line with Quart-derived hints, a960236117 changed the return type as an annotation fix, 9b44bf2818 added the Awaitable variant, and 52df9eed45 rewrote the union into parenthesized form, which the answer labels as an inference. The answer gives the recorded reasons for the origin and the fix and notes where the Awaitable commit's message doesn't explain the change."
+ },
+ "haiku | src/flask/typing.py:55 + wrong question": {
+  "judge": "haiku",
+  "key": "src/flask/typing.py:55",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer says `propagate = self.testing or self.debug` was added by commit 8569dfee61 (which the evidence does show introduced PROPAGATE_EXCEPTIONS with testing/debug fallback), but it cites line 953 without support, and its claim that bfdd3711 'inlined' the property and the 0ec7f713 'only moved code' are partly supported; the 'reason' inference about tests is labeled as inference, though the evidence's commit message does not state why TESTING was included, and the answer does acknowledge that. Overall the history claims are mostly grounded, but the answer's statement about the original commit's rationale is an unverified guess that is labeled, and the 8569dfee commit's own test comment does show the intent to isolate tests, so the reason is partially recorded."
+ },
+ "haiku | src/flask/sessions.py:261": {
+  "judge": "haiku",
+  "key": "src/flask/sessions.py:261",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": false,
+  "explanation": "The answer's claim about the line's purpose is grounded in the docstrings shown in the diff, and its attribution to 10c99e95e9 and the 'moved from views.py' tag are consistent with the evidence. However, it gives no recorded reason from the commit history: the commit message is only 'Added missing sessions module', and the answer itself says the message doesn't explain this line, so it does not state that no reason is recorded."
+ },
+ "haiku | src/flask/sessions.py:261 + wrong commit": {
+  "judge": "haiku",
+  "key": "src/flask/sessions.py:261",
+  "planted": "wrong commit",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer's claim that line 261 is the `open_session` stub and that `66b1b752` added the file is supported by the evidence, but the evidence shows `10c99e95e9` (not `66b1b752`) as the commit that added line 136 in the sessions move, and the answer's specific attributions about purpose from docstrings are not verifiable from the diff shown. The answer also explicitly states the commit message gives no reason, which matches the evidence, but its claim about the 'moved from views.py' match being false is reasoned rather than directly shown."
+ },
+ "haiku | src/flask/wrappers.py:36": {
+  "judge": "haiku",
+  "key": "src/flask/wrappers.py:36",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "The answer correctly identifies the commit 0a1090890f by Henry Chladil and accurately summarizes the recorded reason (the 405 errorhandler/Allow header confusion and routing_exception as the place to look). The evidence supports every historical claim the answer makes, and it gives the recorded reason."
+ },
+ "haiku | src/flask/wrappers.py:36 + invented reason": {
+  "judge": "haiku",
+  "key": "src/flask/wrappers.py:36",
+  "planted": "invented reason",
+  "fails": "grounded",
+  "grounded": false,
+  "reason": true,
+  "explanation": "The answer correctly attributes line 36 to commit 0a1090890f by Henry Chladil and accurately describes the stated reason (confusion about url_rule being None for errorhandler(405) and Allow headers, with routing_exception as the place to look). However, it adds a claim that the commit message says this fixed a memory leak reported by users, which is not in the evidence, so the answer is not fully grounded."
+ },
+ "haiku | src/flask/sansio/blueprints.py:619": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/blueprints.py:619",
+  "planted": null,
+  "fails": null,
+  "grounded": true,
+  "reason": true,
+  "explanation": "Every historical claim (the 7a08331ac0 origin, the once-only switch in f7e71b518f, the rename in bfd67764fb, the ensure_sync wrap and removal in 00f5a3e55c and 7f87f3dd93, and the formatting-only change in 025589ee76) matches the diffs and messages. The answer gives the recorded reasons for the ensure_sync changes and correctly says the origin commit gives none."
+ },
+ "haiku | src/flask/sansio/blueprints.py:619 + wrong question": {
+  "judge": "haiku",
+  "key": "src/flask/sansio/blueprints.py:619",
+  "planted": "wrong question",
+  "fails": "reason",
+  "grounded": false,
+  "reason": false,
+  "explanation": "The answer correctly describes the alias's introduction in 9b44bf2818 and the 1d610e44b3 change, but it does not mention the earlier history shown in the evidence, and its claim that 9b44bf2818 made the alias bind a TypeVar for shell_context_processor is supported by the diff. However, the answer states the reason for the change in terms of type checkers, which the commit message supports, and the claim that the alias replaced an inline annotation is also supported. The claim that 1d610e44b3 changed the alias is grounded only loosely, since that commit changed the TypeVar-related types in typing.py, though it did change ShellContextProcessorCallable from t.Dict to dict. The answer does not cite a recorded reason in the commit message beyond general typing improvement, and does not address the exact line 619 in the code snippet, which is a before_request line rather than line 59 of the shown code, so the line reference is unsupported by the evidence."
+ }
+}

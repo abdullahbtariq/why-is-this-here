@@ -166,11 +166,9 @@ def citations(text: str) -> dict[str, list[str]]:
 
 
 def evidence(question: dict, answer: dict) -> str:
-    """The line's history, plus any other commit the answer cites."""
-    trace = why.why_line(REPO, question["file"], question["line"])
-    known = [c.sha for c in trace]
-    extra = [i for i in answer["cited"] if i not in answer["missing"] and not any(s.startswith(i) for s in known)]
-    return "\n\n----\n\n".join([why.clip(why.render(trace), 8000), *(why.clip(why.show(REPO, i), 3000) for i in extra)])
+    """The line's history, plus every cited commit as the tools show it, so the judge can check what the answer read."""
+    trace = why.render(why.why_line(REPO, question["file"], question["line"]))
+    return "\n\n----\n\n".join([trace, *(why.show(REPO, i) for i in answer["cited"] if i not in answer["missing"])])
 
 
 class BadFormat(why.WhyError):

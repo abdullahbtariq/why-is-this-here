@@ -116,6 +116,32 @@ The first version of the formatting check agreed with git on only 50% of hidden 
 whole changes, but Black splits and joins lines. The current check asks whether the line's words were already there in
 the same order, and whether the commit kept at least 90% of the words it touched in that file.
 
+### Are the final answers right?
+
+Claude Sonnet answered "why is this line here?" for 30 lines of Flask, using only this tool. For 10 of them the commit message is a bare title. Two other models then checked each answer against the full text of every commit it cites:
+
+- **Grounded:** everything it says about the history is supported, and guesses are labelled as guesses.
+- **Reason:** it gives the recorded reason, or says that none was recorded.
+
+| Judge | Grounded | Reason | Planted mistakes caught |
+|---|---|---|---|
+| Opus | 29/30 | 29/30 | 29/29 |
+| Haiku | 27/30 | 24/30 | 24/27 |
+
+All 30 answers cite commits, and code confirmed that every one exists.
+
+Nobody labelled these answers by hand. Instead, the judges were tested on copies with a known mistake: a wrong commit, an invented reason, or an answer to a different question. Copies of answers a judge had already failed are left out, because failing them again proves nothing.
+
+What this showed:
+
+- **The one answer Opus failed is wrong.** The same comment appears in two functions, and the answer describes the other one. The tool shows a line's history but not the code around it.
+- **Haiku isn't a reliable judge here.** It failed answers for not giving a reason when they correctly said that none was recorded. The two judges agree on 28 and 23 of 30 answers, but Cohen's kappa is only 0.47 and -0.06. With so few failures, kappa is also unstable.
+- **An answer found a bug in this tool.** It pointed out that a line marked as moved from another file never was. That is now fixed. These answers were written before the fix.
+
+Planted mistakes are more obvious than natural ones, and both judges are Claude models that may share blind spots. So this shows what the judges miss, not that every pass is right.
+
+The questions, answers and verdicts are in [`answers/`](answers). To repeat the test, delete them and run `python answers.py` with `pick`, `ask`, `judge` and `score`. It needs Claude Code and makes about 150 calls.
+
 ## How it works
 
 | Tool | What it does |
@@ -148,7 +174,8 @@ adds one small embedding request.
 
 - If nobody wrote down the reason, the tool can't find it.
 - About one search in eight still misses the top 10. Some commit messages are too vague for any search.
-- Results come from one Python project. The quality of the final written answers has not been measured.
+- Results come from one Python project. Final answers were checked by AI judges on 30 lines, not by people.
+- `why_line` doesn't show the code around a line, which can mislead when the same text appears twice in a file.
 
 ## Tests
 
