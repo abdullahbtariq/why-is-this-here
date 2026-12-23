@@ -6,8 +6,8 @@ Point at a strange line of code and find out why it exists.
 
 [Download the version with sound](docs/demo.mp4?raw=true) (25 seconds, 4 MB)
 
-The 88% in the video is for Flask, which the tool was tuned on. On three projects it had never seen, it was
-[70%, against 67% for word search alone](#on-projects-it-was-never-tuned-on).
+The 88% in the video is an early result on Flask, which the tool was tuned on. The current version finds the right commit in
+its top 10 for [84% of searches on three projects it had never seen, without any AI model](#results), and 87% with a small one.
 
 `git blame` names the last commit to touch a line, which may only have reformatted or moved it. This tool follows the line
 back through its history, including renames and moves between files, and flags the commits that only changed formatting. It runs as
@@ -44,6 +44,8 @@ python why.py src/client.py:42
 python why.py search "retry timeout"
 ```
 
+The first search reads the whole code history, which can take half a minute on a large repo.
+
 To use it from Claude Code, install the dependencies and register the server for a repo:
 
 ```
@@ -72,96 +74,84 @@ or when Ollama isn't running, search uses words only.
 
 ## Results
 
-### On projects it was never tuned on
+### Finding the right commit
 
-The tool was built and tuned on Flask, so it was then scored on three projects run by other teams, with nothing changed. The
-projects, rules and main measure were [committed before any of them was scored](https://github.com/abdullahbtariq/why-is-this-here/commit/6f56e07).
+Each search is a changelog entry with its issue number removed. A hit is a commit that mentions that issue, or that belongs to a
+pull request that does. These are 600 searches on aiohttp, pip and pytest, 200 each. The settings were
+[locked in a commit](https://github.com/abdullahbtariq/why-is-this-here/commit/8877f0f) before any of the three was scored, and they were scored once.
 
-**Searching.** How often a right commit is in the top 10, for changelog entries searched by their wording:
-
-| Project | Searches | Words | Meaning | Both | Gained / lost by combining |
+| Search by | Needs a model | Top 1 | Top 5 | Top 10 | MRR@10 |
 |---|---|---|---|---|---|
-| Requests | 108 | 65% | 65% | 68% | 8 / 5 |
-| coverage.py | 200 | 67% | 60% | 72% | 16 / 7 |
-| Scrapy | 200 | 68% | 36% | 70% | 10 / 6 |
-| **All three** | **508** | **67%** | **51%** | **70%** | **34 / 18** |
-| Flask, for comparison | 78 | 81% | 77% | 88% | 8 / 2 |
+| Commit messages | No | 50% | 69% | 75% | 0.58 |
+| **Messages and changed code** | **No** | **65%** | **82%** | **84%** | **0.72** |
+| Meaning (`all-minilm`, 45 MB) | Yes | 44% | 60% | 67% | 0.51 |
+| Messages and meaning, as in the first version | Yes | 55% | 71% | 76% | 0.62 |
+| All three | Yes | 62% | 82% | 87% | 0.70 |
 
-- **Combining helps, but only a little.** Over the three projects it adds 3.1 points (95% range 0.2 to 5.9, sign test
-  p = 0.036). It came out ahead in each project, but no single one is conclusive alone, Flask included (p = 0.109).
-- **Flask was flattering.** Every method does worse elsewhere, and the gain from combining is less than half as big.
-- **It costs some precision at the top.** The first result is right 39% of the time, against 41% for words alone. On Scrapy
-  the drop is much larger, from 42% to 31%.
-- **Meaning search struggles with code names.** Scrapy's changelog is full of names like `walk_modules_iter`, which words match
-  exactly and a small embedding model blurs.
+- **Searching the code helped most, and needs no model.** It gained 66 top-10 hits and lost 10: 9.3 points (95% range 6.5 to
+  12.0). It helped on every project: aiohttp 72% to 84%, pip 77% to 84%, pytest 77% to 85%.
+- **Meaning search now adds little.** It is worth another 2.3 points in the top 10 (95% range 1.0 to 3.8), but the first result
+  is right less often. If you can't run a model, you lose very little.
 
-**Tracing a line.** On 80 lines per project where `git blame` stops at a commit from the project's own formatting list:
+**Why code.** The first version only searched messages. In an earlier round, 66% to 86% of commits were a title and nothing else, so
+there was often little to find. Function and setting names are in the change itself.
+
+**A trap avoided.** Commits often add their own changelog entry, which is also the test question. Indexing every file would
+have let the search find the question itself, so only source files are indexed. Of the 66 gains, 6 share a run of six words
+with the code, mostly from documentation inside it. Without them the gain would still be about 8 points.
+
+### How it got there
+
+The first version was tuned on Flask, where combining words and meaning found 88% in the top 10, against 81% for words alone. On
+three projects it had never seen, [chosen before scoring them](https://github.com/abdullahbtariq/why-is-this-here/commit/6f56e07), the gain mostly disappeared:
+
+| Project | Searches | Words | Meaning | Both |
+|---|---|---|---|---|
+| Flask, held-out half | 78 | 81% | 77% | 88% |
+| Requests | 108 | 65% | 65% | 68% |
+| coverage.py | 200 | 67% | 60% | 72% |
+| Scrapy | 200 | 68% | 36% | 70% |
+
+Those three projects were then used to design the code search, so they no longer count as unseen. That is why the results above
+use three others.
+
+### Tracing a line
+
+`git blame` often stops at a commit that only reformatted the code. On 80 such lines per project, without being told which
+commits were formatting:
 
 | Project | Python lines affected | Gets past the formatting commits | Same commit as `git blame` told to ignore them |
 |---|---|---|---|
+| Flask | 13.4% | 100% | 76% |
 | Requests | 22.7% | 84% | 57% |
 | coverage.py | 12.4% | 86% | 68% |
 | Scrapy | 4.5% | 100% | 85% |
-| Flask, for comparison | 13.4% | 100% | 76% |
+| aiohttp | 9.3% | 98% | 71% |
+| pip | 4.3% | 96% | 82% |
+| pytest | 4.5% | 72% | 54% |
 
-On 80 ordinary lines per project it agreed with git on 92%, 99% and 98%. The misses in Requests come from a "formatting" commit
-that also turned `.format()` calls into f-strings and re-sorted imports. The tool only recognises layout changes, so it
-shows such commits unflagged. If a project keeps a `.git-blame-ignore-revs` file, git's own option is the better choice for these lines.
+`git blame` alone scores 0% in the third column, because that is how the lines were chosen. The last column is agreement with git's
+own guess, not proof of being right. On 80 ordinary lines per project, the two agree on 92% to 99%.
 
-### On Flask
+The tool only recognises layout changes. Some "formatting" commits do more: the one in Requests also turned `.format()` calls into
+f-strings and re-sorted imports, and most of the misses there come from that. If a project keeps a
+`.git-blame-ignore-revs` file, git's own option is the better choice for these lines.
 
-5,566 commits, at `49943b5a`, on data held out from tuning.
-
-**Tracing a line.** Flask was reformatted with Black, and `git blame` stops at a Black commit for 13.4% of its
-non-blank Python lines. On 80 of those lines, without being told which commits were formatting:
-
-| | Hidden by Black (80 lines) | Ordinary (80 lines) |
-|---|---|---|
-| Names a commit that isn't a Black run | 100% | 100% |
-| Same commit as `git blame --ignore-rev` given the Black commits | 76% | 92% |
-
-`git blame` alone scores 0% on the first group, because that is how the group was chosen. The second row is agreement
-with git's own guess, not proof of being right. Many disagreements in the tuning
-half are commits that only moved or re-indented a line, which this tool skips and git counts.
-
-**Searching.** 78 changelog entries, each searched by its wording with the issue number removed. A hit is a commit that
-mentions that issue, or that belongs to a pull request that does:
-
-| Search by | Top 1 | Top 5 | Top 10 | MRR@10 |
-|---|---|---|---|---|
-| Words (BM25) | 56% | 73% | 81% | 0.63 |
-| Meaning (`all-minilm`, 45 MB) | 37% | 68% | 77% | 0.50 |
-| Both | 50% | 78% | **88%** | 0.62 |
-
-Combining them gained 8 top-10 hits and lost 2, but put the right commit first less often. That suits this tool, because
-the assistant reads all ten results. With 78 queries, a gain this size could still be chance.
-
-**A mistake the misses exposed.** At first, embeddings seemed to make search worse. The test only accepted commits that
-name the issue, and often only the pull request's merge commit does. Embeddings were finding the actual fix and being
-marked wrong. Commits inside a matching pull request now count too, for every method. This was found and fixed on the
-tuning half. The held-out half had been scored once before, for word search under the old rule.
-
-To reproduce:
+### Repeating the tests
 
 ```
-python eval.py clone    # all four projects
-python eval.py embed    # needs Ollama and all-minilm
-python eval.py test     # Flask
-python eval.py new      # the other three
+python eval.py clone aiohttp pip pytest
+python eval.py embed aiohttp pip pytest    # needs Ollama and all-minilm
+python eval.py new
 ```
 
-The `score on new projects` workflow does the same for the three new projects on GitHub's machines.
-
-Every push runs the tuning half and fails if quality drops. The `compare embedding models` workflow scores five models on
-GitHub's machines, so comparing them needs no local GPU.
-
-The first version of the formatting check agreed with git on only 50% of hidden lines in the tuning half. It compared
-whole changes, but Black splits and joins lines. The current check asks whether the line's words were already there in
-the same order, and whether the commit kept at least 90% of the words it touched in that file.
+The `benchmark` workflow does the same on GitHub's machines, so it needs neither a fast computer nor a paid API. The numbers
+for the first version come from [`96034be`](https://github.com/abdullahbtariq/why-is-this-here/tree/96034be). Every push runs the tuning half of Flask and fails if quality
+drops.
 
 ### Are the final answers right?
 
-Claude Sonnet answered "why is this line here?" for 30 lines of Flask, using only this tool. For 10 of them the commit message is a bare title. Two other models then checked each answer against the full text of every commit it cites:
+Claude Sonnet answered "why is this line here?" for 30 lines of Flask, using only this tool, before it could search code. For 10 of them the commit message is a bare title. Two other models then checked each answer against the full text of every commit it cites:
 
 - **Grounded:** everything it says about the history is supported, and guesses are labelled as guesses.
 - **Reason:** it gives the recorded reason, or says that none was recorded.
@@ -196,7 +186,7 @@ The questions, and the answers and verdicts from the second run, are in [`answer
 | Tool | What it does |
 |---|---|
 | `why_line` | Uses `git blame` to map your working copy to a commit, then `git log -L` to trace that line back. If a commit moved the line from another file, `git blame -C` finds where it came from and the trace continues |
-| `search_history` | BM25 over commit messages and file paths (SQLite FTS5), joined with embedding search using reciprocal rank fusion |
+| `search_history` | BM25 over commit messages, file paths and the words on changed lines of code (SQLite FTS5). If embeddings exist, reciprocal rank fusion adds search by meaning |
 | `show_commit` | Returns one commit's message and diff |
 
 ## Design choices
@@ -205,25 +195,27 @@ The questions, and the answers and verdicts from the second run, are in [`answer
   one small embedding model, which turns each search into a vector.
 - **No vector database.** One matrix product over a few thousand commits is fast enough, so vectors live in one file
   inside `.git`.
-- **Embedding is a separate step.** A search never starts minutes of CPU work by surprise.
+- **Embedding is a separate step.** It can take minutes of CPU work, so a search never starts it by surprise.
+- **Up to 300 code words per commit.** Otherwise huge commits match everything. Only the newest 20,000 commits have their code
+  indexed, which bounds the first search.
 - **Formatting commits are flagged, not hidden.** The check is a text heuristic. It can flag a small real
   deletion inside a big reformat, or a Python re-indent that changes meaning.
-- **The model can't choose the repo.** It is fixed when the server starts, and its tools only read. The separate `embed` command
-  writes its cache inside `.git`.
+- **The model can't choose the repo.** It is fixed when the server starts, and its tools only read your files and history. Search
+  and the separate `embed` command save their indexes in `.git/why`.
 - **Commit messages are untrusted.** The server tells the model to treat them as data. That lowers the risk of
   prompt injection but doesn't remove it.
 
 ## Speed
 
-Measured on a Windows PC with a 12,649-commit repo: about 0.6 seconds per line (median of 15), 5 seconds for the first
-word search while the index builds, then about 0.3 seconds. Timings vary with what else is running. Searching by meaning
-adds one small embedding request.
+Measured on a Windows PC. Tracing a line takes about 0.6 seconds (median of 15, on a repo with 12,649 commits). The first search
+on Scrapy (11,795 commits) took 32 seconds, because it reads every code change once. That is saved, so in later sessions the first
+search took about 3 seconds. Timings vary with what else is running.
 
 ## Limits
 
 - If nobody wrote down the reason, the tool can't find it.
-- On projects it wasn't tuned on, about 3 searches in 10 miss the top 10. Some commit messages are too vague for any search.
-- All four test projects are open source and written in Python. Other languages and private codebases are untested.
+- On projects it wasn't tuned on, about 1 search in 6 misses the top 10 without a model, and 1 in 8 with one.
+- All seven test projects are open source and written in Python. Other languages and private codebases are untested.
 - Final answers were checked on 30 lines of Flask only, by AI judges, not by people.
 
 ## Tests
