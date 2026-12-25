@@ -37,7 +37,7 @@ That answer needed a search to get past the move. The tool now follows moved lin
 
 ## Use it
 
-Line history from the terminal needs only Python 3.10+ and git:
+Line history from the terminal needs only Python 3.10+ and git 2.31+:
 
 ```
 python why.py src/client.py:42
@@ -214,6 +214,7 @@ search took about 3 seconds. Timings vary with what else is running.
 ## Limits
 
 - If nobody wrote down the reason, the tool can't find it.
+- A shallow clone lacks the older commits, so the real origin of a line may be missing. The tool warns when that is the case.
 - On projects it wasn't tuned on, about 1 search in 6 misses the top 10 without a model, and 1 in 8 with one.
 - All seven test projects are open source and written in Python. Other languages and private codebases are untested.
 - Final answers were checked on 30 lines of Flask only, by AI judges, not by people.

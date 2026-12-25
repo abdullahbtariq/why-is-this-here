@@ -1,4 +1,6 @@
+import asyncio
 import subprocess
+import sys
 
 import pytest
 
@@ -163,3 +165,72 @@ def test_search_works_when_ollama_is_down(repo, monkeypatch):
 
 def test_fuse_rewards_agreement():
     assert why.fuse(["a", "b"], ["b", "c"])[0] == "b"
+
+
+@pytest.mark.parametrize("key, value", [
+    ("color.ui", "always"), ("color.diff", "always"), ("blame.ignoreRevsFile", "no-such-file"),
+])
+def test_personal_git_settings_do_not_matter(repo, key, value):
+    subprocess.run(["git", "-C", str(repo), "config", key, value], check=True)
+    test_line_history_flags_formatting(repo)
+
+
+def test_warns_when_older_history_is_missing(repo, tmp_path_factory):
+    shallow = tmp_path_factory.mktemp("shallow") / "copy"
+    subprocess.run(["git", "clone", "-q", "--depth", "1", repo.as_uri(), str(shallow)], check=True)
+    sha = why.git(shallow, "rev-parse", "HEAD").strip()
+    for text in (why.explain(shallow, "app.py", 2), why.search_text(shallow, "docs"), why.show(shallow, sha)):
+        assert text.startswith("Warning: ") and "--unshallow" in text
+    assert "Warning: " not in why.explain(repo, "app.py", 2)
+    # Here the oldest commit seems to have written every file, so its words must not outlive the shallow clone.
+    subprocess.run(["git", "-C", str(shallow), "fetch", "-q", "--unshallow"], check=True)
+    assert why.saved_code_words(shallow, [sha]) == {sha: ""}
+
+
+def test_damaged_saved_files_do_not_stop_a_search(repo, monkeypatch):
+    np = pytest.importorskip("numpy")
+    monkeypatch.setattr(vectors, "embed", lambda texts, timeout=0: np.ones((len(texts), 2), dtype=np.float32))
+    code = why.git_path(repo, "why/code.sqlite")
+    cache = why.vector_cache(repo)
+    code.parent.mkdir()
+    code.write_bytes(b"garbage" * 400)
+    cache.write_bytes(b"garbage")
+    assert why.search(repo, "bank")[0].subject.startswith("Wait")
+    head = why.git(repo, "rev-parse", "HEAD").strip()
+    why.saved_code_words(repo, [head])
+    assert code.read_bytes().startswith(b"SQLite format 3")  # the damaged file was replaced
+    commits = why.parse_log(why.git(repo, "log", f"--format={why.FIELDS}"))
+    assert vectors.build(cache, commits) == 4
+
+
+def test_double_dash_comments_are_not_diff_headers(repo):
+    git = ["git", "-C", str(repo), "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false"]
+    for word in ("short", "long"):
+        (repo / "a.sql").write_text(f"SELECT 1;\n-- keep the lock {word}\n", encoding="utf-8")
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "commit", "-qm", f"Lock {word}"], check=True)
+    newest = why.why_line(repo, "a.sql", 2)[0]
+    assert newest.detail.count("-- keep the lock short") == 1
+    assert "short" in dict(why.code_words(repo, [newest.sha]))[newest.sha].split()
+
+
+def test_the_server_answers_a_real_client(repo):
+    pytest.importorskip("mcp")
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    async def ask():
+        server = StdioServerParameters(command=sys.executable, args=[why.__file__, "mcp", str(repo)])
+        async with stdio_client(server) as (read, write), ClientSession(read, write) as client:
+            await client.initialize()
+            return [await client.call_tool(name, args) for name, args in (
+                ("why_line", {"file": "app.py", "line": 2}),
+                ("search_history", {"query": "bank"}),
+                ("show_commit", {"sha": why.git(repo, "rev-parse", "HEAD").strip()}),
+                ("why_line", {"file": "app.py", "line": 0}),
+            )]
+
+    line, found, shown, bad = asyncio.run(asyncio.wait_for(ask(), 60))
+    assert "March outage" in line.content[0].text and "March outage" in found.content[0].text
+    assert "Unrelated docs" in shown.content[0].text
+    assert bad.is_error and "line numbers start at 1" in bad.content[0].text

@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 import urllib.request
+import zipfile
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -48,8 +49,11 @@ def load(cache: Path) -> dict[str, np.ndarray]:
 
     if not cache.exists():
         return {}
-    with np.load(cache) as saved:
-        return dict(zip(saved["shas"].tolist(), saved["vectors"]))
+    try:
+        with np.load(cache) as saved:
+            return dict(zip(saved["shas"].tolist(), saved["vectors"]))
+    except (ValueError, EOFError, KeyError, zipfile.BadZipFile):  # damaged: search by words, and `embed` starts again
+        return {}
 
 
 def build(cache: Path, commits: list[Commit]) -> int:
@@ -78,6 +82,8 @@ def matrix(cache: Path, changed: int) -> tuple[list[str], np.ndarray]:
     import numpy as np
 
     have = load(cache)
+    if not have:
+        return [], np.empty((0, 0))
     return list(have), np.stack(list(have.values())).astype(np.float32)
 
 
@@ -96,4 +102,6 @@ def nearest(cache: Path, question: np.ndarray, limit: int) -> list[str]:
     import numpy as np
 
     shas, vectors = matrix(cache, cache.stat().st_mtime_ns)
+    if not shas:
+        return []
     return [shas[i] for i in np.argsort(-(vectors @ question))[:limit]]

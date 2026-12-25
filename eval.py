@@ -80,7 +80,7 @@ FLOORS = {"past formatting": 0.95, "same as git": 0.65, "messages + code top 10"
 
 def blame(repo: Path, file: str, *flags: str) -> list[str]:
     """The commit git blame gives for each line of a file."""
-    out = why.git(repo, "blame", "--porcelain", *flags, "HEAD", "--", file)
+    out = why.git(repo, *why.BLAME, *flags, "HEAD", "--", file)
     return re.findall(r"^([0-9a-f]{40}) \d+ \d+", out, re.MULTILINE)
 
 

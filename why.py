@@ -13,7 +13,7 @@ import subprocess
 import sys
 from collections import Counter
 from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -26,6 +26,12 @@ CODE_FILES = re.compile(r"\.(py|pyi|pyx|c|h|cc|cpp|hpp|cs|go|java|js|jsx|kt|php|
 CODE_WORDS = 300  # per commit, most frequent first, so that huge commits don't match everything
 MEANING_WEIGHT = 0.25  # against 1 for words. Chosen with `python eval.py tune`
 CODE_COMMITS = 20_000  # only the newest ones, so that a first search can't run for many minutes
+
+
+# Without these, personal git settings could change the output parsed here.
+SETTINGS = ["-c", "core.quotePath=false", "-c", "color.ui=false", "-c", "color.diff=false"]
+# A list of commits to skip, set for all repos, stops git blame in any repo that doesn't have that file.
+BLAME = ["blame", "--no-ignore-revs-file", "--porcelain"]
 
 
 class WhyError(Exception):
@@ -55,7 +61,7 @@ class Commit:
 def git(repo: Path, *args: str) -> str:
     # stdin=DEVNULL: otherwise git inherits the MCP server's stdin, which carries the protocol.
     done = subprocess.run(
-        ["git", "-C", str(repo), "-c", "core.quotePath=false", *args],
+        ["git", "-C", str(repo), *SETTINGS, *args],
         check=False, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", errors="replace",
     )
     if done.returncode:
@@ -67,6 +73,18 @@ def repo_root(path: Path) -> Path:
     return Path(git(path, "rev-parse", "--show-toplevel").strip())
 
 
+def is_shallow(repo: Path) -> bool:
+    """In a shallow clone, git presents the oldest commit it has as the origin of everything older."""
+    return git(repo, "rev-parse", "--is-shallow-repository").strip() == "true"
+
+
+def warn_if_shallow(repo: Path, text: str) -> str:
+    if not is_shallow(repo):
+        return text
+    return ("Warning: this is a shallow clone, so older commits are missing. The oldest commit here can look like the origin of "
+            f"code it didn't write. Run `git fetch --unshallow`, then restart this tool, to use the full history.\n\n{text}")
+
+
 def parse_log(out: str) -> list[Commit]:
     chunks = out.split("\0")[1:]
     return [Commit(*(c.strip() for c in chunks[i:i + 6])) for i in range(0, len(chunks) - 5, 6)]
@@ -74,7 +92,7 @@ def parse_log(out: str) -> list[Commit]:
 
 def tokens(diff: str, sign: str) -> list[str]:
     """Words and operators on the added or removed lines. Skips what formatters change: spaces, quotes, brackets, commas."""
-    lines = (ln[1:] for ln in diff.splitlines() if ln.startswith(sign) and not ln.startswith(sign * 3))
+    lines = (ln[1:] for ln in diff.splitlines() if ln.startswith(sign))
     return re.findall(r"\w+|[^\w\s()\[\]{},'\"\\]", "\n".join(lines))
 
 
@@ -86,8 +104,9 @@ def line_was_there(diff: str) -> bool:
 
 @lru_cache(maxsize=1024)
 def file_diff(repo: Path, sha: str, file: str) -> str:
-    """Everything one commit changed in one file."""
-    return git(repo, "show", "--format=", "--unified=0", "--no-ext-diff", "--no-textconv", sha, "--", file)
+    """Everything one commit changed in one file, without the "---" and "+++" lines that name the file."""
+    diff = git(repo, "show", "--format=", "--unified=0", "--no-ext-diff", "--no-textconv", sha, "--", file)
+    return diff[diff.find("\n@@") + 1:]
 
 
 def replaced_lines(diff: str, line: int) -> list[str]:
@@ -111,7 +130,7 @@ def why_line(repo: Path, file: str, line: int, limit: int = 10) -> list[Commit]:
     if line < 1:
         raise WhyError("line numbers start at 1")
     # Blame first: it maps a line in the working copy, which may have unsaved-to-git edits, to a commit.
-    blame = git(repo, "blame", "--porcelain", "-L", f"{line},{line}", "--", file).splitlines()
+    blame = git(repo, *BLAME, "-L", f"{line},{line}", "--", file).splitlines()
     sha, old_line = blame[0].split()[:2]
     if set(sha) == {"0"}:
         raise WhyError(f"{file}:{line} is not committed yet, so it has no history")
@@ -148,7 +167,7 @@ def around(repo: Path, file: str, line: int) -> str:
 
 def explain(repo: Path, file: str, line: int) -> str:
     history = render(why_line(repo, file, line))  # first, because it rejects bad paths and lines
-    return f"{file} today:\n{around(repo, file, line)}\n\n----\n\n{history}"
+    return warn_if_shallow(repo, f"{file} today:\n{around(repo, file, line)}\n\n----\n\n{history}")
 
 
 def trace(repo: Path, sha: str, line: int, file: str, limit: int) -> list[Commit]:
@@ -184,7 +203,7 @@ def moved_from(repo: Path, commit: Commit, text: list[str]) -> tuple[str, int, s
     n = int(start[1]) + offset
     # -C only looks in files the same commit changed, which a real move must. Using it twice would search every file and
     # match common lines by accident. 20 is how many letters and digits must match, so short lines don't.
-    blame = git(repo, "blame", "--porcelain", "-C20", "-L", f"{n},{n}", commit.sha, "--", commit.file)
+    blame = git(repo, *BLAME, "-C20", "-L", f"{n},{n}", commit.sha, "--", commit.file)
     sha, line = blame.split()[:2]
     if sha == commit.sha:
         return None
@@ -196,13 +215,13 @@ def code_words(repo: Path, shas: list[str]) -> Iterator[tuple[str, str]]:
 
     Docs and changelogs are left out: a changelog repeats what the message says, often in the same commit.
     """
-    command = ["git", "-C", str(repo), "-c", "core.quotePath=false", "log", "--no-walk=unsorted", "--stdin", "--patch",
+    command = ["git", "-C", str(repo), *SETTINGS, "log", "--no-walk=unsorted", "--stdin", "--patch",
                "--unified=0", "--no-color", "--no-ext-diff", "--no-textconv", "--format=%x00%H"]
     # Read line by line, because the changes of a whole history can be larger than memory.
     with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
         process.stdin.write("\n".join(shas).encode())
         process.stdin.close()
-        sha, words, is_code = "", Counter(), False
+        sha, words, is_code, in_header = "", Counter(), False, True
         for raw in process.stdout:
             line = raw[:1000].decode("utf-8", "replace").rstrip()  # longer lines are generated or minified
             if line.startswith("\0"):
@@ -210,10 +229,11 @@ def code_words(repo: Path, shas: list[str]) -> Iterator[tuple[str, str]]:
                     yield sha, " ".join(w for w, _ in words.most_common(CODE_WORDS))
                 sha, words, is_code = line[1:], Counter(), False
             elif line.startswith("diff --git "):
-                is_code = bool(CODE_FILES.search(line))
+                is_code, in_header = bool(CODE_FILES.search(line)), True
             elif is_code and line.startswith("@@"):
+                in_header = False
                 words.update(re.findall(r"\w+", line.split("@@", 2)[-1]))
-            elif is_code and line[:1] in ("+", "-") and line[:3] not in ("+++", "---"):
+            elif is_code and not in_header and line[:1] in ("+", "-"):
                 words.update(re.findall(r"\w+", line))
         if sha:
             yield sha, " ".join(w for w, _ in words.most_common(CODE_WORDS))
@@ -223,15 +243,23 @@ def code_words(repo: Path, shas: list[str]) -> Iterator[tuple[str, str]]:
 
 def saved_code_words(repo: Path, shas: list[str]) -> dict[str, str]:
     """Code words for the newest commits, kept inside .git so that only new commits are read next time."""
+    if is_shallow(repo):  # the oldest commit's changes are wrong here, and would stay saved after a full fetch
+        return add_code_words(":memory:", repo, shas)
     path = git_path(repo, "why/code.sqlite")
     try:
         path.parent.mkdir(exist_ok=True)
-        db = sqlite3.connect(path, timeout=60)
-        db.execute("CREATE TABLE IF NOT EXISTS code (sha PRIMARY KEY, words)")
+        return add_code_words(path, repo, shas)
     except (OSError, sqlite3.OperationalError):  # a read-only repo can still be searched, just not saved
-        db = sqlite3.connect(":memory:")
-        db.execute("CREATE TABLE code (sha PRIMARY KEY, words)")
-    with closing(db), db:
+        pass
+    except sqlite3.DatabaseError:  # damaged: remove it, so that the next search saves a new one
+        with suppress(OSError):
+            path.unlink()
+    return add_code_words(":memory:", repo, shas)
+
+
+def add_code_words(place: Path | str, repo: Path, shas: list[str]) -> dict[str, str]:
+    with closing(sqlite3.connect(place, timeout=60)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS code (sha PRIMARY KEY, words)")
         have = dict(db.execute("SELECT sha, words FROM code"))
         if todo := [s for s in shas[:CODE_COMMITS] if s not in have]:
             found = dict(code_words(repo, todo))
@@ -292,10 +320,15 @@ def search(repo: Path, query: str, limit: int = 10) -> list[Commit]:
     return [Commit(*rows[s][:5], detail=clip(rows[s][5], 400)) for s in shas if s in rows][:limit]
 
 
+def search_text(repo: Path, query: str) -> str:
+    return warn_if_shallow(repo, render(search(repo, query)))
+
+
 def show(repo: Path, sha: str) -> str:
     if not re.fullmatch(r"[0-9a-fA-F]{4,64}", sha):  # also stops "--output=x" being read as an option
         raise WhyError("that is not a commit id")
-    return clip(git(repo, "show", "--stat", "--patch", "--no-ext-diff", "--no-textconv", sha, "--"), 12_000)
+    text = git(repo, "show", "--stat", "--patch", "--no-ext-diff", "--no-textconv", sha, "--")
+    return warn_if_shallow(repo, clip(text, 12_000))
 
 
 def clip(text: str, size: int) -> str:
@@ -335,7 +368,7 @@ def serve(repo: Path) -> None:
     @readable_errors()
     def search_history(query: str) -> str:
         """Search commit messages, file paths and changed code. Names of functions, settings and classes work well."""
-        return render(search(repo, query))
+        return search_text(repo, query)
 
     @server.tool()
     @readable_errors()
@@ -361,7 +394,7 @@ def main(argv: list[str]) -> None:
                                f"`ollama pull {vectors.MODEL}`. ({e})") from e
             print(f"{count} new commits embedded with {vectors.MODEL}")
         case ["search", *words] if words:
-            print(render(search(repo_root(Path(".")), " ".join(words))))
+            print(search_text(repo_root(Path(".")), " ".join(words)))
         case [target] if re.search(r":\d+$", target):
             file, line = target.rsplit(":", 1)
             path = Path(file).resolve()
