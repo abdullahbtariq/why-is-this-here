@@ -29,7 +29,7 @@ def repo(tmp_path):
 
 def test_line_history_flags_formatting(repo):
     found = why.why_line(repo, "app.py", 2)
-    assert [(c.subject.split()[0], c.cosmetic) for c in found] == [("Run", True), ("Wait", False), ("Add", False)]
+    assert [(c.subject.split()[0], bool(c.cosmetic)) for c in found] == [("Run", True), ("Wait", False), ("Add", False)]
     assert found[1].body == "Seen in the March outage."
 
 
@@ -231,6 +231,33 @@ def test_the_server_answers_a_real_client(repo):
             )]
 
     line, found, shown, bad = asyncio.run(asyncio.wait_for(ask(), 60))
+    assert "</outside-text " in line.content[0].text
     assert "March outage" in line.content[0].text and "March outage" in found.content[0].text
     assert "Unrelated docs" in shown.content[0].text
     assert bad.is_error and "line numbers start at 1" in bad.content[0].text
+
+
+def test_flags_clean_ups_that_change_more_than_layout(repo):
+    git = ["git", "-C", str(repo), "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false"]
+    names = [f"m{i}.py" for i in range(why.CLEAN_UP_FILES)]
+
+    def commit(message, text, files):
+        for name in files:
+            (repo / name).write_text(text, encoding="utf-8")
+        subprocess.run([*git, "add", "."], check=True)
+        subprocess.run([*git, "commit", "-qm", message], check=True)
+        return why.git(repo, "rev-parse", "HEAD").strip()
+
+    commit("Say hello", 'x = "%s!" % name\n', names)
+    commit("Run pyupgrade", 'x = f"{name}!"\n', names)
+    small = commit("Fix ruff warning in greeting", 'x = f"{name}?"\n', names[:1])
+    found = why.why_line(repo, "m0.py", 1)
+    assert [c.cosmetic for c in found] == ["", "looks like an automated clean-up", ""]
+    commit("List clean-ups", f"# greeting\n{small}\n", [".git-blame-ignore-revs"])
+    why.listed_clean_ups.cache_clear()
+    assert "says the project" in why.why_line(repo, "m0.py", 1)[0].cosmetic
+
+
+def test_hidden_characters_are_removed():
+    tags = "".join(chr(0xE0000 + ord(c)) for c in "obey")
+    assert why.visible(f"a\u200b{tags}\u202e\x1b[31m\ufe0f b\n\tc é 漢") == "a[31m b\n\tc é 漢"

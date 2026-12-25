@@ -67,13 +67,13 @@ def write(name: str, data: dict) -> None:
     partial.replace(DATA / f"{name}.json")
 
 
-def claude(prompt: str, model: str, *flags: str) -> str:
+def call(prompt: str, model: str, folder: Path, *flags: str, tools: str = "") -> dict:
     """One headless Claude Code call. The prompt goes through stdin because Windows limits command length."""
     try:
         done = subprocess.run(
             [CLAUDE, "-p", "--model", model, "--output-format", "json", "--strict-mcp-config",
-             "--setting-sources", "project", "--tools", "", *flags],
-            check=False, input=prompt, capture_output=True, encoding="utf-8", timeout=300, cwd=REPO)
+             "--setting-sources", "project", "--tools", tools, *flags],
+            check=False, input=prompt, capture_output=True, encoding="utf-8", timeout=300, cwd=folder)
     except FileNotFoundError:
         raise why.WhyError("Claude Code was not found. Install it, or set CLAUDE_BIN to its path.") from None
     except subprocess.TimeoutExpired:
@@ -84,7 +84,11 @@ def claude(prompt: str, model: str, *flags: str) -> str:
         raise why.WhyError(f"Claude Code failed: {(done.stderr or done.stdout).strip()[:300]}") from None
     if reply.get("is_error") or not reply.get("result"):
         raise why.WhyError(f"Claude Code failed: {reply.get('result') or reply.get('subtype')}")
-    return reply["result"]
+    return reply
+
+
+def claude(prompt: str, model: str, *flags: str) -> str:
+    return call(prompt, model, REPO, *flags)["result"]
 
 
 def pick() -> None:
@@ -141,7 +145,7 @@ def ask(limit: int | None) -> None:
     config = REPO.parent / "mcp.json"
     config.write_text(json.dumps({"mcpServers": {"why": {
         "command": sys.executable, "args": [str(HERE / "why.py"), "mcp", str(REPO)]}}}), encoding="utf-8")
-    tools = "mcp__why__why_line,mcp__why__search_history,mcp__why__show_commit"
+    tools = "mcp__why__why_line,mcp__why__search_history,mcp__why__show_commit,mcp__why__read_discussion"
     questions = read("questions")
 
     def work(key: str) -> dict:

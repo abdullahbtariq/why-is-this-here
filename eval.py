@@ -7,6 +7,7 @@
   python eval.py dev search       only the search part, to compare embedding models (set WHY_MODEL)
   python eval.py tune             compare fusion weights on the projects used for tuning
   python eval.py new [name...]    score projects the tool was never tuned on
+  python eval.py lines [name...]  only the line tracing part, on the projects of round 3
 
 Rules for new projects, fixed before any of them was scored:
 - Python projects whose repo has a changelog that links to issues and a .git-blame-ignore-revs file. Of the 20 well-known
@@ -16,6 +17,8 @@ Rules for new projects, fixed before any of them was scored:
 
 Round 1 was requests, coveragepy and scrapy, scored at commit 96034be. They were then used to tune the code search.
 Round 2 is aiohttp, pip and pytest. Its main result is top 10, messages and code against messages alone, over all three.
+Round 3 only tests line tracing, after the tool learned to recognise automated clean-ups from rounds 1 and 2. It is the three
+projects with the shortest histories of those that list at least 5 clean-ups, out of 35 more well-known Python projects.
 """
 from __future__ import annotations
 
@@ -71,6 +74,11 @@ ROUND_2 = [
     Project("aiohttp", "https://github.com/aio-libs/aiohttp", "74895a473e", "CHANGES.rst", r":(?:issue|pr):`(\d+)`", True),
     Project("pip", "https://github.com/pypa/pip", "4a58567566", "NEWS.rst", r"`#(\d+) <[^>]*>`_"),
     Project("pytest", "https://github.com/pytest-dev/pytest", "efd04fef10", "doc/en/changelog.rst", r"`#(\d+) <[^>]*>`_"),
+]
+ROUND_3 = [
+    Project("networkx", "https://github.com/networkx/networkx", "b8ddbea92f", "", ""),
+    Project("dask", "https://github.com/dask/dask", "b1e40047e4", "", ""),
+    Project("mypy", "https://github.com/python/mypy", "cf6a17086c", "", ""),
 ]
 PER_GROUP = 80
 MAX_ENTRIES = 200  # per project, so that the one with the longest changelog doesn't decide the result
@@ -151,6 +159,7 @@ def search_cases(project: Project, half: int | None) -> list[tuple[str, set[str]
 
 
 def lines(project: Project, half: int | None, verbose: bool = False) -> dict[str, float]:
+    why.listed_clean_ups = lambda repo: frozenset()  # the tool may use this list, but here it is the answer key
     hidden, ordinary, share = line_cases(project, half)
     bad = project.formatting_commits()
     print(f"\nLines where git blame stops at a formatting commit: {share:.1%} of all Python lines")
@@ -272,6 +281,12 @@ def new(projects: list[Project]) -> None:
     searches(together)
 
 
+def only_lines(projects: list[Project]) -> None:
+    for project in projects:
+        print(f"\n## {project.name} at {project.commit}")
+        lines(project, None)
+
+
 def clone(projects: list[Project]) -> None:
     for p in projects:
         if not p.repo.exists():
@@ -286,15 +301,15 @@ def embed(projects: list[Project]) -> None:
 
 
 def main(argv: list[str]) -> None:
-    known = {p.name: p for p in [FLASK, *ROUND_1, *ROUND_2]}
+    known = {p.name: p for p in [FLASK, *ROUND_1, *ROUND_2, *ROUND_3]}
     match argv:
         case ["dev" | "test"] | ["dev" | "test", "search"]:
             flask(*argv)
         case ["tune"]:
             tune()
-        case [("clone" | "embed" | "new") as step, *names] if set(names) <= set(known):
-            chosen = [known[n] for n in names] or (ROUND_2 if step == "new" else list(known.values()))
-            {"clone": clone, "embed": embed, "new": new}[step](chosen)
+        case [("clone" | "embed" | "new" | "lines") as step, *names] if set(names) <= set(known):
+            default = {"new": ROUND_2, "lines": ROUND_3}.get(step, list(known.values()))
+            {"clone": clone, "embed": embed, "new": new, "lines": only_lines}[step]([known[n] for n in names] or default)
         case _:
             sys.exit(__doc__)
 
