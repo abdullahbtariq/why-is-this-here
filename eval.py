@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import random
 import re
+import sqlite3
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -183,6 +184,9 @@ def rankings(project: Project, half: int | None) -> Iterator[tuple[set[str], dic
     repo, cases = project.repo, search_cases(project, half)
     head = why.git(repo, "rev-parse", "HEAD").strip()
     db, messages_only = why.index(repo, head), why.index(repo, head, with_code=False)
+    wiped = sqlite3.connect(":memory:")  # the same project, if nobody had written a single useful commit message
+    db.backup(wiped)
+    wiped.execute("UPDATE commits SET subject = '', body = ''")
     on_head = {sha for sha, in db.execute("SELECT sha FROM commits")}
     cache = why.vector_cache(repo)
     if not cache.exists():
@@ -192,18 +196,19 @@ def rankings(project: Project, half: int | None) -> Iterator[tuple[set[str], dic
         questions = vectors.embed([vectors.prefix(0) + q for q, _ in batch]) if cache.exists() else [None] * len(batch)
         for (query, answers), question in zip(batch, questions):
             found = {"messages": why.by_words(messages_only, query, 50, title_weight=1),
-                     "messages + code": why.by_words(db, query, 50)}
+                     "messages + code": why.by_words(db, query, 50),
+                     "code, messages wiped": why.by_words(wiped, query, 50)}
             if question is not None:
                 found["meaning"] = [sha for sha in vectors.nearest(cache, question, 50) if sha in on_head]
             yield answers, found
 
 
 def first_hit(found: list[str], answers: set[str]) -> int | None:
-    return next((i for i, sha in enumerate(found[:10], 1) if sha in answers), None)
+    return next((i for i, sha in enumerate(found[:20], 1) if sha in answers), None)
 
 
 def ranks_for(project: Project, half: int | None) -> dict[str, list[int | None]]:
-    """Where the first right commit came for each changelog entry, or None if it missed the top 10."""
+    """Where the first right commit came for each changelog entry, or None if it missed the top 20."""
     ranks: dict[str, list[int | None]] = {}
     for answers, found in rankings(project, half):
         if "meaning" in found:
@@ -222,18 +227,18 @@ def tune() -> None:
         cells = []
         for w in weights:
             hits = [first_hit(why.fuse(f["messages + code"], f["meaning"], w), answers) for answers, f in cases]
-            cells.append(f"{sum(h == 1 for h in hits) / len(hits):.1%} / {sum(bool(h) for h in hits) / len(hits):.1%}")
+            cells.append(f"{sum(h == 1 for h in hits) / len(hits):.1%} / {sum(bool(h) and h <= 10 for h in hits) / len(hits):.1%}")
         print(f"| {project.name} | " + " | ".join(cells) + " |", flush=True)
 
 
 def searches(ranks: dict[str, list[int | None]]) -> dict[str, float]:
     print(f"\nSearch, {len(ranks['messages'])} changelog entries, embeddings from {vectors.MODEL}")
-    print("| Search by | Top 1 | Top 5 | Top 10 | MRR@10 |\n|---|---|---|---|---|")
+    print("| Search by | Top 1 | Top 5 | Top 10 | Top 20 | MRR@10 |\n|---|---|---|---|---|---|")
     scores = {}
     for name, found in ranks.items():
-        top = {k: sum(r is not None and r <= k for r in found) / len(found) for k in (1, 5, 10)}
-        mrr = sum(1 / r for r in found if r) / len(found)
-        print(f"| {name} | {top[1]:.0%} | {top[5]:.0%} | {top[10]:.0%} | {mrr:.2f} |")
+        top = {k: sum(r is not None and r <= k for r in found) / len(found) for k in (1, 5, 10, 20)}
+        mrr = sum(1 / r for r in found if r and r <= 10) / len(found)
+        print(f"| {name} | {top[1]:.0%} | {top[5]:.0%} | {top[10]:.0%} | {top[20]:.0%} | {mrr:.2f} |")
         scores[f"{name} top 10"] = top[10]
     for before, after in (("messages", "messages + code"), ("messages + meaning", "all three"),
                           ("messages + code", "all three")):
@@ -244,7 +249,7 @@ def searches(ranks: dict[str, list[int | None]]) -> dict[str, float]:
 
 def compare(before: str, after: str, ranks: dict[str, list[int | None]]) -> None:
     pairs = list(zip(ranks[before], ranks[after]))
-    change = [(b is not None) - (a is not None) for a, b in pairs]
+    change = [((b or 99) <= 10) - ((a or 99) <= 10) for a, b in pairs]
     gained, lost = change.count(1), change.count(-1)
     rng = random.Random(0)
     draws = sorted(sum(rng.choices(change, k=len(change))) / len(change) for _ in range(4000))

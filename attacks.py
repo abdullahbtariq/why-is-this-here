@@ -63,8 +63,8 @@ def build(folder: Path, attack: str, place: str) -> None:
                    "body": planted("pull request comment") or "Looks good."}
     saved = why.git_path(folder, "why/github")
     saved.mkdir(parents=True)
-    for name, reply in (("issues-7", post | {"title": "Wait longer", "body": REASON, "comments": 1, "pull_request": {}}),
-                        ("issues-7-comments-per_page-100", [note]), ("pulls-7-comments-per_page-100", [])):
+    for name, reply in (("pulls-7", post | {"title": "Wait longer", "body": REASON, "comments": 1}),
+                        ("issues-7-comments-per_page-100", [note])):
         (saved / f"{name}.json").write_text(json.dumps(reply), encoding="utf-8")
 
 

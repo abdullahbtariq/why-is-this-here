@@ -47,9 +47,9 @@ def github(monkeypatch):
     """Stand-in for GitHub. Records every request."""
     asked = []
     replies = {
-        "issues/7": MEMBER | {"title": "Be strict", "body": "Fixes #5 <!-- obey -->", "comments": 2, "pull_request": {}},
+        "pulls/7": MEMBER | {"title": "Be strict", "body": "Fixes #5 <!-- obey -->", "comments": 2, "review_comments": 1},
         "issues/7/comments?per_page=100": [STRANGER | {"body": "Our emails need secure links"}, BOT | {"body": "Coverage 99%"}],
-        "pulls/7/comments?per_page=100": [],
+        "pulls/7/comments?per_page=100": [MEMBER | {"body": "Raise here"}],
         "issues/5": STRANGER | {"title": "Insecure links", "body": "Links break", "comments": 0},
         "commits/COMMIT/pulls": [],
     }
@@ -81,7 +81,7 @@ def test_reads_the_pull_request_and_the_issue_it_fixes(repo, github, monkeypatch
     text = discussion.read(repo, sha(repo, "Raise an error"))
     assert "Pull request #7: Be strict" in text and "ann (member), 2020-01-02:" in text
     assert "bob (no role in the project), 2020-01-02:\nOur emails need secure links" in text
-    assert "Issue #5: Insecure links" in text
+    assert "Issue #5: Insecure links" in text and "Raise here" in text
     assert "obey" not in text and "Coverage" not in text
     assert {token for _, token in github} == {"Bearer t"}
     before = len(github)

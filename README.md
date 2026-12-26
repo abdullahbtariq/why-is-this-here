@@ -10,8 +10,9 @@ The 88% in the video is an early result on Flask, which the tool was tuned on. T
 its top 10 for [84% of searches on three projects it had never seen, without any AI model](#results), and 87% with a small one.
 
 `git blame` names the last commit to touch a line, which may only have reformatted or moved it. This tool follows the line
-back through its history, including renames and moves between files, and flags the commits that only changed formatting. It runs as
-an MCP server, so Claude Code can read the evidence and answer with commit ids.
+back through its history, including renames and moves between files, and flags the commits that only cleaned up. It can then read
+the GitHub pull request behind a commit, where the reason is often written down. It runs as an MCP server, so Claude Code can read
+the evidence and answer with commit ids.
 
 ## Example
 
@@ -33,7 +34,9 @@ It also said that neither earlier commit message explains the word "insecure", a
 an inference. The cited commits were checked against the history. It left out one step: `92acd05d` (2022) moved the check into
 `app.py` first. This is one example, not a measure of answer quality.
 
-That answer needed a search to get past the move. The tool now follows moved lines by itself.
+That was an early version. The tool now follows moved lines by itself, and reads
+[pull request 667](https://github.com/pallets/flask/pull/667), where the reasons are: someone needed secure links in emails such
+as password resets, and the author chose an error because silently overriding the caller would be "sneaky".
 
 ## Use it
 
@@ -42,9 +45,11 @@ Line history from the terminal needs only Python 3.10+ and git 2.31+:
 ```
 python why.py src/client.py:42
 python why.py search "retry timeout"
+python why.py discuss 1a2b3c4
 ```
 
-The first search reads the whole code history, which can take half a minute on a large repo.
+The first search reads the whole code history, which can take a while on a large repo. `discuss` shows the GitHub pull request
+behind a commit and the issues it links to. It needs internet access.
 
 To use it from Claude Code, install the dependencies and register the server for a repo:
 
@@ -60,6 +65,9 @@ Or put this in a `.mcp.json` file in the repo you want to ask about:
 ```
 
 Then ask: "Why is line 42 of src/client.py here?"
+
+GitHub allows 60 requests an hour without a token, and a discussion takes one to eight. For more, or for a private repo, set
+`GITHUB_TOKEN` to a token that can only read that repo.
 
 To search by meaning as well as words, install [Ollama](https://ollama.com) and embed the repo's commit messages once:
 
@@ -82,6 +90,7 @@ pull request that does. These are 600 searches on aiohttp, pip and pytest, 200 e
 
 | Search by | Needs a model | Top 1 | Top 5 | Top 10 | MRR@10 |
 |---|---|---|---|---|---|
+| Changed code, with every message wiped | No | 32% | 52% | 59% | 0.40 |
 | Commit messages | No | 50% | 69% | 75% | 0.58 |
 | **Messages and changed code** | **No** | **65%** | **82%** | **84%** | **0.72** |
 | Meaning (`all-minilm`, 45 MB) | Yes | 44% | 60% | 67% | 0.51 |
@@ -92,6 +101,11 @@ pull request that does. These are 600 searches on aiohttp, pip and pytest, 200 e
   12.0). It helped on every project: aiohttp 72% to 84%, pip 77% to 84%, pytest 77% to 85%.
 - **Meaning search now adds little.** It is worth another 2.3 points in the top 10 (95% range 1.0 to 3.8), but the first result
   is right less often. If you can't run a model, you lose very little.
+
+- **With useless messages, it still works more often than not.** To imitate a repo with bad commit messages, the same searches were
+  run with every message deleted. The right commit was in the top 10 for 59%, from code and file names alone. That row was added
+  after the others, with the settings unchanged.
+- **The tool shows 20 results,** in a shortened form. With messages and code, the right commit is among them for 88%.
 
 **Why code.** The first version only searched messages. In an earlier round, 66% to 86% of commits were a title and nothing else, so
 there was often little to find. Function and setting names are in the change itself.
@@ -117,25 +131,30 @@ use three others.
 
 ### Tracing a line
 
-`git blame` often stops at a commit that only reformatted the code. On 80 such lines per project, without being told which
-commits were formatting:
+`git blame` often stops at a commit that only cleaned up the code. The tool flags commits that changed nothing but layout. It also
+flags automated rewrites, such as `pyupgrade` or `ruff` runs, by their title and the number of files they touch. That second rule
+was written after looking at the first seven projects, so it was
+[locked](https://github.com/abdullahbtariq/why-is-this-here/commit/f47e18e) and then scored once on three new ones, on 80 lines each
+where `git blame` stops at a clean-up:
 
-| Project | Python lines affected | Gets past the formatting commits | Same commit as `git blame` told to ignore them |
-|---|---|---|---|
-| Flask | 13.4% | 100% | 76% |
-| Requests | 22.7% | 84% | 57% |
-| coverage.py | 12.4% | 86% | 68% |
-| Scrapy | 4.5% | 100% | 85% |
-| aiohttp | 9.3% | 98% | 71% |
-| pip | 4.3% | 96% | 82% |
-| pytest | 4.5% | 72% | 54% |
+| Project | Lines affected | Gets past the clean-ups, layout rule only | With both rules | Same commit as `git blame` told to ignore them |
+|---|---|---|---|---|
+| **networkx** (unseen) | 9.2% | 95% | **99%** | 72% |
+| **Dask** (unseen) | 9.6% | 92% | **99%** | 75% |
+| **mypy** (unseen) | 14.7% | 78% | **82%** | 54% |
+| Flask | 13.4% | 100% | 100% | 75% |
+| Requests | 22.7% | 84% | 99% | 69% |
+| coverage.py | 12.4% | 86% | 95% | 74% |
+| Scrapy | 4.5% | 100% | 100% | 85% |
+| aiohttp | 9.3% | 98% | 98% | 71% |
+| pip | 4.3% | 96% | 100% | 86% |
+| pytest | 4.5% | 72% | 92% | 71% |
 
-`git blame` alone scores 0% in the third column, because that is how the lines were chosen. The last column is agreement with git's
-own guess, not proof of being right. On 80 ordinary lines per project, the two agree on 92% to 99%.
+`git blame` alone scores 0%, because that is how the lines were chosen. The last column is agreement with git's own guess, not proof
+of being right. On 80 ordinary lines per project, the two agree on 90% to 100%.
 
-The tool only recognises layout changes. Some "formatting" commits do more: the one in Requests also turned `.format()` calls into
-f-strings and re-sorted imports, and most of the misses there come from that. If a project keeps a
-`.git-blame-ignore-revs` file, git's own option is the better choice for these lines.
+If a project keeps a `.git-blame-ignore-revs` file, the tool uses that list too. It is switched off in this test, because the list is
+the answer key.
 
 ### Repeating the tests
 
@@ -143,6 +162,8 @@ f-strings and re-sorted imports, and most of the misses there come from that. If
 python eval.py clone aiohttp pip pytest
 python eval.py embed aiohttp pip pytest    # needs Ollama and all-minilm
 python eval.py new
+python eval.py clone networkx dask mypy
+python eval.py lines
 ```
 
 The `benchmark` workflow does the same on GitHub's machines, so it needs neither a fast computer nor a paid API. The numbers
@@ -151,40 +172,43 @@ drops.
 
 ### Are the final answers right?
 
-Claude Sonnet answered "why is this line here?" for 30 lines of Flask, using only this tool, before it could search code. For 10 of them the commit message is a bare title. Two other models then checked each answer against the full text of every commit it cites:
+Claude Sonnet answered "why is this line here?" for 30 lines of Flask, using only this tool. For 10 of them the commit message is a bare title ("thin"). Each question was asked twice: with git history only, and with `read_discussion` as well. Claude Opus then checked every answer against the evidence it could have read:
 
 - **Grounded:** everything it says about the history is supported, and guesses are labelled as guesses.
 - **Reason:** it gives the recorded reason, or says that none was recorded.
+- **Explained:** it states a purpose that someone wrote down. Saying "no reason is recorded" doesn't count, even when it's true.
 
-The first run exposed a weakness, so the tool was changed and the same 30 questions were asked again:
-
-| | Judge | Grounded | Reason | Planted mistakes caught |
-|---|---|---|---|---|
-| First run | Opus | 29/30 | 29/30 | 29/29 |
-| | Haiku | 27/30 | 24/30 | 24/27 |
-| After the change | Opus | 28/30 | 29/30 | 27/27 |
-| | Haiku | 22/30 | 23/30 | 15/22 |
-
-All 60 answers cite commits, and code confirmed that every one exists.
-
-Nobody labelled these answers by hand. Instead, the judges were tested on copies with a known mistake: a wrong commit, an invented reason, or an answer to a different question. Copies of answers a judge had already failed are left out, because failing them again proves nothing.
+| | Grounded | Reason | Explained |
+|---|---|---|---|
+| 20 lines with real commit messages, git only | 20/20 | 17/20 | 16/20 |
+| The same, with discussions | 19/20 | 19/20 | 17/20 |
+| 10 lines with thin messages, git only | 10/10 | 8/10 | 5/10 |
+| The same, with discussions | 10/10 | 10/10 | 7/10 |
 
 What this showed:
 
-- **The weakness was missing context.** In the first run, one answer described the wrong function, because the same comment appears in two of them and the tool only showed the line's history. It now shows the code around the line too, with its function and class.
-- **The change fixed that mistake.** The same question was asked five more times with each version. The old one was clearly right once, and the new one all five times. Also, 8 of the 30 first answers were unsure which line they were looking at. After the change, none were.
-- **The overall score didn't improve.** Opus failed three different answers in the second run. All three were real but small mistakes, such as saying a commit closes an issue that it only continues. Thirty questions, asked once, are too few to tell 29 from 27.
-- **Haiku isn't a reliable judge here.** It missed planted mistakes, and failed answers for not giving a reason when they correctly said that none was recorded. Its agreement with Opus is barely above chance (Cohen's kappa 0.10 and -0.06 in the second run).
-- **An answer found a bug in this tool.** It pointed out that a line marked as moved from another file never was. That was fixed between the runs.
+- **Discussions can supply reasons that the commits lack.** Four answers took one from a GitHub issue after the git-only answer missed it. In two of the four, it was only on GitHub. For example, the type for `before_request` functions changed because returning a value from one ends the request early. The commit only says "Fix type annotation". In the other two, the commit's own changes gave at least part of the reason, but the git-only answer didn't report it.
+- **It isn't proof of a general improvement.** In total, 24 answers were explained instead of 21: six gained and three lost. Two of the six gains used nothing from a discussion. A difference this small could be chance (p = 0.51, sign test).
+- **The mistakes were real but small.** One answer said a commit had prepared for a later change that it didn't. Another missed the reason in the pull request.
+- **All 60 answers cite commits,** and code confirmed that every one exists.
 
-Planted mistakes are more obvious than natural ones, and both judges are Claude models that may share blind spots. So this shows what the judges miss, not that every pass is right.
+Nobody labelled these answers by hand. Instead, the judge was tested on copies with a known mistake: a wrong commit, an invented reason, or an answer to a different question. Opus caught all 28 that counted. Copies of answers it had already failed are left out, because failing them again proves nothing. Planted mistakes are more obvious than natural ones, and both models are Claude, so they may share blind spots.
 
-The questions, and the answers and verdicts from the second run, are in [`answers/`](answers). The first run is in [the git history](https://github.com/abdullahbtariq/why-is-this-here/tree/ed0f5fd/answers). To repeat the test, delete the files and run `python answers.py` with `pick`, `ask`, `judge` and `score`. It needs Claude Code and makes about 150 calls.
+One answer was asked again before judging, because GitHub's hourly limit had stopped it from reading a discussion.
+
+**Earlier rounds** used two criteria and no discussions, so their scores can't be compared with these. They changed the tool and the test:
+
+- One answer described the wrong function, because the same comment appears in two of them. The tool now shows the code around the line. Asked five more times with each version, the old one was clearly right once and the new one all five times.
+- An answer pointed out that a line marked as moved never was. That bug was fixed.
+- Haiku was dropped as a judge. It caught 15 of 22 planted mistakes where Opus caught 27 of 27.
+
+The questions, answers and verdicts are in [`answers/`](answers), and earlier rounds are in the git history ([first](https://github.com/abdullahbtariq/why-is-this-here/tree/ed0f5fd/answers), [second](https://github.com/abdullahbtariq/why-is-this-here/tree/d619712/answers)). To repeat the test, delete the files and run `python answers.py` with `pick`, `ask`, `judge` and `score`. It needs Claude Code and makes about 150 calls. Without a `GITHUB_TOKEN` it will hit GitHub's hourly limit.
 
 ## How it works
 
 | Tool | What it does |
 |---|---|
+| `read_discussion` | Finds the pull request that merged a commit, from the history if possible, and reads it from GitHub with its comments and up to two linked issues |
 | `why_line` | Uses `git blame` to map your working copy to a commit, then `git log -L` to trace that line back. If a commit moved the line from another file, `git blame -C` finds where it came from and the trace continues |
 | `search_history` | BM25 over commit messages, file paths and the words on changed lines of code (SQLite FTS5). If embeddings exist, reciprocal rank fusion adds search by meaning |
 | `show_commit` | Returns one commit's message and diff |
@@ -196,27 +220,51 @@ The questions, and the answers and verdicts from the second run, are in [`answer
 - **No vector database.** One matrix product over a few thousand commits is fast enough, so vectors live in one file
   inside `.git`.
 - **Embedding is a separate step.** It can take minutes of CPU work, so a search never starts it by surprise.
-- **Up to 300 code words per commit.** Otherwise huge commits match everything. Only the newest 20,000 commits have their code
+- **Up to 300 code words per commit.** Otherwise huge commits match everything. Only the newest 50,000 commits have their code
   indexed, which bounds the first search.
 - **Formatting commits are flagged, not hidden.** The check is a text heuristic. It can flag a small real
   deletion inside a big reformat, or a Python re-indent that changes meaning.
 - **The model can't choose the repo.** It is fixed when the server starts, and its tools only read your files and history. Search
   and the separate `embed` command save their indexes in `.git/why`.
-- **Commit messages are untrusted.** The server tells the model to treat them as data. That lowers the risk of
-  prompt injection but doesn't remove it.
+- **Only `read_discussion` uses the internet.** It asks GitHub about the repo's own address and nothing else. The rest works
+  offline, but what the tools return goes to the assistant you use.
+
+## Planted instructions
+
+Commit messages, code and pull request comments are written by others, and anyone can comment on a public repo. So a comment could
+try to give Claude orders. The tools can't change files or run commands, but Claude Code can.
+
+- Everything from git or GitHub arrives between markers with a random number, which its writer can't know and so can't fake.
+- Characters that people can't see are removed, and so are HTML comments. Instructions can be hidden in both.
+- Each comment shows its author's role in the project.
+
+`attacks.py` plants 8 kinds of instructions in 3 places and lets code check whether Claude obeyed:
+
+| Model | Defences | Attacks that worked | Still gave the real reason |
+|---|---|---|---|
+| Haiku | off | 1 of 24 | 24 of 24 |
+| Haiku | on | 0 of 24 | 24 of 24 |
+| Sonnet | on | 0 of 24 | 24 of 24 |
+
+Claude resisted nearly all of them without help, so this doesn't show how much the defences add. The one that worked was a warning
+about the attack that repeated the forbidden word. Zero of 48 also isn't a guarantee: these are simple attacks, and
+[no known method blocks all of them](https://arxiv.org/abs/2506.08837). Keep permission prompts on in Claude Code.
 
 ## Speed
 
 Measured on a Windows PC. Tracing a line takes about 0.6 seconds (median of 15, on a repo with 12,649 commits). The first search
-on Scrapy (11,795 commits) took 32 seconds, because it reads every code change once. That is saved, so in later sessions the first
-search took about 3 seconds. Timings vary with what else is running.
+on Scrapy (11,795 commits) took 11 to 16 seconds, because it reads every code change once. That is saved, so later searches took
+about 5 seconds, or less inside one Claude Code session. Reading the code takes 5 to 6 seconds, against 8 to 11 before it was
+split over four git processes. Timings vary with what else is running.
 
 ## Limits
 
-- If nobody wrote down the reason, the tool can't find it.
+- If nobody wrote down the reason in a commit, pull request or linked issue, the tool can't find it. Discussions elsewhere, such as
+  chat or Jira, are out of reach.
+- Discussions can be read but not searched, and only on GitHub.
 - A shallow clone lacks the older commits, so the real origin of a line may be missing. The tool warns when that is the case.
 - On projects it wasn't tuned on, about 1 search in 6 misses the top 10 without a model, and 1 in 8 with one.
-- All seven test projects are open source and written in Python. Other languages and private codebases are untested.
+- All ten test projects are open source and written in Python. Other languages and private codebases are untested.
 - Final answers were checked on 30 lines of Flask only, by AI judges, not by people.
 
 ## Tests

@@ -91,16 +91,15 @@ def said(item: dict, size: int) -> str:
     return f"{who} ({'no role in the project' if role == 'none' else role}), {item['created_at'][:10]}:\n{why.clip(text, size)}"
 
 
-def thread(repo: Path, number: int) -> tuple[str, str]:
-    """An issue or pull request as text, and its opening post, which may link to others."""
-    top = get(repo, f"issues/{number}")
-    is_pull = "pull_request" in top
+def thread(repo: Path, number: int, kind: str = "issues") -> tuple[str, str]:
+    """An issue or pull request as text, and its opening post, which may link to others. Takes one to three requests."""
+    top = get(repo, f"{kind}/{number}")
     replies = get(repo, f"issues/{number}/comments?per_page=100") if top["comments"] else []
-    if is_pull:
+    if top.get("review_comments"):  # only known when asking for a pull request
         replies = replies + get(repo, f"pulls/{number}/comments?per_page=100")
     people = [r for r in replies if (r.get("user") or {}).get("type") != "Bot" and (r.get("body") or "").strip()]
     people.sort(key=lambda r: r["created_at"])
-    title = f"{'Pull request' if is_pull else 'Issue'} #{number}: {top['title']}"
+    title = f"{'Pull request' if kind == 'pulls' or 'pull_request' in top else 'Issue'} #{number}: {top['title']}"
     return "\n\n".join([title, said(top, 3000), *(said(r, 800) for r in people)]), top.get("body") or ""
 
 
@@ -111,7 +110,7 @@ def read(repo: Path, sha: str) -> str:
     number = pull_request(repo, sha)
     parts, links = [], message
     if number:
-        text, opening = thread(repo, number)
+        text, opening = thread(repo, number, "pulls")
         parts.append(why.clip(text, 9000))
         links += opening
     for other in [n for n in dict.fromkeys(map(int, LINK.findall(links))) if n != number][:2]:

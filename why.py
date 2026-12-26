@@ -318,6 +318,7 @@ def index(repo: Path, head: str, with_code: bool = True) -> sqlite3.Connection:
     code = saved_code_words(repo, [c.sha for c in log]) if with_code else {}
     db.executemany("INSERT INTO commits VALUES (?,?,?,?,?,?,?)",
                    ((c.sha, c.date, c.author, c.subject, c.body, c.detail, code.get(c.sha, "")) for c in log))
+    db.commit()
     return db
 
 
