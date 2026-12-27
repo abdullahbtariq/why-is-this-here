@@ -2,14 +2,15 @@
 
 Point at a strange line of code and find out why it exists.
 
-![An AI is about to delete a check in Flask because it looks redundant. git blame only finds a 2023 commit that moved it. The tool goes back to 2013 and reads the pull request, where someone needed secure links in password-reset emails, so the check stays.](docs/demo.webp)
+![An AI agent deletes a check in Flask that nobody dares touch. The tool follows the line back through 2023 and 2022 to 2013, finds the pull request where someone needed secure links in password-reset emails, and the lines come back.](docs/demo.webp)
 
-[Download the version with sound](docs/demo.mp4?raw=true) (29 seconds, 5 MB)
+[Download the version with sound](docs/demo.mp4?raw=true) (40 seconds, 6 MB)
 
-The code, commits and pull request in the video are real. The AI's two remarks are made up to tell the story. The 84% comes from
+The code, commits and pull request in the video are real. The AI deleting the lines is made up to tell the story, and the trip
+through history is an animation of what the tool does, not a screen recording. The 84% comes from
 [600 searches on three projects the tool had never seen](#results), without any AI model for the search. A small one raises it to 87%.
 
-**Try it on the strangest line in your repo.** If it gets the reason wrong, please
+**Try it on your weirdest line.** If you stump it, please
 [open an issue](https://github.com/abdullahbtariq/why-is-this-here/issues) with the file, the line and what it said. Pull requests are welcome too.
 
 `git blame` names the last commit to touch a line, which may only have reformatted or moved it. This tool follows the line
