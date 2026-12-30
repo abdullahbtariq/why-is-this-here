@@ -43,15 +43,15 @@ Claude can read. Whether the tool does better on a project without one wasn't te
 
 ## The built-in search model
 
-The tables below used models that run in Ollama. The built-in one was chosen on Flask, Requests, coverage.py and Scrapy and then scored once on 586 questions from
-urllib3, ripgrep and Sidekiq. (Prometheus is missing because its history couldn't be downloaded completely.) Right commit in the top 10:
+The tables below used models that run in Ollama. The built-in one was chosen on Flask, Requests, coverage.py and Scrapy and then scored once on the same
+784 questions as below, from urllib3, ripgrep, Sidekiq and Prometheus. Right commit in the top 10:
 
 | | Everyday | Assistant | Changelog |
 |---|---|---|---|
-| Words, in messages and code | 42% | 79% | 85% |
-| **Words and meaning, built-in model** | **49%** | **77%** | **85%** |
+| Words, in messages and code | 38% | 77% | 85% |
+| **Words and meaning, built-in model** | **47%** | **77%** | **85%** |
 
-It gains on everyday questions (51 gained, 7 lost) and makes no clear difference on the others. The Ollama models below find more, but have to be set up.
+It gains on everyday questions (77 gained, 9 lost) and makes no clear difference on the others. The Ollama models below find more, but have to be set up.
 
 **GitHub issues.** The idea was tried out on ripgrep, where 40% of commits mention an issue, and lifted everyday questions from 52% to 67%. On
 urllib3, where 14% do, it stayed at 58%.
