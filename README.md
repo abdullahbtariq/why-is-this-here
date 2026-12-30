@@ -7,8 +7,8 @@ Point at a strange line of code and find out why it exists.
 [Download the version with sound](docs/demo.mp4?raw=true) (40 seconds, 6 MB)
 
 The code, commits and pull request in the video are real. The AI deleting the lines is made up to tell the story, and the trip
-through history is an animation of what the tool does, not a screen recording. The 84% comes from
-[600 searches on three projects the tool had never seen](#results), without any AI model for the search. A small one raises it to 87%.
+through history is an animation of what the tool does, not a screen recording. The 84% comes from an
+[earlier test](#how-it-got-there) and only holds for searches worded like a changelog. [Everyday questions are harder](#results).
 
 **Try it on your weirdest line.** If you stump it, please
 [open an issue](https://github.com/abdullahbtariq/why-is-this-here/issues) with the file, the line and what it said. Pull requests are welcome too.
@@ -73,7 +73,7 @@ Then ask: "Why is line 42 of src/client.py here?"
 GitHub allows 60 requests an hour without a token, and a discussion takes one to eight. For more, or for a private repo, set
 `GITHUB_TOKEN` to a token that can only read that repo.
 
-To search by meaning as well as words, install [Ollama](https://ollama.com) and embed the repo's commit messages once:
+To search by meaning as well as words, install [Ollama](https://ollama.com) and embed the repo's commits once:
 
 ```
 ollama pull all-minilm
@@ -82,56 +82,71 @@ python /path/to/why.py embed
 ```
 
 This can take several minutes on a CPU. You can stop and resume it, and later runs only embed new commits. Without it,
-or when Ollama isn't running, search uses words only.
+or when Ollama isn't running, search uses words only. It is worth doing if you ask in your own words: see the results below.
+
+For better results at a much higher cost, pull `qwen3-embedding:0.6b` instead and set `WHY_MODEL=qwen3-embedding:0.6b`, both for
+`embed` and for the server. It is about 640 MB, and embedding took it many times longer.
+
+If you embedded a repo with an older version, run `embed` again. Vectors now cover the code as well as the message.
 
 ## Results
 
 ### Finding the right commit
 
-Each search is a changelog entry with its issue number removed. A hit is a commit that mentions that issue, or that belongs to a
-pull request that does. These are 600 searches on aiohttp, pip and pytest, 200 each. The settings were
-[locked in a commit](https://github.com/abdullahbtariq/why-is-this-here/commit/8877f0f) before any of the three was scored, and they were scored once.
+Each search starts from a changelog entry with its issue number removed. A hit is a commit that mentions that issue, or that
+belongs to a pull request that does. Changelogs use the project's own names for things, which makes searching easy, so every entry
+is asked in three wordings:
 
-| Search by | Needs a model | Top 1 | Top 5 | Top 10 | MRR@10 |
-|---|---|---|---|---|---|
-| Changed code, with every message wiped | No | 32% | 52% | 59% | 0.40 |
-| Commit messages | No | 50% | 69% | 75% | 0.58 |
-| **Messages and changed code** | **No** | **65%** | **82%** | **84%** | **0.72** |
-| Meaning (`all-minilm`, 45 MB) | Yes | 44% | 60% | 67% | 0.51 |
-| Messages and meaning, as in the first version | Yes | 55% | 71% | 76% | 0.62 |
-| All three | Yes | 62% | 82% | 87% | 0.70 |
+- **Everyday:** the question of a developer who doesn't know those names. "Why are bad HTTPS certificates being accepted without
+  any error when the environment variable for my CA bundle is set but blank?"
+- **Assistant:** what Claude would type into the search tool when given that question.
+- **Changelog:** the entry itself.
 
-- **Searching the code helped most, and needs no model.** It gained 66 top-10 hits and lost 10: 9.3 points (95% range 6.5 to
-  12.0). It helped on every project: aiohttp 72% to 84%, pip 77% to 84%, pytest 77% to 85%.
-- **Meaning search now adds little.** It is worth another 2.3 points in the top 10 (95% range 1.0 to 3.8), but the first result
-  is right less often. If you can't run a model, you lose very little.
+These are 784 entries from four projects the tool had never been scored on: urllib3 (Python), ripgrep (Rust), Sidekiq (Ruby) and Prometheus (Go).
+The settings were [locked in a commit](https://github.com/abdullahbtariq/why-is-this-here/commit/a1dbbb7) first, and each model was scored once.
 
-- **With useless messages, it still works more often than not.** To imitate a repo with bad commit messages, the same searches were
-  run with every message deleted. The right commit was in the top 10 for 59%, from code and file names alone. That row was added
-  after the others, with the settings unchanged.
-- **The tool shows 20 results,** in a shortened form. With messages and code, the right commit is among them for 88%.
+| Right commit in the top 10 | Everyday | Assistant | Changelog |
+|---|---|---|---|
+| Words, in commit messages only | 32% | 71% | 80% |
+| Words, in messages and code (no model needed) | 38% | 77% | 85% |
+| Meaning only (`all-minilm`, 45 MB) | 51% | 71% | 74% |
+| **Words and meaning (`all-minilm`, the default)** | **56%** | **79%** | **86%** |
+| Words and meaning (`qwen3-embedding:0.6b`, 640 MB) | 61% | 82% | 88% |
 
-**Why code.** The first version only searched messages. In an earlier round, 66% to 86% of commits were a title and nothing else, so
-there was often little to find. Function and setting names are in the change itself.
+- **Embeddings matter most when you don't know the code's names.** On everyday questions the default model gained 159 top-10 hits and
+  lost 18: 18 points (95% range 14.9 to 20.9). It gained 15 to 21 points on each of the four projects. The first result is right
+  for 25%, against 16%.
+- **On the other two wordings, the default model adds little.** Its 1.9 and 1.4 points could be chance (p = 0.10 and 0.13). With the larger
+  model the gains are 4.5 and 3.2 points, and unlikely to be chance.
+- **The larger model is slow.** Embedding and scoring these four projects took it 5.6 hours on a free GitHub machine, against 16 minutes.
+- **Everyday questions are still hard.** With the default model, 44% miss the top 10 and 34% miss the 20 results that the tool shows.
+- **With useless messages, code still helps.** With every commit message deleted, words in code and file names alone put the right commit
+  in the top 10 for 25%, 59% and 55%.
 
-**A trap avoided.** Commits often add their own changelog entry, which is also the test question. Indexing every file would
-have let the search find the question itself, so only source files are indexed. Of the 66 gains, 6 share a run of six words
-with the code, mostly from documentation inside it. Without them the gain would still be about 8 points.
+Claude Sonnet wrote the everyday questions from the changelog entries alone, and the assistant searches from the everyday questions alone. It
+never saw a commit or a search result. Entries too vague to ask about were left out before scoring. These are well-known projects,
+so Claude may remember some of their names, and the assistant scores could be lower on private code. No person checked the questions,
+which are in [`wordings/`](wordings).
 
 ### How it got there
 
-The first version was tuned on Flask, where combining words and meaning found 88% in the top 10, against 81% for words alone. On
-three projects it had never seen, [chosen before scoring them](https://github.com/abdullahbtariq/why-is-this-here/commit/6f56e07), the gain mostly disappeared:
+1. **Messages only.** The first version was tuned on Flask, where joining words and meaning found 88% in the top 10, against 81% for words
+   alone. On [three unseen projects](https://github.com/abdullahbtariq/why-is-this-here/commit/6f56e07) the gain mostly disappeared: Requests 65% to 68%, coverage.py 67% to 72%,
+   Scrapy 68% to 70%.
+2. **Code too.** Function and setting names are in the change itself, even when the message is a bare title. On 600 changelog entries
+   from aiohttp, pip and pytest, [locked first](https://github.com/abdullahbtariq/why-is-this-here/commit/8877f0f) and scored once, words in messages and code found 84%, against 75% for messages alone. Adding
+   meaning gave 87%, but the first result was right less often (62% against 65%). It looked as if embeddings were barely worth having.
+3. **Three mistakes.** That conclusion was wrong:
+   - The test only used changelog wording, which favours search by words.
+   - Results were joined by rank, with a low weight for meaning. A commit that only the embeddings found could never pass any of
+     the 50 word results.
+   - Words were searched in messages and code, but embeddings only saw messages.
 
-| Project | Searches | Words | Meaning | Both |
-|---|---|---|---|---|
-| Flask, held-out half | 78 | 81% | 77% | 88% |
-| Requests | 108 | 65% | 65% | 68% |
-| coverage.py | 200 | 67% | 60% | 72% |
-| Scrapy | 200 | 68% | 36% | 70% |
+   Now embeddings read both, and the two searches are joined by score with equal weight. The new settings were tuned on Flask, Requests,
+   coverage.py and Scrapy, which is why the results above use other projects.
 
-Those three projects were then used to design the code search, so they no longer count as unseen. That is why the results above
-use three others.
+**A trap avoided.** Commits often add their own changelog entry, which is also the test question. Indexing every file would
+let the search find the question itself, so only source files are indexed.
 
 ### Tracing a line
 
@@ -163,15 +178,15 @@ the answer key.
 ### Repeating the tests
 
 ```
-python eval.py clone aiohttp pip pytest
-python eval.py embed aiohttp pip pytest    # needs Ollama and all-minilm
+python eval.py clone urllib3 ripgrep sidekiq prometheus
+python eval.py embed urllib3 ripgrep sidekiq prometheus    # needs Ollama and all-minilm
 python eval.py new
 python eval.py clone networkx dask mypy
 python eval.py lines
 ```
 
-The `benchmark` workflow does the same on GitHub's machines, so it needs neither a fast computer nor a paid API. The numbers
-for the first version come from [`96034be`](https://github.com/abdullahbtariq/why-is-this-here/tree/96034be). Every push runs the tuning half of Flask and fails if quality
+The `benchmark` workflow does the same on GitHub's machines, so it needs neither a fast computer nor a paid API. Older numbers
+come from older versions: [messages only](https://github.com/abdullahbtariq/why-is-this-here/tree/96034be), [code by words](https://github.com/abdullahbtariq/why-is-this-here/tree/8877f0f). Every push runs the tuning half of Flask and fails if quality
 drops.
 
 ### Are the final answers right?
@@ -214,7 +229,7 @@ The questions, answers and verdicts are in [`answers/`](answers), and earlier ro
 |---|---|
 | `read_discussion` | Finds the pull request that merged a commit, from the history if possible, and reads it from GitHub with its comments and up to two linked issues |
 | `why_line` | Uses `git blame` to map your working copy to a commit, then `git log -L` to trace that line back. If a commit moved the line from another file, `git blame -C` finds where it came from and the trace continues |
-| `search_history` | BM25 over commit messages, file paths and the words on changed lines of code (SQLite FTS5). If embeddings exist, reciprocal rank fusion adds search by meaning |
+| `search_history` | BM25 over commit messages, file paths and the words on changed lines of code (SQLite FTS5). If embeddings exist, search by meaning (cosine similarity) is added: both sets of scores are stretched to 0 to 1 and averaged |
 | `show_commit` | Returns one commit's message and diff |
 
 ## Design choices
@@ -267,8 +282,8 @@ split over four git processes. Timings vary with what else is running.
   chat or Jira, are out of reach.
 - Discussions can be read but not searched, and only on GitHub.
 - A shallow clone lacks the older commits, so the real origin of a line may be missing. The tool warns when that is the case.
-- On projects it wasn't tuned on, about 1 search in 6 misses the top 10 without a model, and 1 in 8 with one.
-- All ten test projects are open source and written in Python. Other languages and private codebases are untested.
+- On projects it wasn't tuned on, questions in everyday words miss the top 10 for 44% with the default model, and 62% without one.
+- Search was tested on Python, Rust, Ruby and Go, but line tracing only on Python. All test projects are open source, so private code is untested.
 - Final answers were checked on 30 lines of Flask only, by AI judges, not by people.
 
 ## Tests
