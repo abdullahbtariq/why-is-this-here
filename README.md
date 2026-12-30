@@ -21,8 +21,8 @@ through history is an animation of what the tool does, not a screen recording. T
   recorded, worked out (with strong, some or weak evidence) or unknown.
 - **Shows what breaks.** It can delete lines in a throwaway copy and run your tests there. It asks first.
 
-Everything runs on your computer, with no server, GPU or API key. Only GitHub discussions, and the one download of a 33 MB search model, use
-the internet. What the tools return goes to the assistant you use.
+Everything runs on your computer, with no server, GPU or API key. The internet is only used to read GitHub discussions
+and issues when asked, and to download a 33 MB search model once. What the tools return goes to the assistant you use.
 
 ## Install
 
