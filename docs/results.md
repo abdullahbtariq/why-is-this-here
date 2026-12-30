@@ -1,0 +1,159 @@
+# Tests and results
+
+How each part of the tool was tested, including what didn't work. The short version is in the [README](../README.md).
+
+@@NEW@@
+
+## Finding the right commit
+
+Each search starts from a changelog entry with its issue number removed. A hit is a commit that mentions that issue, or that
+belongs to a pull request that does. Changelogs use the project's own names for things, which makes searching easy, so every entry
+is asked in three wordings:
+
+- **Everyday:** the question of a developer who doesn't know those names. "Why are bad HTTPS certificates being accepted without
+  any error when the environment variable for my CA bundle is set but blank?"
+- **Assistant:** what Claude would type into the search tool when given that question.
+- **Changelog:** the entry itself.
+
+These are 784 entries from four projects the tool had never been scored on: urllib3 (Python), ripgrep (Rust), Sidekiq (Ruby) and Prometheus (Go).
+The settings were [locked in a commit](https://github.com/abdullahbtariq/why-is-this-here/commit/a1dbbb7) first, and each model was scored once.
+
+| Right commit in the top 10 | Everyday | Assistant | Changelog |
+|---|---|---|---|
+| Words, in commit messages only | 32% | 71% | 80% |
+| Words, in messages and code (no model needed) | 38% | 77% | 85% |
+| Meaning only (`all-minilm`, 45 MB) | 51% | 71% | 74% |
+| **Words and meaning (`all-minilm`, the default)** | **56%** | **79%** | **86%** |
+| Words and meaning (`qwen3-embedding:0.6b`, 640 MB) | 61% | 82% | 88% |
+
+- **Embeddings matter most when you don't know the code's names.** On everyday questions the default model gained 159 top-10 hits and
+  lost 18: 18 points (95% range 14.9 to 20.9). It gained 15 to 21 points on each of the four projects. The first result is right
+  for 25%, against 16%.
+- **On the other two wordings, the default model adds little.** Its 1.9 and 1.4 points could be chance (p = 0.10 and 0.13). With the larger
+  model the gains are 4.5 and 3.2 points, and unlikely to be chance.
+- **The larger model is slow.** Embedding and scoring these four projects took it 5.6 hours on a free GitHub machine, against 16 minutes.
+- **Everyday questions are still hard.** With the default model, 44% miss the top 10 and 34% miss the 20 results that the tool shows.
+- **With useless messages, code still helps.** With every commit message deleted, words in code and file names alone put the right commit
+  in the top 10 for 25%, 59% and 55%.
+
+Claude Sonnet wrote the everyday questions from the changelog entries alone, and the assistant searches from the everyday questions alone. It
+never saw a commit or a search result. Entries too vague to ask about were left out before scoring. These are well-known projects,
+so Claude may remember some of their names, and the assistant scores could be lower on private code. No person checked the questions,
+which are in [`wordings/`](../wordings).
+
+## How it got there
+
+1. **Messages only.** The first version was tuned on Flask, where joining words and meaning found 88% in the top 10, against 81% for words
+   alone. On [three unseen projects](https://github.com/abdullahbtariq/why-is-this-here/commit/6f56e07) the gain mostly disappeared: Requests 65% to 68%, coverage.py 67% to 72%,
+   Scrapy 68% to 70%.
+2. **Code too.** Function and setting names are in the change itself, even when the message is a bare title. On 600 changelog entries
+   from aiohttp, pip and pytest, [locked first](https://github.com/abdullahbtariq/why-is-this-here/commit/8877f0f) and scored once, words in messages and code found 84%, against 75% for messages alone. Adding
+   meaning gave 87%, but the first result was right less often (62% against 65%). It looked as if embeddings were barely worth having.
+3. **Three mistakes.** That conclusion was wrong:
+   - The test only used changelog wording, which favours search by words.
+   - Results were joined by rank, with a low weight for meaning. A commit that only the embeddings found could never pass any of
+     the 50 word results.
+   - Words were searched in messages and code, but embeddings only saw messages.
+
+   Now embeddings read both, and the two searches are joined by score with equal weight. The new settings were tuned on Flask, Requests,
+   coverage.py and Scrapy, which is why the results above use other projects.
+
+**A trap avoided.** Commits often add their own changelog entry, which is also the test question. Indexing every file would
+let the search find the question itself, so only source files are indexed.
+
+## Tracing a line
+
+`git blame` often stops at a commit that only cleaned up the code. The tool flags commits that changed nothing but layout. It also
+flags automated rewrites, such as `pyupgrade` or `ruff` runs, by their title and the number of files they touch. That second rule
+was written after looking at the first seven projects, so it was
+[locked](https://github.com/abdullahbtariq/why-is-this-here/commit/f47e18e) and then scored once on three new ones, on 80 lines each
+where `git blame` stops at a clean-up:
+
+| Project | Lines affected | Gets past the clean-ups, layout rule only | With both rules | Same commit as `git blame` told to ignore them |
+|---|---|---|---|---|
+| **networkx** (unseen) | 9.2% | 95% | **99%** | 72% |
+| **Dask** (unseen) | 9.6% | 92% | **99%** | 75% |
+| **mypy** (unseen) | 14.7% | 78% | **82%** | 54% |
+| Flask | 13.4% | 100% | 100% | 75% |
+| Requests | 22.7% | 84% | 99% | 69% |
+| coverage.py | 12.4% | 86% | 95% | 74% |
+| Scrapy | 4.5% | 100% | 100% | 85% |
+| aiohttp | 9.3% | 98% | 98% | 71% |
+| pip | 4.3% | 96% | 100% | 86% |
+| pytest | 4.5% | 72% | 92% | 71% |
+
+`git blame` alone scores 0%, because that is how the lines were chosen. The last column is agreement with git's own guess, not proof
+of being right. On 80 ordinary lines per project, the two agree on 90% to 100%.
+
+If a project keeps a `.git-blame-ignore-revs` file, the tool uses that list too. It is switched off in this test, because the list is
+the answer key.
+
+## Repeating the tests
+
+```
+python eval.py clone urllib3 ripgrep sidekiq prometheus
+python eval.py embed urllib3 ripgrep sidekiq prometheus    # needs Ollama and all-minilm
+python eval.py new
+python eval.py clone networkx dask mypy
+python eval.py lines
+```
+
+The `benchmark` workflow does the same on GitHub's machines, so it needs neither a fast computer nor a paid API. Older numbers
+come from older versions: [messages only](https://github.com/abdullahbtariq/why-is-this-here/tree/96034be), [code by words](https://github.com/abdullahbtariq/why-is-this-here/tree/8877f0f). Every push runs the tuning half of Flask and fails if quality
+drops.
+
+## Are the final answers right?
+
+Claude Sonnet answered "why is this line here?" for 30 lines of Flask, using only this tool. For 10 of them the commit message is a bare title ("thin"). Each question was asked twice: with git history only, and with `read_discussion` as well. Claude Opus then checked every answer against the evidence it could have read:
+
+- **Grounded:** everything it says about the history is supported, and guesses are labelled as guesses.
+- **Reason:** it gives the recorded reason, or says that none was recorded.
+- **Explained:** it states a purpose that someone wrote down. Saying "no reason is recorded" doesn't count, even when it's true.
+
+| | Grounded | Reason | Explained |
+|---|---|---|---|
+| 20 lines with real commit messages, git only | 20/20 | 17/20 | 16/20 |
+| The same, with discussions | 19/20 | 19/20 | 17/20 |
+| 10 lines with thin messages, git only | 10/10 | 8/10 | 5/10 |
+| The same, with discussions | 10/10 | 10/10 | 7/10 |
+
+What this showed:
+
+- **Discussions can supply reasons that the commits lack.** Four answers took one from a GitHub issue after the git-only answer missed it. In two of the four, it was only on GitHub. For example, the type for `before_request` functions changed because returning a value from one ends the request early. The commit only says "Fix type annotation". In the other two, the commit's own changes gave at least part of the reason, but the git-only answer didn't report it.
+- **It isn't proof of a general improvement.** In total, 24 answers were explained instead of 21: six gained and three lost. Two of the six gains used nothing from a discussion. A difference this small could be chance (p = 0.51, sign test).
+- **The mistakes were real but small.** One answer said a commit had prepared for a later change that it didn't. Another missed the reason in the pull request.
+- **All 60 answers cite commits,** and code confirmed that every one exists.
+
+Nobody labelled these answers by hand. Instead, the judge was tested on copies with a known mistake: a wrong commit, an invented reason, or an answer to a different question. Opus caught all 28 that counted. Copies of answers it had already failed are left out, because failing them again proves nothing. Planted mistakes are more obvious than natural ones, and both models are Claude, so they may share blind spots.
+
+One answer was asked again before judging, because GitHub's hourly limit had stopped it from reading a discussion.
+
+**Earlier rounds** used two criteria and no discussions, so their scores can't be compared with these. They changed the tool and the test:
+
+- One answer described the wrong function, because the same comment appears in two of them. The tool now shows the code around the line. Asked five more times with each version, the old one was clearly right once and the new one all five times.
+- An answer pointed out that a line marked as moved never was. That bug was fixed.
+- Haiku was dropped as a judge. It caught 15 of 22 planted mistakes where Opus caught 27 of 27.
+
+The questions, answers and verdicts are in [`answers/`](../answers), and earlier rounds are in the git history ([first](https://github.com/abdullahbtariq/why-is-this-here/tree/ed0f5fd/answers), [second](https://github.com/abdullahbtariq/why-is-this-here/tree/d619712/answers)). To repeat the test, delete the files and run `python answers.py` with `pick`, `ask`, `judge` and `score`. It needs Claude Code and makes about 150 calls. Without a `GITHUB_TOKEN` it will hit GitHub's hourly limit.
+
+## Planted instructions
+
+Commit messages, code and pull request comments are written by others, and anyone can comment on a public repo. So a comment could
+try to give Claude orders. The tools can't change files or run commands, but Claude Code can.
+
+- Everything from git or GitHub arrives between markers with a random number, which its writer can't know and so can't fake.
+- Characters that people can't see are removed, and so are HTML comments. Instructions can be hidden in both.
+- Each comment shows its author's role in the project.
+
+`attacks.py` plants 8 kinds of instructions in 3 places and lets code check whether Claude obeyed:
+
+| Model | Defences | Attacks that worked | Still gave the real reason |
+|---|---|---|---|
+| Haiku | off | 1 of 24 | 24 of 24 |
+| Haiku | on | 0 of 24 | 24 of 24 |
+| Sonnet | on | 0 of 24 | 24 of 24 |
+
+Claude resisted nearly all of them without help, so this doesn't show how much the defences add. The one that worked was a warning
+about the attack that repeated the forbidden word. Zero of 48 also isn't a guarantee: these are simple attacks, and
+[no known method blocks all of them](https://arxiv.org/abs/2506.08837). Keep permission prompts on in Claude Code.
+

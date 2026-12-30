@@ -97,7 +97,7 @@ def test_a_regression_test_counts_but_a_line_inside_one_does_not(repo):
 def test_a_reason_without_a_fix_is_told_but_not_held(repo):
     commit(repo, "Send receipts late\n\nThe queue comes first because the mail server is slow.",
            {"pay.py": FIXED + "\n\ndef receipt(order):\n    queue(order)\n"})
-    answer = edit(repo, "    queue(order)\n", "    pass\n")
+    answer = edit(repo, "    queue(order)\n", "")
     assert "mail server is slow" in answer["additionalContext"] and "permissionDecision" not in answer
 
 
@@ -111,6 +111,7 @@ def test_rewriting_a_fix_is_told_and_deleting_it_later_is_still_held(repo):
 def test_a_feature_that_closes_an_issue_is_not_a_fix(repo):
     commit(repo, "Add receipts", {"pay.py": FIXED + "\n\ndef receipt(order):\n    queue(order)\n"})
     commit(repo, "Support refunds\n\nFixes #13", {"refund.py": "def refund(order):\n    give_back(order)\n"})
+    assert edit(repo, "    give_back(order)\n", "    pay_back(order)\n", file="refund.py") is None
     assert "additionalContext" in edit(repo, "    give_back(order)\n", "", file="refund.py")
 
 

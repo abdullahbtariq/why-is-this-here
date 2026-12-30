@@ -2,7 +2,8 @@
 
 `hook` is called by Claude Code before each edit. If the edit deletes lines that came from a fix, the edit is held back once and
 Claude is told what the lines were for. Making the same edit again goes through: the point is that nobody removes them unknowingly.
-If the lines are only rewritten, or the commit explains itself without being a fix, Claude is told but not held back.
+If a fix is only rewritten, or the deleted lines came from a commit that explains itself without being a fix, Claude is told but
+not held back. Rewriting anything else is ordinary work and passes in silence.
 `check` does the same for a whole diff, so it also works before a commit, in CI, and without any AI.
 """
 from __future__ import annotations
@@ -96,10 +97,10 @@ def reasons(repo: Path, file: str, lines: dict[int, bool], rev: str = "") -> lis
     with ThreadPoolExecutor(4) as pool:
         for commit, numbers in zip(pool.map(origin, biggest), biggest):
             if commit and (strength := weight(repo, commit)):
-                strength = min(strength, 1 + any(lines[n] for n in numbers))
+                strength -= not any(lines[n] for n in numbers)
                 before = found.get(commit.sha, (0, commit, []))
                 found[commit.sha] = (max(strength, before[0]), commit, before[2] + numbers)
-    return sorted(found.values(), key=lambda x: (-x[0], -len(x[2])))[:MAX_COMMITS]
+    return sorted((x for x in found.values() if x[0]), key=lambda x: (-x[0], -len(x[2])))[:MAX_COMMITS]
 
 
 def describe(file: str, found: list[tuple[int, why.Commit, list[int]]]) -> str:
@@ -167,7 +168,7 @@ def hook(event: dict) -> dict | None:
 def check(repo: Path, base: str) -> list[tuple[str, list[tuple[int, why.Commit, list[int]]]]]:
     """The same for every change between a commit and the working copy: (file, what its lost lines were for)."""
     base = why.commit_id(repo, base) if re.fullmatch(r"[0-9a-fA-F]{4,64}", base) else why.git(
-        repo, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{base}^{{commit}}").strip()
+        repo, "rev-parse", "--verify", "--end-of-options", f"{base}^{{commit}}").strip()
     changes = why.git(repo, "diff", "--name-status", "-z", "-M", "--diff-filter=MDR", base, "--").split("\0")
     found = []
     while len(changes) > 1:

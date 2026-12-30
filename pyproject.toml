@@ -18,4 +18,4 @@ why-is-this-here = "why:run"
 Homepage = "https://github.com/abdullahbtariq/why-is-this-here"
 
 [tool.setuptools]
-py-modules = ["why", "vectors", "discussion", "guard", "installer"]
+py-modules = ["why", "vectors", "discussion", "guard", "installer", "clues", "trial"]
