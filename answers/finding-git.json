@@ -1,0 +1,739 @@
+{
+ "urllib3: Why is the `~` in my URL path being turned into `%7E` when I send a request?": {
+  "rank": 1,
+  "named": [
+   "9167b58128dbfe3ddcbab253166697348d8d364c",
+   "26cfb9a401078aa9afed871243b30581f59d0e1b",
+   "a74c9cfbaed9f811e7563cfc3dce894928e0221a"
+  ],
+  "right": [
+   "9167b58128dbfe3ddcbab253166697348d8d364c"
+  ],
+  "turns": 7,
+  "answer": "The `~` was being encoded because urllib3 left it out of its list of characters allowed unencoded in a URL. Commit `9167b581`, \"Don't percent encode tilde character (#1692)\", fixed this.\n\n**Cause:** urllib3 percent-encodes any character in a path that isn't on its allowed list. Before the fix, the list in `src/urllib3/util/url.py` contained `._!-` as punctuation but no `~`, so `/~user` was sent as `/%7Euser`. RFC 3986 lists `~` as an \"unreserved\" character that doesn't need encoding.\n\n**Fix:** the commit added `~` to the unreserved set. It also moved `!` into the sub-delimiters set, which is where the RFC puts it. In the current code the set is `_UNRESERVED_CHARS` (`src/urllib3/util/url.py:77`), and it includes `~`.\n\n**What to do:** the fix shipped in urllib3 **1.25.6** (2019-09-24), and the changelog entry there describes your symptom. If you still see `%7E`, check which version is actually running with `python -c \"import urllib3; print(urllib3.__version__)\"`, and upgrade if it's older than 1.25.6. If it's newer, the encoding is probably coming from somewhere else, such as another library or a proxy, or your URL already contained `%7E`.\n\nThe other two commits below are earlier changes that added the encoding: `26cfb9a4` (#1673) applied it to requests sent through `ConnectionPool`, and `a74c9cfb` (#1586) first added it for request targets. I identified them from their titles and changed files, not their full diffs.\n\nCOMMITS: 9167b581, 26cfb9a4, a74c9cfb"
+ },
+ "urllib3: Why does my connection pool say `https://example.com:443/` is a different host when I created the pool without a port?": {
+  "rank": 1,
+  "named": [
+   "986c54ba8102c40863b62a6a90f472617835f7b6",
+   "f5cf122346141b187cca0db6e6445297d336b610",
+   "01cd60b539f808a65e9c5aa93db1c48292432176"
+  ],
+  "right": [
+   "3ba13ab3a0a8a4f57d739bd04a1b3700ec236d05",
+   "986c54ba8102c40863b62a6a90f472617835f7b6"
+  ],
+  "turns": 4,
+  "answer": "The behaviour you describe was fixed by **`986c54ba`**, \"Use a default port when comparing hosts to a connection pool\" (Nipunn Koorapati, January 2014).\n\n**Why it happened:** `is_same_host` compares `(scheme, host, port)` tuples. A pool created without a port stored `port = None`, but parsing `https://example.com:443/` gives `port = 443`. Since `None != 443`, it reported a different host. The code only handled the reverse case, where the pool had a port and the URL didn't.\n\n**The fix:** it added a second branch. If the pool has no port and the URL's port is the scheme's default (80 for HTTP, 443 for HTTPS), the URL's port is treated as `None`. It also added tests and a changelog entry.\n\n**Where it is now:** the logic is in `_is_same_host` in `src/urllib3/connectionpool.py`, which `HTTPConnectionPool.is_same_host` calls:\n\n```python\nelif port is None and url_port == port_by_scheme.get(url_scheme):\n    url_port = None\n```\n\nTwo later commits touch this logic but didn't introduce the fix:\n- **`f5cf1223`** (port-zero handling) matches a search for the `port_by_scheme.get` comparison, and relates to treating port `0` differently from no port.\n- **`01cd60b5`** (redirect origin checks) moved the comparison into the standalone `_is_same_host` function.\n\nIf you still see this error, check which urllib3 version you're running. Also check that the scheme matches: an `HTTPConnectionPool` will still treat an `https://` URL as a different host. I found this by reading the history and code; I didn't run a reproduction.\n\nCOMMITS: 986c54ba, f5cf1223, 01cd60b5"
+ },
+ "urllib3: Why does following a redirect fail when the server sends back just a path like /login instead of a full URL?": {
+  "rank": 1,
+  "named": [
+   "f6146479cbc42bfdfb05bcba3a783287d64af3c8",
+   "51df6cea08c45e622ae8e583116c68b5d0085ca1",
+   "f67e726e1a22dd8409690299b810b3d2ffa73fd1"
+  ],
+  "right": [
+   "419624e26f0b1576f310b5420cab62fa304458cb",
+   "51df6cea08c45e622ae8e583116c68b5d0085ca1",
+   "bf7c766e42a1d3fc501182d353ca4a808793c4d7",
+   "ddc6d30bf3f4501eaafbda8d36f3db972d1e85f1",
+   "e72e22a011d314236e7374beedca9c79a279df7a",
+   "f6146479cbc42bfdfb05bcba3a783287d64af3c8",
+   "f67e726e1a22dd8409690299b810b3d2ffa73fd1"
+  ],
+  "turns": 8,
+  "answer": "Following a bare `Location: /login` failed because `PoolManager` passed that string straight into the next request. With no scheme or host in it, there was no way to tell which server to connect to. The fix is to resolve it against the original URL, so `/login` on `http://example.com/a` becomes `http://example.com/login`.\n\n**The current code already has this fix**, at `src/urllib3/poolmanager.py:479`:\n\n```python\nredirect_location = urljoin(url, redirect_location)\n```\n\n**History (all May 2013):**\n- `f6146479` (Kostya Shift, May 10) is the earliest commit I found that adds this `urljoin` call. Its Python 2 import was wrong (`from urllib import urljoin`), and `bf7c766e` is the follow-up titled as fixing that typo.\n- `51df6cea` (CipherChen, May 16) makes the same fix independently, with the correct `urlparse` import. Its test is in `e72e22a0`.\n- Both lines of work were merged in `f67e726e` (PR #180). `ddc6d30b`, on that branch, removes the `urljoin` line.\n- `2d40dd876` (Andrey Petrov, \"Minor code cleanup\") moves the call higher in the function and adds the \"Support relative URLs for redirecting\" comment. `git blame` points here, but this isn't where the behaviour was introduced.\n\nIf you still see this failure, check your installed urllib3 version, since `2d40dd876` is included from around the 1.10 tags or earlier. Also check whether your own code reads the `Location` header and requests it itself (for example with `redirect=False`). In that case you need to call `urljoin` yourself. I didn't run any code to reproduce the failure; this comes from the git history and source.\n\nCOMMITS: f6146479, 51df6cea, f67e726e"
+ },
+ "urllib3: Why am I now seeing a security warning about my server's certificate only having a common name?": {
+  "rank": 1,
+  "named": [
+   "f3e3c8396da8fe20b41f539d17f1f255e00b2602",
+   "7eb2282bd04e35289c11848fab1d4ed9c71d5780",
+   "fd0c475cc2c51aedb6c89d7b9be58d850966ee6a"
+  ],
+  "right": [
+   "13d96180e0355f3c43b5df23e1b944d549126e3f",
+   "165232673937faf1ee492e62bec10f9be0e870b1",
+   "7d842bd6c2051f05938c84f5e9508ad709f76488",
+   "b18e02d82685d9604d993786cbd945b593b9131e",
+   "d4b2f1b478abc860347ab441fdb523bed35ab06a",
+   "f3e3c8396da8fe20b41f539d17f1f255e00b2602",
+   "ff926d07307790629f25e1dbc6749b9583a3ee6c"
+  ],
+  "turns": 5,
+  "answer": "The warning was added in **`f3e3c839`** (\"Issue warning when certificate has no subjectAltName\", Ian Cordasco, 2014-11-01, related to issue #497). It first shipped in urllib3 1.10.\n\n**Why you see it:** your server's certificate has no `subjectAltName` (SAN) field, only a `commonName`. That commit made urllib3 check for this during hostname verification and issue a `SecurityWarning` before falling back to `commonName`. RFC 2818 deprecates that fallback, and browsers were removing it.\n\n**The fix:** reissue the certificate with a SAN listing every hostname or IP address that clients use to reach the server, for example `subjectAltName=DNS:example.com,DNS:www.example.com`. Hiding the warning leaves the underlying problem in place.\n\n**Later changes:**\n- `7eb2282b` (2015) gave the warning its own type, `SubjectAltNameWarning`, and added the hostname to the message. It is now issued once per host.\n- `fd0c475c` (2020) removed the `commonName` fallback. In urllib3 2.x, which your checkout is, such a certificate fails verification by default instead of warning.\n\nSo if you're seeing the warning, the program is probably running urllib3 1.x, not the code in this checkout. Upgrading to 2.x before you reissue the certificate would turn the warning into a connection error.\n\nCOMMITS: f3e3c839, 7eb2282b, fd0c475c"
+ },
+ "urllib3: I copied the docs example for sending JSON with a hand-built body, so why does the server not recognise it as JSON?": {
+  "rank": 1,
+  "named": [
+   "d07367de9244fe44109aa2f04ae88240bece22b9",
+   "0b657b0e9e6e95db4f73373c497c2c654522a2e8",
+   "e0baba33dcb9c0b2fbae44d9b12a87b6ade7fa98"
+  ],
+  "right": [
+   "d07367de9244fe44109aa2f04ae88240bece22b9"
+  ],
+  "turns": 4,
+  "answer": "The example you copied was most likely the custom-JSON-library one in `docs/user-guide.rst`. It originally passed pre-encoded bytes as `body=` without a `Content-Type` header. urllib3 doesn't infer the content type from the bytes, so the server had no indication that the body was JSON.\n\nCommit `d07367de`, \"Fix JSON content type in the orjson documentation example (#5331)\", fixed the docs. It added the header and a sentence explaining why it's needed.\n\nTo fix your code, do either of these:\n\n```python\n# Keep your hand-built body and set the header yourself\nresp = urllib3.request(\n    \"POST\",\n    \"https://httpbin.org/post\",\n    body=encoded_data,\n    headers={\"Content-Type\": \"application/json\"},\n)\n\n# Or let urllib3 encode it, which sets the header unless you've set your own\nresp = urllib3.request(\"POST\", \"https://httpbin.org/post\", json={\"attribute\": \"value\"})\n```\n\nA later commit, `e0baba33`, replaced `orjson` in that example with a placeholder, `any_json_library`, but kept the header. I found these by reading the docs history and didn't run either snippet.\n\nCOMMITS: d07367de, 0b657b0e, e0baba33"
+ },
+ "urllib3: Why is my HTTPS connection negotiating ChaCha20 or AES-GCM, and can the client even offer ChaCha20?": {
+  "rank": 1,
+  "named": [
+   "809de735db497b2e8249b45d12ca0acf7466fe4f",
+   "841a7271750b2694589f292e3f395541319a2a44",
+   "e5eac0cbfb6920fcc0b6dd584f23eeb14277ab3f"
+  ],
+  "right": [
+   "37554da74bc9c06f8446ee816755917602f52dbd",
+   "4a15efa7c954abfd6575591c0504265d2703b446",
+   "5176c78aa9a7d0ca42cef1cacc54fef5ca769cbe",
+   "809de735db497b2e8249b45d12ca0acf7466fe4f",
+   "86d5e24639e91a5d30511833bf6b04daba792180"
+  ],
+  "turns": 3,
+  "answer": "The commit behind this is `809de735`, \"Add support for ChaCha20\" (Cory Benfield, August 2016, PR #947). It no longer describes what the current code does.\n\n**What that commit changed**\n- Before it, urllib3's `DEFAULT_CIPHERS` list had no explicit ChaCha20 entry.\n- It added `ECDH+CHACHA20` and `DH+CHACHA20`, each just after the matching AES-GCM entry.\n- So the client could offer ChaCha20 but preferred AES-GCM. The commit message gives the reason: most machines were assumed to have hardware AES (AES-NI).\n\n**What happens now**\n- urllib3 no longer has a cipher list of its own. `create_urllib3_context()` in `src/urllib3/util/ssl_.py` only calls `set_ciphers()` if you pass `ciphers`.\n- The defaults therefore come from Python's `ssl` module and your OpenSSL build and configuration. `841a7271` (2021) started this for OpenSSL 1.1.1+, and `e5eac0cb` later dropped support for older versions.\n- The comment above that `set_ciphers()` call still mentions \"our own secure default ciphers\", which is out of date.\n\n**For your connection** (from general TLS knowledge; I didn't test your setup)\n- **Can the client offer ChaCha20?** Usually yes, if your OpenSSL build includes it. FIPS-restricted setups normally don't allow it.\n- **Why one rather than the other?** The server picks from what the client offers, and many servers apply their own preference order.\n- **TLS 1.3:** `set_ciphers()`, and so urllib3's `ciphers=` argument, doesn't control the TLS 1.3 suites.\n\nTo see what your client offers, run this with the same Python you use for the connection:\n\n```bash\npython -c \"from urllib3.util.ssl_ import create_urllib3_context as c; print([x['name'] for x in c().get_ciphers()])\"\n```\n\nThis covers the standard `ssl` backend, not the optional pyOpenSSL one.\n\nIf you meant \"why doesn't urllib3 choose the ciphers any more?\", then `841a7271` is the commit you want.\n\nCOMMITS: 809de735, 841a7271, e5eac0cb"
+ },
+ "urllib3: Why am I suddenly getting certificate verification errors when all I did was point it at my CA bundle file, without saying it should verify anything?": {
+  "rank": 1,
+  "named": [
+   "2d40b9adad30595562c91062c20f3271d5a99989",
+   "4325867d1ae0d139a11c8689c2d2a5ba2c666c83"
+  ],
+  "right": [
+   "2d40b9adad30595562c91062c20f3271d5a99989",
+   "5d5ad2206737041b261c5b08155cef42fa589f9b",
+   "c7c829679a78ee31a0d0ecfd279581a537c07eb7"
+  ],
+  "turns": 3,
+  "answer": "The change is `2d40b9ad` (Shivan Sornarajah, June 2015, merged via PR #650): \"Set cert_reqs to 'CERT_REQUIRED' by default if ca_certs is passed.\" It shipped in urllib3 1.11.\n\n**Why you see errors:** before this commit, passing `ca_certs` without `cert_reqs` didn't turn verification on. After it, supplying a CA bundle implies `cert_reqs='CERT_REQUIRED'`, in both `HTTPSConnectionPool` and `VerifiedHTTPSConnection.set_cert`. Certificate problems that were previously ignored now raise errors. The `CHANGES.rst` entry for 1.11 reads: \"When `ca_certs` is given, `cert_reqs` defaults to `'CERT_REQUIRED'`.\"\n\n**Newer versions:** a later commit, `4325867d` (#1507), made `CERT_REQUIRED` the default even without `ca_certs`. In the current code, verification is on unless an `ssl_context` you pass says otherwise, or you set `cert_reqs` yourself. If you upgraded from a much older release, both changes affect you.\n\n**What to do:**\n- **Fix the cause (recommended):** check that your bundle contains the CA that signed the server's certificate, including any private or corporate root. Also check that the certificate matches the hostname and hasn't expired. The exact error message should tell you which of these it is.\n- **Turn verification off:** passing `cert_reqs='CERT_NONE'` restores the old behaviour, but the connection is then open to man-in-the-middle attacks.\n\nI found this from the git history, the diff and the changelog; I didn't run any code to reproduce your error.\n\nCOMMITS: 2d40b9ad, 4325867d"
+ },
+ "urllib3: Why do the socket options I pass in not take effect until after the connection is already established?": {
+  "rank": 1,
+  "named": [
+   "87ffd89af8243645aade435912d282b1d4047308",
+   "fe25aab4d4af99c2ec3344aaa4d26b04fb966c5d",
+   "9953da50bf1527df0afe3982efa1a83aeaa879c2"
+  ],
+  "right": [
+   "64f8b072f4a78864484cdd437d36ff559d5ea1f6",
+   "70b8f2ab6b5507857aba943e71ed90ef7b85d3fb",
+   "87ffd89af8243645aade435912d282b1d4047308",
+   "9953da50bf1527df0afe3982efa1a83aeaa879c2",
+   "9c8ceb5a55d837f71b445878575c91830c0e4ac1",
+   "c95edd0934a4c39cb5b56a9db33397b75e4b02d9",
+   "cdef23141971767bc472a9847870f30fd6fe3754",
+   "fe25aab4d4af99c2ec3344aaa4d26b04fb966c5d"
+  ],
+  "turns": 4,
+  "answer": "The behaviour you describe was fixed in `87ffd89a` (Ian Cordasco, July 2014, \"First pass at creating our own socket connections\").\n\n**Why it happened:** urllib3 called the standard library's `socket.create_connection()`, which creates the socket and connects it in one step. urllib3 could only apply your options to the socket it got back, using `_set_options_on(conn)`, so they took effect after the TCP connection was already established. The commit message says that approach \"was not correct\".\n\n**What changed:** that commit added urllib3's own `create_connection()` in `util/connection.py`, a copy of the standard library function that applies `socket_options` before `sock.connect()`.\n\nTwo follow-ups matter:\n- **`9953da50`** fixes a typo in the first commit: it called `sock.setsocketopt` instead of `sock.setsockopt`, so passing options would have raised an error.\n- **`fe25aab4`** moves the options earlier still, before `bind()` and the timeout setup (issue #427).\n\n**In the current code**, the options are applied before connecting (`src/urllib3/util/connection.py:67`). If you still see them taking effect late, check which urllib3 version is actually running. I found this by reading the history and code, and didn't run anything to reproduce it.\n\nCOMMITS: 87ffd89a, fe25aab4, 9953da50"
+ },
+ "urllib3: Why does a \"connection refused\" socket error get raised immediately instead of being retried?": {
+  "rank": 1,
+  "named": [
+   "3e5cbc4e03f36bbe067587f25803673d7c848a50",
+   "819bc462b636926c90f91d6e23cb9912fe68c45a",
+   "f4a0f7ea82f80617ca2dc8acdd5026ab269d6c1b"
+  ],
+  "right": [
+   "3e5cbc4e03f36bbe067587f25803673d7c848a50",
+   "7bd6f55d718cc3560ef39290967145b2990dc80b",
+   "819bc462b636926c90f91d6e23cb9912fe68c45a",
+   "a4a92f4cbc952d27affbe7985d906bfcb5871f76",
+   "efd65659885744f9ebec0bdf6c8fd06ba600c007"
+  ],
+  "turns": 6,
+  "answer": "The behaviour you describe is from old urllib3. Commit `3e5cbc4e` (Peter Scott, 2012-08-08, \"Do not raise socket.error when connection is refused by remote host\") changed it.\n\n**Why it was raised immediately:** `HTTPConnectionPool.urlopen` in `urllib3/connectionpool.py` only caught certain exceptions, such as `HTTPException`, for its retry path. It didn't catch `socket.error`, so a refused connection went straight to the caller without using any retries.\n\n**What the commit did:** it added an `except SocketError` branch. If `errno` is `ECONNREFUSED`, the connection is discarded and the request is retried, ending in `MaxRetryError` once retries run out. Other socket errors were still re-raised.\n\n**Follow-up:** `819bc462` (2012-11-05, for issue #92) widened this to retry on every socket error. It also put the underlying error into the `MaxRetryError` message. The changelog entry reads \"'Connection Refused' SocketErrors will get retried rather than raised. (Issue #92)\".\n\n**Current code:** a refused connection becomes `NewConnectionError` (raised in `src/urllib3/connection.py`). That is a subclass of `ConnectTimeoutError`, so `Retry._is_connection_error` in `src/urllib3/util/retry.py` treats it as a connection error and counts it against your retry budget. If you still see it fail straight away, check whether your code sets `retries=False`, `retries=0` or `Retry(connect=0)`. I didn't run a request to reproduce this.\n\nCOMMITS: 3e5cbc4e, 819bc462, f4a0f7ea"
+ },
+ "urllib3: Why do I get an SSL write pending error when uploading data over HTTPS with pyOpenSSL?": {
+  "rank": null,
+  "named": [
+   "92d06d3c7184e83e57733768dabc75ed62eebc0c",
+   "77667e16aa6cf11e0a30b6d1ceb769c4ff2fbaa9",
+   "4aebc69dbf1f2eecbff61c3902a9074be4722837"
+  ],
+  "right": [
+   "cc079cdac9853b98c0a7b92e44e709c2f1cf8771"
+  ],
+  "turns": 6,
+  "answer": "The change behind this is `92d06d3c` (Evan Meagher, 15 Oct 2015, \"Remove `memoryview` usage in urllib3.contrib.pyopenssl#sendall\", merged in PR #719). The changelog entry added for it reads \"pyopenssl: Fixed SSL3_WRITE_PENDING error. (Issue #717)\".\n\n**Why you'd get the error:** before this commit, `WrappedSocket.sendall` wrapped your data in a `memoryview` and sent it in 16 KB slices. When the socket wasn't ready, pyOpenSSL raised `WantWriteError` and urllib3 retried the write. OpenSSL requires a retried write to match the pending one. My inference is that pyOpenSSL converted the `memoryview` slice into a new temporary byte string on every call, so the retry pointed at a different buffer and OpenSSL rejected it. This would mostly show up on large uploads or slow connections, where the send buffer fills.\n\n**The fix:** the `memoryview` wrapping was removed, so slices of the original bytes are sent directly. The retry in `_send_until_done` now passes the same object again.\n\n**What to do:** your checkout already has the fix (`src/urllib3/contrib/pyopenssl.py`, around lines 361–378). If you still see the error, check which urllib3 version your program actually loads; the fix is old, and the git tags show it in the 1.x releases. If you pass your own `memoryview` or a mutable buffer as the body, try passing `bytes`, since the current code no longer converts it either way. I didn't reproduce the error or test either suggestion.\n\nRelated earlier commits:\n- `77667e16` added the `memoryview` usage that caused the problem.\n- `4aebc69d` introduced the 16 KB chunked sending, a performance fix for large uploads.\n\nCOMMITS: 92d06d3c, 77667e16, 4aebc69d"
+ },
+ "urllib3: Why do I only get warned the first time about unverified HTTPS when I'm making lots of these calls?": {
+  "rank": 1,
+  "named": [
+   "ed2c4813a64ecce58680a5a6d25f919dae523769",
+   "65995816d9e04a4bd53dd6639c3c3e5b8e89567b",
+   "e9f9ebbd502819a85eb8a0f3f2a0ae9c50e8df64"
+  ],
+  "right": [
+   "2ab5a4340826c5075998a313145b5d1249412e03",
+   "57644121995ec90e1df740c041e928fe4cdc181e",
+   "65995816d9e04a4bd53dd6639c3c3e5b8e89567b",
+   "ed2c4813a64ecce58680a5a6d25f919dae523769"
+  ],
+  "turns": 6,
+  "answer": "The behaviour you describe was changed in **`ed2c4813`**, \"Nag about SecurityWarning every time.\" (Andrey Petrov, October 2014). It was merged through PR #496 in `65995816`.\n\n**Why you only saw it once:** urllib3 used to install a warnings filter that limited how often this warning appeared:\n\n- `e9f9ebbd` first set it to `'once'` for `InsecureRequestWarning`, and the message said it would only appear once.\n- `da4c5d3a` then set it to `'module'` for the new parent class, `SecurityWarning`, which still showed it only once from urllib3's call site.\n- `ed2c4813` changed `'module'` to `'always'` and removed the \"only appear once\" wording. The changelog entry reads: \"Emit `InsecureRequestWarning` for *every* insecure HTTPS request.\"\n\n**Current code:** `src/urllib3/__init__.py:102` still uses `\"always\"`:\n\n```python\nwarnings.simplefilter(\"always\", exceptions.SecurityWarning, append=True)\n```\n\nIf you still get only one warning, first check which urllib3 version you're running. If it's a recent one, something else is probably taking priority. Because of `append=True`, any filter set by your application, another library, `-W` or `PYTHONWARNINGS` overrides urllib3's. I haven't seen your setup, so I can't tell which applies.\n\nThe better fix for the warning itself is to turn certificate verification on. If leaving it off is deliberate, `urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)` silences it.\n\nCOMMITS: ed2c4813, 65995816, e9f9ebbd"
+ },
+ "urllib3: Why does my request stop following redirects after the first hop when I go through the connection pool manager?": {
+  "rank": 1,
+  "named": [
+   "e41b1ef8fb4971b5fe9a0dbf10d7e17bfea3a28c",
+   "69f6599d018d50fb4793ec625149fc46beca2573",
+   "88df4cd62c9b815481b8926d4989e51f62bc81dd"
+  ],
+  "right": [
+   "88df4cd62c9b815481b8926d4989e51f62bc81dd",
+   "d2aa39930763009585674a8ae2b6fa3faf5d4b4f",
+   "e41b1ef8fb4971b5fe9a0dbf10d7e17bfea3a28c"
+  ],
+  "turns": 6,
+  "answer": "The redirect bug you describe was fixed by `e41b1ef8` (Zhang Yichao, 2013-02-19, \"Fix pool manager urlopen() redirect at most once issue\"), first tagged in 1.6.\n\n**Cause:** `PoolManager.urlopen()` handles redirects itself, so it sets `kw[\"redirect\"] = False` to stop the underlying connection pool from following them (`src/urllib3/poolmanager.py:462`). It then calls itself with the same `kw` for the next hop. Before the fix, that `False` carried into the recursive call, so the second redirect response was returned to you instead of followed.\n\n**Fix:** one line, `kw['redirect'] = redirect`, which restores your original setting before recursing. It is still there at `src/urllib3/poolmanager.py:524`. The commit just before it, `88df4cd6`, added a test for a server that redirects twice.\n\n**If you still see this:** your checkout already has the fix, so check which urllib3 version your program actually imports. A related but different fix is `69f6599d` (#3655, first tagged in 2.6.0). It covers passing an integer as `retries` to the `PoolManager` constructor, which could interfere with redirect handling. If you do that on an older 2.x release, it is the more likely cause.\n\nI identified these from the git history and diffs; I didn't run anything to reproduce the behaviour.\n\nCOMMITS: e41b1ef8, 69f6599d, 88df4cd6"
+ },
+ "urllib3: Why does pip no longer give me the newest release on Python 3.7?": {
+  "rank": 1,
+  "named": [
+   "ae0668899a144edb06c4d2ca9cec96b760a93e6a"
+  ],
+  "right": [
+   "ae0668899a144edb06c4d2ca9cec96b760a93e6a"
+  ],
+  "turns": 3,
+  "answer": "On Python 3.7, pip stops at the last urllib3 release that supports 3.7, because support for it was removed in commit `ae066889`, \"Drop support for Python 3.7 (#3143)\", dated 6 October 2023.\n\nThat commit changed `requires-python` in `pyproject.toml` from `>=3.7` to `>=3.8`. pip reads this field and silently skips releases that don't allow your interpreter. The change first shipped in **2.1.0**, so on 3.7 you should get the newest 2.0.x release.\n\nLater commits raised the minimum again: `bd71bcb3` dropped 3.8 and `6568c595` dropped 3.9. The current requirement is `>=3.10`, but `ae066889` is the one that cut off 3.7.\n\nTo get newer releases, upgrade Python to 3.10 or later. If you have to stay on 3.7, you're limited to 2.0.x or older, so check whether later security fixes affect you.\n\nCOMMITS: ae066889"
+ },
+ "urllib3: How can I talk to a server on Python 2 that hosts several HTTPS sites on one IP and keeps handing me the wrong certificate?": {
+  "rank": 1,
+  "named": [
+   "35485d89845440b91e1827d685bb77a9547ee1cf",
+   "953b5a41e3ac2d93ba3f120a58e9a278152d5e33",
+   "9471fe9d330efb29b6c45fea782363dcef63d26b"
+  ],
+  "right": [
+   "35485d89845440b91e1827d685bb77a9547ee1cf",
+   "4efbf91c8401a882d2bb4a1b0b1e040bf3555055",
+   "654020ca876f45ced0fe0792ec992a3c38a777f9",
+   "6f9d77904df200ffa9b3b37ac83ddb94a65a8f61",
+   "823f8d57807b67783e89cb5cc79573dc2b82397e",
+   "9471fe9d330efb29b6c45fea782363dcef63d26b",
+   "953b5a41e3ac2d93ba3f120a58e9a278152d5e33",
+   "a10511947458c7ba3ea651edf24d0faa785b2a51",
+   "d299a66ca63dc5e1fe27fd3f920fe32b5b1b4f95",
+   "df1d95016f6c423b9c1425aa20614f67c7d1621e",
+   "e363eaf4b23fc506ff9c1cf36cb2911b445efdd7",
+   "f41dccb1d2d54d5a45141bcd8f0e3f7606bedffb"
+  ],
+  "turns": 4,
+  "answer": "The wrong certificate is the usual sign that your client isn't sending SNI (Server Name Indication). SNI is how the client tells a server which hostname it wants, so without it the server hands back its default certificate. Older Python 2 `ssl` modules can't send it.\n\n**What to do on Python 2**\n\nThis checkout is urllib3 2.x, which no longer supports Python 2 (see `CHANGES.rst`), so install a 1.x release:\n\n```bash\npip install \"urllib3<2\" pyOpenSSL cryptography idna\n```\n\nThen switch on the pyOpenSSL backend before you make any requests:\n\n```python\nimport urllib3\nimport urllib3.contrib.pyopenssl\n\nurllib3.contrib.pyopenssl.inject_into_urllib3()\n\nhttp = urllib3.PoolManager(cert_reqs=\"CERT_REQUIRED\")  # also pass ca_certs=... if needed\nr = http.request(\"GET\", \"https://your-site.example.com/\")\n```\n\n- **Python 2.7.9 or later:** the standard library already sends SNI, and urllib3 1.x uses it, so you may not need the injection. If you still get the wrong certificate, check that you're connecting by hostname rather than by IP address.\n- **Old releases:** the first version of this module needed `ndg-httpsclient`, `pyOpenSSL` and `pyasn1` instead of the packages above.\n\nThe 1.x install and version details come from my knowledge of urllib3; I didn't run any of it.\n\n**The commit**\n\n`35485d89` (Sune Kirkeby, 2013-03-20, \"Move PyOpenSSL-backed SSL into contrib\") created `urllib3/contrib/pyopenssl.py` with `inject_into_urllib3()`, the opt-in SNI support for Python 2. It was merged through pull request #156 (`9471fe9d`).\n\nThe earlier `953b5a41` first used pyOpenSSL for SNI, automatically and inside `util.py`. The 2012 SNI commits, such as `096185b6`, aren't the answer: the changelog describes that support as Python 3.2+ only.\n\nCOMMITS: 35485d89, 953b5a41, 9471fe9d"
+ },
+ "urllib3: Why do I get an error when I try to use Python's standard cookie jar with responses and requests from this library?": {
+  "rank": 1,
+  "named": [
+   "c7cbc4c16f9764ae148d079b51fc970dcdc028b5",
+   "9a18df391148e589d6ebb8e874dd0cf58d147aa4",
+   "53b0078791a60c03f52601b23ca07f718424d804"
+  ],
+  "right": [
+   "53b0078791a60c03f52601b23ca07f718424d804",
+   "9a18df391148e589d6ebb8e874dd0cf58d147aa4",
+   "c7cbc4c16f9764ae148d079b51fc970dcdc028b5"
+  ],
+  "turns": 5,
+  "answer": "The change is **`c7cbc4c1`, \"Add compatibility for py3 cookiejar\"** (Michael Löffler, July 2017). It was merged as `9a18df39` (PR #1229), and the changelog lists it under **1.22**: \"Fixed compatibility for cookiejar.\"\n\n**Why you got the error:** `http.cookiejar` expects a response object shaped like the standard library's. Python 3's version calls `response.info()` and then `.get_all(\"Set-Cookie\", [])` on the result. Before this commit, urllib3 didn't support that, so `cookiejar.extract_cookies(response, request)` would fail, most likely with an `AttributeError`. I worked this out from the diff and didn't reproduce it.\n\n**What the commit changed:**\n- It added `HTTPResponse.info()`, which returns the headers (now at `src/urllib3/response.py:721`).\n- It added `HTTPHeaderDict.get_all` (now at `src/urllib3/_collections.py:428`) and let `getlist()` accept a `default` argument.\n- It added a test, now `TestCookiejar` in `test/test_compatibility.py`.\n\n**What to do:** upgrade to urllib3 1.22 or later. The fix only covers the response side. For the request argument, the test passes a standard `urllib.request.Request`, not a urllib3 object:\n\n```python\nimport http.cookiejar, urllib.request\nimport urllib3\n\nurl = \"https://example.com\"\nresponse = urllib3.request(\"GET\", url)  # the urllib3.request() shortcut needs 2.x\njar = http.cookiejar.CookieJar()\njar.extract_cookies(response, urllib.request.Request(url))\n```\n\nIf you still get an error on a recent version, send me the traceback.\n\nThe other commit I list, `53b00787`, only adds the changelog entry.\n\nCOMMITS: c7cbc4c1, 9a18df39, 53b00787"
+ },
+ "urllib3: Is it safe to use this on the free-threaded, no-GIL build of Python 3.14?": {
+  "rank": 1,
+  "named": [
+   "bdaceb9a5f269bfcbfd2e6ba49db53165b6e59f5",
+   "c4167a6a60eca6d8e309acf7d0860f303c097636",
+   "e4d253e8af19e30acfc1df5dab19803f60e57225"
+  ],
+  "right": [
+   "bdaceb9a5f269bfcbfd2e6ba49db53165b6e59f5"
+  ],
+  "turns": 3,
+  "answer": "**Yes, with caveats. urllib3 has officially supported free-threaded Python 3.14 since 2.6.0, but its own metadata rates that support as Beta.**\n\nThe change is `bdaceb9a`, \"Support Python 3.14t (#3696)\", from October 2025:\n\n- It added `3.14t` to the CI test matrix and `noxfile.py`.\n- It added the `Programming Language :: Python :: Free Threading :: 2 - Beta` classifier in `pyproject.toml`.\n- It added the changelog note \"Support Python 3.14 free-threading builds explicitly.\"\n\n**It changed no library code.** It declares and tests support, but it isn't a fix that made unsafe code safe. If you're on a version before 2.6.0, you don't have the declared and tested support, so upgrade.\n\nCaveats:\n\n- **Brotli through `brotlicffi`:** the tests leave out the `brotli` extra on free-threaded builds, with the comment \"brotlicffi does not support free-threading\". Don't assume Brotli decoding is covered there.\n- **Memory checks:** `memray` is disabled on free-threaded runs.\n- **Sharing objects:** `PoolManager` and the connection pools are designed to be shared between threads, and the container holding the pools is protected by a lock. That isn't a promise for every object, so I wouldn't share one response or a mutable headers dictionary across threads without your own locking.\n- **Your other dependencies:** this says nothing about whether the rest of your stack is safe without the GIL.\n\nI got this from the git history and by searching the source and config. I didn't run the tests on 3.14t or audit the code for race conditions.\n\nThe other two commits below are much weaker candidates. `c4167a6a` fixed running tests on 3.14, and `e4d253e8` added the general 3.14 classifier; neither is specifically about free-threading.\n\nCOMMITS: bdaceb9a, c4167a6a, e4d253e8"
+ },
+ "urllib3: Why is my POST request being sent again after a read timeout when only safe methods should be retried?": {
+  "rank": 1,
+  "named": [
+   "113141cff44d01740764be54216fc7e1a5e18b77",
+   "f37a48942be19c019fa9834f9796f354dd1ef2c1",
+   "418ab48a0c93a91424699499d3061207ac318e7c"
+  ],
+  "right": [
+   "113141cff44d01740764be54216fc7e1a5e18b77",
+   "1aea14e647fd945f75ce609a82e7d3271fc7b69c",
+   "3bf345fd08540c93e99d03dc251ed8c2d67b84e5",
+   "418ab48a0c93a91424699499d3061207ac318e7c",
+   "6d1b3b3f80179b033c54c2c2779b75920af58e5c",
+   "7b3114e4cfe775d525396ed114c1817ba5a0ccf2",
+   "a208ee52f4b34b56e291109228f8cbe42ad2d08b",
+   "bb0805df13156c0f92f41eb00727de46061e8512",
+   "f37a48942be19c019fa9834f9796f354dd1ef2c1"
+  ],
+  "turns": 9,
+  "answer": "Your POST was being resent because urllib3 didn't check the method whitelist before retrying a read timeout. The commit that fixed this is **`113141cf`**, \"Don't retry on timeout if method not in whitelist\" (Alexandre Dias, 2016-12-06).\n\n**What changed:**\n- **`113141cf`** added a check in `urllib3/connectionpool.py`: on a `TimeoutError`, if the method isn't in `method_whitelist`, the error is raised instead of retried.\n- **`f37a4894`** (the next day) moved that check into `Retry.increment()`, where it applies to all read errors, including `ProtocolError`.\n- **`418ab48a`** (2016-12-13) tightened it so a missing method no longer skips the check.\n\nThe changelog lists the fix under **1.20** (issue #1059): \"Prevent retries from occurring on read timeouts for which the request method was not in the method whitelist.\" If you're on an older version, upgrade.\n\n**If you still see it on a current version**, the check is in `src/urllib3/util/retry.py:516-519`, and POST isn't retried on read errors by default. Look for these:\n- **Your retry settings:** `allowed_methods` (formerly `method_whitelist`) may include `POST`. Setting it to `None`, or to an empty collection (deprecated), allows every method.\n- **Another layer:** your own code or a library wrapping urllib3 may be resending the request.\n\nI found this by reading the history and code; I didn't run anything to reproduce the behaviour.\n\nCOMMITS: 113141cf, f37a4894, 418ab48a"
+ },
+ "urllib3: Why do I occasionally get errors or the wrong pool when many threads ask for a connection to the same host at once?": {
+  "rank": 1,
+  "named": [
+   "29a57df96f64001dd1fda49eec1cca5d58671df7"
+  ],
+  "right": [
+   "29a57df96f64001dd1fda49eec1cca5d58671df7",
+   "8f4373bd86d67d911590af352ed8fba6774b009e",
+   "a43319f7cf7c62481fa41d9fcffe88c40c73c3b5"
+  ],
+  "turns": 7,
+  "answer": "This was a race condition in `PoolManager`, fixed in commit `29a57df9`, \"Fix a race condition between pools.get and pools.set\" (Audrius Butkevicius, July 2013, merged as PR #204).\n\n**Cause:** `PoolManager` looked up the pool for a `(scheme, host, port)` key and, if there wasn't one, created it and stored it. Those steps weren't done under a single lock:\n\n1. Threads A and B both call `pools.get(key)` and both find nothing.\n2. Each creates its own `ConnectionPool`.\n3. A stores its pool, then B overwrites it.\n4. Storing over an existing key passes the old value to `dispose_func`, which at the time closed the pool. A could then be holding a pool that had been closed or was no longer the cached one.\n\nThat explains both the occasional errors and getting the wrong pool, and why it only happens under concurrency.\n\n**Fix:** the lookup, creation and storing now all happen inside `with self.pools.lock:`. The container's `Lock` also became an `RLock`, so the same thread can take it again inside `get` and `__setitem__`. The current code still does this, in `connection_from_pool_key` (`src/urllib3/poolmanager.py:367`).\n\n**If you still see this:** check which urllib3 version you're running (`urllib3.__version__`). Any modern release includes this fix, so a similar symptom there has a different cause. One thing to check is whether you use more distinct hosts than `num_pools`, which causes pools to be evicted. I haven't reproduced your error, so the traceback and version would help narrow it down.\n\nCOMMITS: 29a57df9"
+ },
+ "urllib3: Can I reach an HTTPS website through a proxy that I also talk to over HTTPS?": {
+  "rank": 1,
+  "named": [
+   "691679f738ae098ce024aeae90cfdd8013b8e1e7",
+   "8c7a43b4a4ca0c8d36d55f132daa2a43d06fe3c4",
+   "3671b807e83e28971cfe2ae75de7a9fb2742cee3"
+  ],
+  "right": [
+   "691679f738ae098ce024aeae90cfdd8013b8e1e7"
+  ],
+  "turns": 6,
+  "answer": "**Yes.** urllib3 supports this, using TLS-in-TLS: it opens a TLS connection to the proxy, sends `CONNECT`, then opens a second TLS connection to the website inside the first.\n\n```python\nimport urllib3\n\nproxy = urllib3.ProxyManager(\"https://your-proxy:443\")  # the https:// scheme matters\nresp = proxy.request(\"GET\", \"https://example.com/\")\n```\n\nTo customise TLS for the proxy connection, such as using a private CA, pass `proxy_ssl_context=` to `ProxyManager`. This is documented in `docs/advanced-usage.rst` under \"HTTP and HTTPS Proxies\".\n\n**The commit:** `691679f7`, \"Integrate TLS-in-TLS support into urllib3 (#1923)\", from September 2020. It connects the TLS-in-TLS transport to the connection, pool and proxy manager code. `CHANGES.rst` lists the feature under 1.26.0: \"Added support for HTTPS proxies contacting HTTPS servers\". If you see it failing, check whether your installed version is older than that.\n\nTwo related commits are earlier steps towards the feature:\n- `3671b807` added the `SSLTransport` class that does the TLS-in-TLS wrapping, but the commit title suggests it only added the building block.\n- `8c7a43b4` added HTTPS connections to proxies (#1679). I judged this from its title and didn't inspect the diff.\n\nI haven't run a request through a real HTTPS proxy. This answer comes from the history, the source and the docs.\n\nCOMMITS: 691679f7, 8c7a43b4, 3671b807"
+ },
+ "urllib3: Why does a slow HTTPS response raise a raw SSL error saying the read timed out instead of the usual timeout exception?": {
+  "rank": 1,
+  "named": [
+   "24d60ad23cd03d05aa9faa9f91c735fd1dc8b720",
+   "6568c5950208a5493a815e831edc5f675c0f1d21",
+   "da27dcf0e394f595d3fd54a679652ee83e9f077e"
+  ],
+  "right": [
+   "24d60ad23cd03d05aa9faa9f91c735fd1dc8b720",
+   "32a6ed15f94b9124c0dd480e0c041dab49a3dfa7",
+   "5f6f645102a5ed1dc8d23f1c82fe955c547971cc",
+   "7393132bdd0e76c8bb41675e1a166b949f607449",
+   "b348a1ad687c0514d7024db98f9ef5a5b7be8a93",
+   "be0c7ad0a92077842aeca2156060a416f4c387e1",
+   "c01bb77480625994ef3347a55d50b41c80611716"
+  ],
+  "turns": 4,
+  "answer": "The change is `24d60ad2`, \"Handle SSL read timeouts as ReadTimeoutError\" (Andrey Petrov, June 2014).\n\n**Why it happened:** older Python versions didn't report a read timeout on a TLS socket as `socket.timeout`. They raised a generic `ssl.SSLError` with the message \"The read operation timed out\". urllib3 turned `socket.timeout` into `ReadTimeoutError`, so the SSL version slipped past and reached you as a raw error. This mainly affected reading the body, for example with `preload_content=False` followed by `response.read()`.\n\n**The fix:** the commit changed `urllib3/response.py` to recognise that SSL error and raise `ReadTimeoutError` instead. It also added `test_ssl_read_timeout` in `test/with_dummyserver/test_socketlevel.py`.\n\n**What the code does now:** `6568c595` (\"Drop Python 3.9\", February 2026) removed the message check. On Python 3.10 and later, `socket.timeout` is the built-in `TimeoutError`, and SSL read timeouts raise it. The `except SocketTimeout` branch in `_error_catcher` (`src/urllib3/response.py`) therefore turns them into `ReadTimeoutError`. Any remaining `BaseSSLError` becomes urllib3's `SSLError`.\n\nIf you're seeing this today, check which urllib3 and Python versions you're running. I worked this out from the history and diffs and didn't reproduce the timeout.\n\nCOMMITS: 24d60ad2, 6568c595, da27dcf0"
+ },
+ "urllib3: Why does the server get a Host header without my custom port when I send requests through a proxy?": {
+  "rank": 1,
+  "named": [
+   "d89d508e9758dee76299c4de3415bd2770db98ba",
+   "91ebb0012d492ef5ac2a11fb18069eac8095e6ff",
+   "01cd60b539f808a65e9c5aa93db1c48292432176"
+  ],
+  "right": [
+   "487fc49f6b6d2ad950c80ddc95199070a7ed8364",
+   "54d1c1600323e16c19151bafdea07e98f1e0e8ad",
+   "91ebb0012d492ef5ac2a11fb18069eac8095e6ff",
+   "d89d508e9758dee76299c4de3415bd2770db98ba"
+  ],
+  "turns": 5,
+  "answer": "The fix is commit `d89d508e`, \"Correctly set Host header when using a proxy\" (Gavrie Philipson, 2013-07-28), merged as pull request #217.\n\n**Cause:** `ProxyManager._set_proxy_headers` built the `Host` header from `parse_url(url).host`, which leaves out the port. A request to `http://example.com:8080/` therefore sent `Host: example.com`.\n\n**Fix:** it now uses `parse_url(url).netloc`, which keeps the port, giving `Host: example.com:8080`. The commit also added a test for this, and the changelog says \"`ProxyManager` requests now include non-default port in `Host: ...` header.\"\n\nYour checkout already has the fix (`src/urllib3/poolmanager.py`, in `_set_proxy_headers`). If you still see the port missing, I'd check these (from reading the code; I didn't run a request):\n\n- **Old installed version:** the urllib3 your application imports may not be this checkout. Print `urllib3.__version__` and `urllib3.__file__`.\n- **Your own `Host` header:** any headers you supply override the generated ones, so a `Host` without a port is sent as written.\n- **HTTPS through a `CONNECT` tunnel:** `_set_proxy_headers` isn't used there, and `Host` is set further down the stack, so this fix doesn't cover that path.\n\nCOMMITS: d89d508e, 91ebb001, 01cd60b5"
+ },
+ "urllib3: Why are the TLS ciphers offered by my HTTPS requests different from the ones Python's ssl module uses by default?": {
+  "rank": 1,
+  "named": [
+   "cd8129965d737c89b7f6ff8bb8c6f9f80284fe4f",
+   "841a7271750b2694589f292e3f395541319a2a44",
+   "73fee8b184373a3ef731f045a85c7014122e6453"
+  ],
+  "right": [
+   "73fee8b184373a3ef731f045a85c7014122e6453",
+   "91090230697dd0b301588344573cbaffde015f79",
+   "c3939cbff3abdf3bdad78cfc90b60e2a85041404",
+   "cd8129965d737c89b7f6ff8bb8c6f9f80284fe4f",
+   "f73addd41ed36aba56874871c4293aeadde51423"
+  ],
+  "turns": 7,
+  "answer": "The difference comes from commit `cd812996`, \"Stop relying on the stdlib's default cipher list\" (Ian Cordasco, March 2015). Current urllib3 no longer behaves this way.\n\n**What it changed.** Before this commit, urllib3 imported `_DEFAULT_CIPHERS` from Python's `ssl` module and only used its own string if that import failed. The commit removed the import, so urllib3 always used its own hardcoded list. The stated reason was that urllib3 releases much more often than Python, so it could update the list faster. Later commits kept editing that list, so it drifted further from Python's.\n\n**When it stopped.** `841a7271` (January 2021, released in 2.0) stopped setting ciphers on OpenSSL 1.1.1+ and SecureTransport unless you pass `ciphers=`. The older versions kept urllib3's list at that point. In your checkout, `create_urllib3_context()` only calls `set_ciphers()` when you supply `ciphers` (`src/urllib3/util/ssl_.py:267`). The docstring at lines 214-215 still mentions a fallback list that the code no longer has.\n\n**What this means for you:**\n- **urllib3 1.x:** the difference is expected, because urllib3 applies its own list.\n- **urllib3 2.x:** the context should inherit the defaults of `ssl.SSLContext`. If you still see a difference, check whether something passes `ciphers=` or a custom `ssl_context`, or whether pyOpenSSL has been injected through `urllib3.contrib.pyopenssl`.\n\nRun `python -c \"import urllib3; print(urllib3.__version__)\"` to see which case applies. I worked this out from the history and source, and didn't compare the offered ciphers at runtime.\n\nCOMMITS: cd812996, 841a7271, 73fee8b1"
+ },
+ "urllib3: Why do I get an encoding error on Python 2 when one of my header values is a unicode string?": {
+  "rank": 1,
+  "named": [
+   "222d15fa491a909e218142085b465096905e67b9",
+   "dfa5ad12eb6440eb68969aa1239cad10313a1c67",
+   "e037f9498875b40e5cf59becf29e5838efcbb441"
+  ],
+  "right": [
+   "222d15fa491a909e218142085b465096905e67b9",
+   "4b09d31b454c06837d6014f6387a37073ed0b1fc",
+   "81e31c9af6ad401e68ffd36f79d7f8b756b76a29",
+   "dfa5ad12eb6440eb68969aa1239cad10313a1c67",
+   "e037f9498875b40e5cf59becf29e5838efcbb441"
+  ],
+  "turns": 6,
+  "answer": "The change behind this is most likely `222d15fa`, \"Handling errors around Unicode encoding differently\" (Jesse Shapiro, 2016-03-16). It was merged as `dfa5ad12` (PR #818), and the changelog lists it as \"Handle unicode headers in Py2.\"\n\n**Cause.** It changed `format_header_param` in `urllib3/fields.py`, which formats the parameters of multipart form-data part headers, such as `filename` and field names. On Python 2, `str` is a byte string:\n\n- With non-ASCII bytes, `result.encode('ascii')` first tries an implicit ASCII decode. That raises `UnicodeDecodeError`, but only `UnicodeEncodeError` was caught.\n- The code then called `value.encode('utf-8')` on every Python 2 value, including byte strings, which fails the same way.\n\n**Fix.** The commit also catches `UnicodeDecodeError`, and only encodes values that are actually `unicode`. A follow-up in the same PR, `e037f949`, switched that check to `six.text_type` and fixed a test import.\n\n**Caveats about your case:**\n\n- The error this diff fixes comes from non-ASCII *byte* strings. A real `unicode` value already went through the UTF-8 encoding step before the change.\n- It only covers multipart field headers. If your value is in the ordinary request `headers=` dict, this commit probably isn't the explanation. The traceback would show which path you're on.\n- This checkout has removed Python 2 support (`fbe96207`), so to get the fix on Python 2 you need an older 1.x release that includes it. Going by the changelog, that is the first release after 1.14 or later.\n\nI identified this from the history and diffs; I didn't reproduce the error on Python 2.\n\nCOMMITS: 222d15fa, dfa5ad12, e037f949"
+ },
+ "urllib3: Why is my installed backport package for certificate hostname checking being ignored on older Python?": {
+  "rank": 3,
+  "named": [
+   "4ecb377fd20f0c195ad97f03f5bc603db621f90b",
+   "1bf2f1640f9adbb0a73d8120f7e478b2ce2298f7",
+   "4bfcc1cf1a6298a0d575e151fc1b329aefddcb86"
+  ],
+  "right": [
+   "05ad00a33999fd82f17b4ae868789e4719560042",
+   "1b620c1c2106860daaee2817b641052274cf8b79",
+   "38e5bec11f807e2dfeb150797a471a2199e29c49",
+   "4bfcc1cf1a6298a0d575e151fc1b329aefddcb86",
+   "b28e78560a8abcaccb21b0d35a3a043ca3821545",
+   "b4b9391b189f8e1d667b5cf105d57e373d435cfc",
+   "bc7efbe5b47e6243d2af8f444fb6f705fce6557e",
+   "cdb7abd6bea2ece551b7b288e627e0aca23dc3b6",
+   "d69e8a800d68734fdfcef28f6600b88fe290be3d",
+   "e663b3c077e01bc0f5a33ffb87c18173c2c1b6f7",
+   "fa73693a0f44bba05ec916f19e09bc68cb1b6007"
+  ],
+  "turns": 7,
+  "answer": "The commit is `4ecb377f`, \"Favour our own match_hostname over old versions\" (Cory Benfield, 2016-07-11).\n\n**Why your package was ignored:** before that commit, `urllib3/packages/ssl_match_hostname/__init__.py` tried the standard library's `ssl.match_hostname` first. It only looked for `backports.ssl_match_hostname` if that import failed. Python 3.2–3.4 ship their own, older `match_hostname`, so the import succeeded and your installed backport was never reached.\n\n**What the commit changed:** on Python below 3.5, it deliberately skips the standard library version. The order then becomes:\n\n1. Your installed `backports.ssl_match_hostname`.\n2. urllib3's bundled copy, if the backport isn't installed.\n\n**Newer versions behave differently:** `1bf2f164` (2021), \"Always use our custom ssl.match_hostname() implementation\", removed the backport lookup altogether, because Python's version still accepted `commonName`. In the current code, the function lives in `src/urllib3/util/ssl_match_hostname.py`, and an installed backport is ignored on every Python version. So upgrading urllib3 won't make it use your package.\n\nI worked this out from the git history and diffs; I didn't reproduce it on an old Python. I'm assuming \"older Python\" means 3.2–3.4. If you're on a different version, tell me the Python and urllib3 versions and I can check that case.\n\nCOMMITS: 4ecb377f, 1bf2f164, 4bfcc1cf"
+ },
+ "urllib3: Can I change how the connection manager decides which requests get to share a pool, for example differently for http and https?": {
+  "rank": null,
+  "named": [
+   "9375207d7ee684bec34546ab05937a0173f651d4",
+   "e49bc4f223c3efecab9afe1f5ba5ec01dae4a85d",
+   "2d79895baa704face8a04ba7d2baf258864390bd"
+  ],
+  "right": [
+   "b1a88f492353ebd7b7c4c525a9e68a181e56331d"
+  ],
+  "turns": 5,
+  "answer": "Yes. `PoolManager` has a `key_fn_by_scheme` dictionary that maps each scheme to a function. That function takes the request context and returns a pool key, and requests with equal keys share a pool. Each manager gets its own copy (`src/urllib3/poolmanager.py:241`), so you can change one scheme on one manager without affecting anything else:\n\n```python\nimport urllib3\n\nhttp = urllib3.PoolManager()\ndefault_https = http.key_fn_by_scheme[\"https\"]\n\n# HTTPS only: ignore differences in headers when choosing a pool\nhttp.key_fn_by_scheme[\"https\"] = lambda ctx: default_https(ctx)._replace(key_headers=None)\n```\n\n`http` requests keep the default behaviour. I haven't run this example.\n\n**Be careful when making keys coarser.** A pool is built from the settings of the first request that creates it, and later requests with the same key reuse it. In the example, the first request's pool-level headers therefore apply to the later ones. Ignoring TLS fields such as `cert_reqs`, `ca_certs` or `cert_file` could send a request over a connection with weaker verification or the wrong client certificate.\n\n**History:** commit `9375207d` (\"Pool keys are now case-insensitive for `scheme` and `host`\") replaced the fixed per-scheme key classes with per-scheme key functions that you can override. Despite its title, that is where this ability first appears, under the name `pool_key_funcs_by_scheme`. `17d0102f` then renamed it to `key_fn_by_scheme`.\n\nThe other candidates are `e49bc4f2`, which first split pool keys by scheme, and `2d79895b`, the merge that brought the whole feature into the main line.\n\nCOMMITS: 9375207d, e49bc4f2, 2d79895b"
+ },
+ "sidekiq: How can I run my own code once a job has failed for the very last time and won't be retried any more?": {
+  "rank": 2,
+  "named": [
+   "32d03ecd522d13cae0f8c1f88a8ea5edeb5f8444",
+   "172434d4598b86a866a2cffbf0a05811f5d93cf9",
+   "5200b282eafaba2878098716babbd2966d4375ca"
+  ],
+  "right": [
+   "172434d4598b86a866a2cffbf0a05811f5d93cf9",
+   "2241e659f6d9e30726965c38c1f8f102def2a49d",
+   "5824857b59c63e04227dd949ee9086d83e3dfc86",
+   "c62f59e62a61e9e51e3124af1237a4ae035d96ac"
+  ],
+  "turns": 5,
+  "answer": "Sidekiq gives you two hooks for this.\n\n**For one job class**, use `sidekiq_retries_exhausted`:\n\n```ruby\nclass MyJob\n  include Sidekiq::Job\n\n  sidekiq_retries_exhausted do |msg, exception|\n    # msg is the job hash: msg[\"class\"], msg[\"args\"], msg[\"jid\"], ...\n  end\n\n  def perform(*args)\n  end\nend\n```\n\n**For all jobs**, register a death handler:\n\n```ruby\nSidekiq.configure_server do |config|\n  config.death_handlers << ->(job, exception) do\n    # notify someone, clean up, etc.\n  end\nend\n```\n\nBehaviour in the current code (`lib/sidekiq/job_retry.rb`):\n\n- **Order:** when retries run out, the per-class block runs first, then the job goes to the Dead set (unless discarded), then the death handlers run.\n- **Discarding:** returning `:discard` from the per-class block skips the Dead set, but death handlers still run.\n- **`retry: false`:** these jobs call the death handlers on their first failure, but not the per-class block.\n\n**Which commit:** your question doesn't say whether you mean one job class or all jobs. I read it as the general \"a job died for good\" hook, so my pick is `32d03ecd` (\"Add global failure handlers, fixes #3721\", January 2018). The next commit, `cdf64307`, renamed that API to `death_handlers`.\n\nIf you meant the per-class hook, it started with James Kassemi's `172434d4` (\"Call 'exhausted' worker method after retries\", March 2013). The block form used today came in June 2013, starting with `5200b282`. I chose from the commit history, messages and changelog, and didn't read the diffs of these commits.\n\nCOMMITS: 32d03ecd, 172434d4, 5200b282"
+ },
+ "sidekiq: Can I lose a job if I set the shutdown timeout to just a second or two, like `-t 1`?": {
+  "rank": 1,
+  "named": [
+   "ebb3b1ba8838c7208d9c328a8f02886f864aaae5",
+   "1c2a37d1a9d48a51739b528d8b1ad11420da2a24",
+   "03ca0473816dfa26eb80ae2660ab316b9ff738fb"
+  ],
+  "right": [
+   "ebb3b1ba8838c7208d9c328a8f02886f864aaae5"
+  ],
+  "turns": 6,
+  "answer": "**Yes, you can lose a job with `-t 1`.** This checkout already contains the fix, so the CLI now refuses to start with a timeout below 3 and raises `-t value too short, must be >= 3`.\n\n**How the job got lost with the default fetcher:**\n1. An idle worker thread waits on Redis (`BRPOP`) for up to 2 seconds, and only notices the shutdown when that call returns (`lib/sidekiq/fetch.rb:13`).\n2. With a very short timeout, Sidekiq reaches hard shutdown while that call is still waiting. It pushes the unfinished jobs back to Redis.\n3. The waiting thread can immediately pick up one of those jobs.\n4. That thread is then killed, so the job is neither in Redis nor finished.\n\nIt's a race, so it doesn't happen on every shutdown. It needs a busy job at the deadline and an idle thread listening on the same queue.\n\n**The change** is commit `ebb3b1ba`, \"Refuse to start with a shutdown timeout below 3 seconds (#7129) (#7130)\". A later commit, `2f0a54ad`, shortened the code comment and error message but kept the limit. The `v8.1.8` tag contains the fix, so check which version you actually run.\n\n**One gap:** from reading the code, the check only covers what is set when the command line and YAML config are parsed (`lib/sidekiq/cli.rb:23-29`). That happens before your app boots. A short timeout set in a Ruby initializer, or in embedded mode, would not be rejected, so keep it at 3 or more there too. I didn't run anything to reproduce the race or this gap.\n\nCOMMITS: ebb3b1ba, 1c2a37d1, 03ca0473"
+ },
+ "sidekiq: Why do I get an undefined method error about logging context after plugging in my own logger?": {
+  "rank": 1,
+  "named": [
+   "2f5c482ae0f4d1644376e8c840038b955e2b5c54",
+   "daabec1c7bc6fede5a11ff1dbde9193495eaf2c4",
+   "e30e33b6c5c970b599f9d193cf7ab226574f6a8e"
+  ],
+  "right": [
+   "2f5c482ae0f4d1644376e8c840038b955e2b5c54"
+  ],
+  "turns": 5,
+  "answer": "The error happens because older Sidekiq called `with_context` on whatever logger you had set. That method only existed on Sidekiq's own `Sidekiq::Logger`, so a plain `::Logger` or third-party logger raised something like ``undefined method `with_context'``.\n\n**The fix is `2f5c482a`** (September 2019, \"Inject Sidekiq::LogContext module if user-supplied logger does not already include it, fixes #4239\"). It moved `with_context` into a module and mixed it into your logger when you assigned it with `Sidekiq.logger =`.\n\nTwo later commits changed the same behaviour:\n\n- **`e30e33b6`** (\"extend the single object, don't touch the class\"): adds the module to your logger instance only, not its whole class.\n- **`daabec1c`** (October 2019, #4296): the more thorough change. Context moved to `Sidekiq::Context.with`, so job logging no longer needs any context method on your logger.\n\nThe current code has moved on again: `Config#logger=` in `lib/sidekiq/config.rb` just stores your logger. If you see this error, check which Sidekiq version you're running, since upgrading past these commits should remove it. If your own code or a plugin still calls `logger.with_context`, replace it with `Sidekiq::Context.with(...)`.\n\nI worked this out from the commit history and diffs; I didn't reproduce the error, and you haven't quoted the exact message. If it names a method other than `with_context`, send it to me.\n\nCOMMITS: 2f5c482a, daabec1c, e30e33b6"
+ },
+ "sidekiq: Why does Bundler report a version conflict between the job library and another gem that needs a newer release of the actor library?": {
+  "rank": 3,
+  "named": [
+   "cfbc4c53a37e98c62fd70a194ba131bfe0abfe3e",
+   "defa386e302d26958e82f51b425cc9cc06c3ddec",
+   "e4c58a2ebc98583b47b995a78ba093bb605c413e"
+  ],
+  "right": [
+   "8a844f835cd70722344a5e10a0a3134d80483821",
+   "e4c58a2ebc98583b47b995a78ba093bb605c413e"
+  ],
+  "turns": 5,
+  "answer": "The conflict most likely comes from Sidekiq's gemspec capping Celluloid (the actor library). Commit `cfbc4c53` (2015-06-19, \"Lock to Celluloid 0.16, fixes celluloid/celluloid#641\", released as 3.4.1) changed the dependency:\n\n```ruby\n# before\ngem.add_dependency 'celluloid', '>= 0.16.0'\n# after\ngem.add_dependency 'celluloid', '~> 0.16.0'\n```\n\n`~> 0.16.0` means `>= 0.16.0, < 0.17`. If another gem in your bundle requires Celluloid 0.17 or later, no version satisfies both, so Bundler reports a conflict.\n\n**Later history:**\n- `e4c58a2e` (2015-07-05, \"Working on 0.17 upgrade, #2420\") changed the requirement to `>= 0.17.0`.\n- Later commits, \"Ban leaky celluloid\" (`f13fef7c`) and \"Refactor Fetcher to use bare threads\" (`da563e73`), continued the move away from it. I didn't open their diffs.\n\n**What to do:** if your `Gemfile.lock` shows a Sidekiq 3.4.x with this cap, upgrade Sidekiq to a release that no longer has it.\n\n**Less likely candidate:** `defa386e` (2014-09-10) pinned Celluloid to exactly `0.15.2` because of bugs in 0.16.0. It would cause the same kind of conflict if the other gem needs 0.16. Your Sidekiq and Celluloid versions would tell you which of the two applies.\n\nCOMMITS: cfbc4c53, defa386e, e4c58a2e"
+ },
+ "sidekiq: Why does the metrics page in the web dashboard blow up after upgrading to Rack 3.1?": {
+  "rank": 1,
+  "named": [
+   "4fe9f598057ab821f2d73b2c1ec816944adc76dc",
+   "9bf9b8a96cda7add6e4b7b3e46880b482b090204",
+   "cb2ca92a00e2dcd45b8badeba31c7dd2cbb2ff84"
+  ],
+  "right": [
+   "4fe9f598057ab821f2d73b2c1ec816944adc76dc"
+  ],
+  "turns": 6,
+  "answer": "The metrics pages crashed because Sidekiq set a response header to an integer. Both `/metrics` and `/metrics/:name` call `header \"refresh\", 60` when the period is `1h`, which is the default. Rack requires header values to be strings, and the changelog records this as \"Metrics page crashes with Rack 3.1+ [#6646]\".\n\nCommit `4fe9f598` (\"fix: Rack::Lint compliance errors, fixes #6646\") fixes it:\n\n- **The crash fix:** `header` in `lib/sidekiq/web/action.rb` now stores `value.to_s`.\n- **Related compliance changes:** the `Location` header is now lowercase `location`, and `HEAD /` returns an empty body.\n- **Test coverage:** the web tests now wrap the app in `Rack::Lint`, so this kind of violation shows up in tests. The follow-up `9bf9b8a9` does the same for the other web test files.\n\nThe checkout already includes this fix. If you still see the crash, check which Sidekiq version your app actually has installed; upgrading to a release with this fix should resolve it. I identified the cause from the diff and changelog and didn't reproduce the crash.\n\nCOMMITS: 4fe9f598, 9bf9b8a9, cb2ca92a"
+ },
+ "sidekiq: Why is the Redis address at the bottom of the web dashboard showing up wrong since I upgraded?": {
+  "rank": 1,
+  "named": [
+   "596c981f02bd1243b27c961531f339c39f4fa6b6",
+   "561f0bfae857a740c3bbb44bb2e9a439840c6dab",
+   "f3a9819a3461de03c440d8c21bc2d1f9c177ac9a"
+  ],
+  "right": [
+   "596c981f02bd1243b27c961531f339c39f4fa6b6"
+  ],
+  "turns": 7,
+  "answer": "The commit that answers this is **`596c981f`, \"Show actual location, not :id, fixes #3560\"** (August 2017, first released in v5.0.5).\n\n**What went wrong:** the footer printed `conn.client.id`. That is the client's identifier, which isn't necessarily its address: if a custom `id` is configured, you see that label instead. The fix builds the address from the server's real location and database number: `redis://#{location}/#{db}`. The changelog entry reads \"Fix display of Redis URL in web footer, broken in 5.0.3\". So if you upgraded to 5.0.3 or 5.0.4, moving to 5.0.5 or later fixes it.\n\n**If you're on a newer version, this isn't your bug.** The code has changed since then:\n\n- **`561f0bfa` (2021):** the fix above had hardcoded `redis://`, which is wrong for TLS (`rediss://`) or Unix socket connections. This commit went back to using the connection's `:id`.\n- **`f3a9819a` (2022):** the footer switched to the client config's `server_url`, which is what `redis_url` in `lib/sidekiq/web/helpers.rb` still uses.\n\nOne thing to check on a current version: the footer URL comes from `Sidekiq.redis`, but the Redis stats on the dashboard come from `Sidekiq.default_configuration.redis_info`. If your web UI is set up with its own Redis pool or shards, the two can point at different servers. I found this by reading the code and haven't reproduced it.\n\nI didn't run anything, and you didn't say which versions you upgraded between. If the version numbers above don't match yours, send me the old and new versions and what the footer shows compared with what you expect.\n\nCOMMITS: 596c981f, 561f0bfa, f3a9819a"
+ },
+ "sidekiq: How can I browse all the jobs waiting to be retried in the dashboard and retry or delete several of them at once?": {
+  "rank": 1,
+  "named": [
+   "10b4caf973c11bf8339af3cc74e12278dc07380f",
+   "7c6ee11025c9a9811c6d346ff592bb8fbac1b97c",
+   "3758afba6ae3771bfd761c98088a1e2ce73760b8"
+  ],
+  "right": [
+   "10b4caf973c11bf8339af3cc74e12278dc07380f"
+  ],
+  "turns": 7,
+  "answer": "In the Web UI, open the **Retries** tab (`/retries` under wherever Sidekiq Web is mounted). The list is paginated, so page through it to see everything.\n\n- **Act on several jobs:** tick the checkbox on each row, or the header checkbox to select all rows shown. Then click **Retry Now**, **Delete** or **Kill**. Shift-clicking selects a range of rows.\n- **Act on every retry job:** with nothing checked, use **Retry All**, **Delete All** or **Kill All**. These apply to the whole retry set, not only the page you're viewing, and a delete can't be undone.\n\nThe change behind this is `10b4caf9` (Mike Perham, May 2012), \"Add /retries page with bulk operations, trim long arguments #184\". It created the dedicated Retries page, with a checkbox per job and bulk **Retry Now** and **Delete** buttons. Before it, retries were only a tab on the home page showing a short list with no bulk actions.\n\nTwo later commits are the other likely candidates:\n- `7c6ee110` (2025) brought back **Retry All**, **Delete All** and **Kill All**, and extended bulk actions to the Dead and Scheduled tabs. Pick this one if your question is mainly about those buttons.\n- `3758afba` (2012) first added **Delete All** and **Retry All** to the retries page.\n\nI worked this out from the git history and the current routes, and didn't run the dashboard.\n\nCOMMITS: 10b4caf9, 7c6ee110, 3758afba"
+ },
+ "sidekiq: How can I tell which of the connections listed on my Redis server belong to my background job processes?": {
+  "rank": null,
+  "named": [
+   "2a4eec2dd323adb32f333b4416ca167bf4b83a92"
+  ],
+  "right": [
+   "980438c61dd226b661cdac4e76f20dab61d1243c"
+  ],
+  "turns": 8,
+  "answer": "Since Sidekiq 8.1.5, Sidekiq labels its Redis connections. Run this and look at the `lib-name` field:\n\n```\nredis-cli CLIENT LIST | grep sidekiq_v\n```\n\nSidekiq's connections should show something like `lib-name=redis-client(sidekiq_v8.1.5)`. The exact wrapper text comes from the `redis-client` gem and Redis convention. I didn't run it against a live server to check.\n\nThe change is commit `2a4eec2d`, \"Identify Sidekiq connections via CLIENT SETINFO (#6986)\". It sets `driver_info` to `sidekiq_v<version>` in `lib/sidekiq/redis_client_adapter.rb:113`, and raises the minimum `redis-client` version to 0.29.0.\n\nThings that could mislead you:\n\n- **It isn't only job workers.** Any process using Sidekiq's Redis pool gets the tag, including a web app that only enqueues jobs. To narrow it down, compare the `addr` field with the hosts running your workers.\n- **Redis version:** `lib-name` needs Redis 7.2 or later. Older servers won't show the label.\n- **Sidekiq version:** processes on versions before 8.1.5 won't be tagged.\n- **Overrides:** if your Redis config sets its own `driver_info`, that value appears instead.\n\nCOMMITS: 2a4eec2d"
+ },
+ "sidekiq: Do I really have to pass the config file path on the command line every time, or will it get picked up from the usual config folder?": {
+  "rank": 1,
+  "named": [
+   "315db463cf0867f7723c4326d532e6a699fdb3ab",
+   "a281aa44a63ea17e0b14f955ffd7d2c9ac147ef5",
+   "1d835551f0174a31697a5203e27148d61372cb25"
+  ],
+  "right": [
+   "315db463cf0867f7723c4326d532e6a699fdb3ab"
+  ],
+  "turns": 5,
+  "answer": "No, you don't need to pass it if the file is in the usual place. In `lib/sidekiq/cli.rb` (around lines 268–286), Sidekiq looks for `sidekiq.yml` or `sidekiq.yml.erb` in the config folder when you don't give `-C`.\n\n- **Where it looks:** it uses `config/` inside your app. If you point `-r` at an app directory, it looks in that directory's `config/`.\n- **Explicit path:** `-C path/to/file.yml` still takes priority, and Sidekiq raises an error if that file doesn't exist.\n- **Options:** anything you pass on the command line overrides the same setting in the file.\n\nThe change that added automatic pickup is `315db463`, \"Automatically use config/sidekiq.yml if found, fixes #1481\" (February 2014, released in 2.17.5). It also removed the explicit `-C .../config/sidekiq.yml` from the Capistrano tasks.\n\nThe other two candidates are later refinements that I saw in the history of those lines but didn't open:\n- `a281aa44` makes the search consider the required app path.\n- `1d835551` adds the check that the config file exists.\n\nCOMMITS: 315db463, a281aa44, 1d835551"
+ },
+ "sidekiq: Why do I keep getting \"READONLY You can't write against a read only replica\" errors from my background workers after a Redis failover?": {
+  "rank": 1,
+  "named": [
+   "79288de6058adc5f2aa6154953f60a67e188121f",
+   "9627cbbb94b6f806e51bca463ab2971850753eef",
+   "267b4cc601460f23d127a336fcf86f5be44ccce5"
+  ],
+  "right": [
+   "79288de6058adc5f2aa6154953f60a67e188121f",
+   "adb8e1ed48cedf513c37bf960b9043bfd70af3f8",
+   "aff8531b02ca7b4003f1983fb6eda6912f60ecfd"
+  ],
+  "turns": 4,
+  "answer": "The behaviour you describe was addressed by commit **`79288de6`** (Mike Perham, 2015-09-11, \"Disconnect and retry if READONLY error detected, fixes #2550\"), first released in Sidekiq 3.5.1.\n\n**Why it happens:** after a failover, the old primary becomes a replica. Connections already open in your pool can stay attached to it, so reads still work but writes fail with `READONLY`.\n\n**What the fix does:** `Sidekiq.redis` now catches that error, drops the connection, and runs the block once more on a fresh one. Later changes widened this:\n\n- `267b4cc6` (2020) also handles `NOREPLICAS`.\n- `237c70fe` (2021) also handles `UNBLOCKED`.\n- `9627cbbb` (2022, 6.4.1) applies the same retry to job pushes in `client.rb`, which previously bypassed it.\n\nThe current checkout has this logic in `lib/sidekiq/config.rb`, `lib/sidekiq/capsule.rb` and `lib/sidekiq/client.rb`.\n\n**If you still see the error**, check these. I haven't seen your setup or Sidekiq version, so they are possibilities rather than a diagnosis:\n\n- **Old Sidekiq version:** run `bundle show sidekiq`. You need 3.5.1 or later for workers, and 6.4.1 or later for pushes.\n- **Your own Redis client:** jobs that use `Redis.new` or a separate connection pool don't get this retry. Use `Sidekiq.redis { |conn| ... }` or add your own handling.\n- **Address still points at the replica:** the retry happens once, immediately. If DNS or your proxy hasn't switched to the new primary yet, the new connection reaches the replica again and the error is raised. Check your Sentinel or endpoint configuration.\n- **Blocks that aren't safe to repeat:** the retry re-runs the whole `Sidekiq.redis` block, so any side effects before the failed write happen twice.\n\nCOMMITS: 79288de6, 9627cbbb, 267b4cc6"
+ },
+ "sidekiq: How can I tell my worker processes apart at a glance on the dashboard page showing what's busy?": {
+  "rank": 1,
+  "named": [
+   "bbe348ac12fad96737796aa3ca42b5f9e1aa88e1",
+   "a54715d6184e22b44adda2614bb304638c62cf5f",
+   "af46cd32d9fa6febb4dc2e7e5e47f9b8a7d1b3df"
+  ],
+  "right": [
+   "af46cd32d9fa6febb4dc2e7e5e47f9b8a7d1b3df",
+   "bbe348ac12fad96737796aa3ca42b5f9e1aa88e1"
+  ],
+  "turns": 8,
+  "answer": "Start your workers with a process tag, for example `bundle exec sidekiq -g billing` or `-g emails`. Each process then shows its tag as a badge next to its `hostname:pid` on the Busy page. The long form is `--tag`.\n\n- **Default:** if you don't pass `-g`, Sidekiq fills in a default tag (`lib/sidekiq/cli.rb:318-321`). Processes from the same app will likely look alike until you give each a distinct one.\n- **Where it shows:** the badge is rendered at `web/views/busy.html.erb:59`.\n- **Labels:** processes can also have `labels`, shown as separate badges, if you want more than one marker per process.\n\n**History:** `bbe348ac` (\"[Webui] Add tag label to processes list\", August 2014, PR #1878) first put the tag on the Busy page. It was merged as `af46cd32`. The follow-up `a54715d6` moved the badge after `hostname:pid` and added the changelog line: \"Add process tag (`-g tag`) to the Busy page so you can differentiate processes at a glance.\"\n\nCOMMITS: bbe348ac, a54715d6, af46cd32"
+ },
+ "sidekiq: How can I get extra fields from my job's data to show up in the log lines?": {
+  "rank": 1,
+  "named": [
+   "b8ede36de94bbea82d914d8fd38b6fe1181c038d",
+   "287051673f050b39c9ad985c1c21a3488dbbbd3a",
+   "053303f40567077b0e8c6c5329f1ed462d6092ea"
+  ],
+  "right": [
+   "b8ede36de94bbea82d914d8fd38b6fe1181c038d"
+  ],
+  "turns": 4,
+  "answer": "You can list the extra keys in the `logged_job_attributes` config option. This works in Sidekiq 8.0.9 and later, according to `Changes.md`. By default it logs `bid` and `tags`, along with `jid` and `class`, which are always there.\n\n```ruby\nSidekiq.configure_server do |config|\n  config[:logged_job_attributes] = [\"bid\", \"tags\", \"trace_id\"]\nend\n```\n\n- **Top-level keys only:** Sidekiq reads `job_hash[\"trace_id\"]`, not values inside your `perform` arguments. Use strings, not symbols, in the list.\n- **The value has to be on the job:** you can set it when enqueuing with `MyJob.set(\"trace_id\" => \"abc\").perform_async(...)`, or add it in a client middleware with `job[\"trace_id\"] = ...`.\n- **Missing keys are skipped:** a job without the key just doesn't get that field.\n\nThe logic is in `JobLogger#prepare` in `lib/sidekiq/job_logger.rb`, and the default is in `lib/sidekiq/config.rb`. It was added by commit `b8ede36d`, \"Support Custom Logged Attributes (#6846)\", which replaced the hardcoded `bid` and `tags` lines with this configurable list. I read the code and the diff but didn't run the example.\n\nThe other two commits below are much weaker candidates. `053303f4` adds custom rows to job info in what appears to be the Web UI rather than log lines. `28705167` changes what goes into the logged context. I judged both from their titles only.\n\nCOMMITS: b8ede36d, 28705167, 053303f4"
+ },
+ "sidekiq: Why is the web dashboard broken, with links or styles not loading, when I visit it without a slash at the end of the URL?": {
+  "rank": 2,
+  "named": [
+   "20e51f12763f56600ae717f521919843da58ca70",
+   "c187be65214728e212b23e2d49ad6da563a00559"
+  ],
+  "right": [
+   "c187be65214728e212b23e2d49ad6da563a00559"
+  ],
+  "turns": 3,
+  "answer": "The behaviour you describe matches commit `20e51f12` (Mike Perham, March 2012, \"Move all web stuff into /web, fix trailing slash issue\").\n\n**Why it happened:** the page templates used relative links. A browser resolves a relative link against everything up to the last `/` in the current URL:\n\n| You visit | A link to `assets/application.css` resolves to | Result |\n|---|---|---|\n| `/sidekiq/` | `/sidekiq/assets/application.css` | works |\n| `/sidekiq` | `/assets/application.css` | misses the dashboard, so styles and links break |\n\n**The fix:** `20e51f12` added a 301 redirect in `call` from `/sidekiq` to `/sidekiq/`. Its code comment says this is so that \"relative links in templates resolve correctly\".\n\n**A related later commit:** `c187be65` (#3158, 2016) also redirects the URL without the slash. By its commit message, it fixes that URL returning a 404 rather than broken styles. By then the app had been rewritten, so it's the one to look at if your symptom is a \"Not Found\" page.\n\n**Current code:** `root_path` in `lib/sidekiq/web/helpers.rb:298` returns `\"#{env[\"SCRIPT_NAME\"]}/\"`, which always ends in a slash. If you still see broken styles on a recent version, I'd check how the app is mounted and whether a reverse proxy is changing the path prefix. I only read the history and code; I didn't run the dashboard to reproduce this.\n\nCOMMITS: 20e51f12, c187be65"
+ },
+ "sidekiq: Why is my form submission in the job dashboard being rejected as forbidden when the browser or proxy doesn't send the header saying which site the request came from?": {
+  "rank": 1,
+  "named": [
+   "cc7d7fb546da4cd001165334e1d564a7f9a43598",
+   "fae17a28e58ccda85f9e09b7ad1b098529e5f491"
+  ],
+  "right": [
+   "cc7d7fb546da4cd001165334e1d564a7f9a43598"
+  ],
+  "turns": 5,
+  "answer": "Your submission is rejected because Sidekiq's Web UI only accepts a form POST if the request carries `Sec-Fetch-Site: same-origin`. A missing header counts as a failure.\n\nThe check is in `lib/sidekiq/web.rb:107-110`:\n\n```ruby\ndef safe_request?(env)\n  return true if safe_methods?(env)          # GET, HEAD, OPTIONS, TRACE\n  env[\"HTTP_SEC_FETCH_SITE\"] == \"same-origin\"\nend\n```\n\nIf the check fails, you get `403 Forbidden` and the log line `attack prevented by Sidekiq::Web`.\n\n**The change behind it** is `cc7d7fb5`, \"Add strict request validation using Sec-Fetch-Site\" (#6874), released in 8.1.0. It added this check. The follow-up `fae17a28` removed the old token-based CSRF middleware, so there is no fallback when the header is missing.\n\n**What to check:**\n- **Plain HTTP:** browsers generally send `Sec-Fetch-*` headers only over HTTPS or to `localhost`. Opening the dashboard at something like `http://myhost:3000` can therefore cause this even with a modern browser and no header-stripping proxy.\n- **Proxy:** make sure it passes `Sec-Fetch-Site` through unchanged.\n- **Old browsers and scripts:** older browsers, `curl` and test clients don't send the header on their own.\n\nThe fix is to serve the dashboard over HTTPS and have the proxy forward the header. I found this by reading the code and git history; I didn't reproduce your request.\n\nCOMMITS: cc7d7fb5, fae17a28"
+ },
+ "sidekiq: Which jQuery version does the web dashboard ship with, since my security scanner flags the old one?": {
+  "rank": 1,
+  "named": [
+   "5f09a1b4e22aefd3c0074c8c4f2f2c3575322d5a",
+   "4d303904e5aa0330004b1f3283f970f7f2a114b3",
+   "3f7e3df6eebef73b05cba1ae03d7ecb67514f453"
+  ],
+  "right": [
+   "5f09a1b4e22aefd3c0074c8c4f2f2c3575322d5a"
+  ],
+  "turns": 7,
+  "answer": "**The web dashboard in this checkout (Sidekiq 8.1.9) doesn't ship jQuery at all.** If your scanner flags jQuery in your app, you're probably running an older Sidekiq, or the file comes from somewhere else, such as your own assets, another gem or a Web UI extension.\n\n| Sidekiq version | Bundled jQuery |\n|---|---|\n| Before 6.1.0 | 1.8.2 (just before the bump) |\n| 6.1.0 up to 6.3.0 | 1.12.4 |\n| 6.3.0 and later | none |\n\n- **The fix for the old version:** `5f09a1b4` (June 2020, #4593) bumped jQuery from 1.8.2 to 1.12.4 in `web/assets/javascripts/application.js` because of a vulnerability.\n- **The full removal:** `3f7e3df6` took jQuery usage out of the dashboard script, and `4d303904` (#5036) dropped the 1.12.4 copy from `application.js`. `Changes.md` flags this as a breaking change for UI extensions that relied on jQuery.\n\n**What to do:** upgrade to Sidekiq 6.3.0 or later. Stopping at 1.12.4 is unlikely to satisfy a scanner, since from my own knowledge (not checked here) that version still has published CVEs. To see which version you run, check `Gemfile.lock`.\n\nI ranked the version bump first because it's the change that responds to an old jQuery being a security problem. If you meant \"when did jQuery go away entirely\", the answer is `4d303904`.\n\nCOMMITS: 5f09a1b4, 4d303904, 3f7e3df6"
+ },
+ "sidekiq: Why does Bundler report a Sinatra version conflict when I try to use Sidekiq with Rails 5.0?": {
+  "rank": 1,
+  "named": [
+   "7249352cb2a81b145bb37d6b795d5325794495e7",
+   "bfbb8e89522541dc999fc0fe88a5ee1129a57bbf",
+   "9ea167db16bf7f4cc9ee94967d0ea0b4dee6a7c5"
+  ],
+  "right": [
+   "7249352cb2a81b145bb37d6b795d5325794495e7"
+  ],
+  "turns": 3,
+  "answer": "The conflict comes from Sidekiq's gemspec pinning Sinatra to 1.x, while Rails 5.0 needs a Sinatra that works with Rack 2 (Sinatra 2.x).\n\n- **Cause:** `bfbb8e89` (29 June 2016, \"Promote sinatra, fixes #3042\") made Sinatra a runtime dependency with `'~> 1.4', '>= 1.4.6'`. Before that it was only a development dependency.\n- **Fix:** `7249352c` (30 June 2016, \"remove 1.x lock so we can use sinatra 2.x, fixes #3048\") relaxed it to `'>= 1.4.7'`. It shipped in Sidekiq 4.1.4, and the changelog says \"Unlock Sinatra so a Rails 5.0 compatible version may be used\".\n- **Later change:** `9ea167db` rewrote the Web UI as a plain Rack app, and Sidekiq 4.2.0 dropped the Sinatra dependency altogether.\n\n**What to do:** if you see this error, you're probably on a Sidekiq version with the 1.x pin. Upgrade to at least 4.1.4, or preferably 4.2.0 or later, for example with `bundle update sidekiq`. If your own app uses Sinatra, list it in your `Gemfile` with a Rails 5 compatible version.\n\nThe Rack 2 explanation is my background knowledge of Sinatra and Rails. The commits themselves only say that 2.x was needed. I didn't run Bundler to reproduce the error.\n\nCOMMITS: 7249352c, bfbb8e89, 9ea167db"
+ },
+ "sidekiq: Why do I get an error when I nest one block that switches Redis connections for enqueuing inside another?": {
+  "rank": 1,
+  "named": [
+   "ee895924bdb541cd02b66c8c24cc80b15eb4624f",
+   "774c4ae34e537a9a0b502caeb741217018b48ff2",
+   "75808b59b8075b2566b448802afcfb9a869e3644"
+  ],
+  "right": [
+   "ee895924bdb541cd02b66c8c24cc80b15eb4624f"
+  ],
+  "turns": 3,
+  "answer": "The error came from a re-entrancy guard in `Sidekiq::Client.via`, and commit `ee895924` removed it. That commit is \"Make Sidekiq::Client.via reentrant, fixes #3715\" (Mike Perham, January 2018).\n\n**Why you got the error:** `via` stores the chosen Redis pool in a thread-local variable for the duration of the block. Before the fix, entering a second `via` with a different pool raised:\n\n```\nRuntimeError: Sidekiq::Client.via is not re-entrant\n```\n\nThe `ensure` clause also reset the variable to `nil` instead of restoring the previous pool, so nesting couldn't have switched back correctly.\n\n**What the fix did:** it removed the `raise` and made `ensure` restore the previous pool. An inner block now uses its own pool, and the outer pool applies again when the inner block ends. The test was updated to expect this.\n\n**In your checkout:** the current code in `lib/sidekiq/client.rb:199` still saves and restores the previous pool (the variable is now `:sidekiq_redis_pool`), so nesting shouldn't raise. If you still see this error, check which Sidekiq version your app actually loads, for example with `bundle show sidekiq`. It is probably older than the fix. I didn't run the code to confirm the behaviour.\n\nThe other two candidates are less likely. `774c4ae3` (2016) relaxed the same guard so that nesting with the *same* pool no longer raised. `75808b59` (2014) is an earlier update to the `.via` API, which I found in the history but didn't open.\n\nCOMMITS: ee895924, 774c4ae3, 75808b59"
+ },
+ "sidekiq: Why aren't my emails being sent in the background the way I expected when something about my mail setup looks unusual, instead of just being silently skipped?": {
+  "rank": 1,
+  "named": [
+   "a7ddb44abba2dca7c69b3c7e93284f8e51b6b988",
+   "abe31e20fe8a31b3aea3d1038bcd83a3fa14eaf6",
+   "4d3c05db49afbc461b1ac4a9a5cc722bbce50c8e"
+  ],
+  "right": [
+   "a7ddb44abba2dca7c69b3c7e93284f8e51b6b988",
+   "abe31e20fe8a31b3aea3d1038bcd83a3fa14eaf6"
+  ],
+  "turns": 4,
+  "answer": "The change is **`a7ddb44a`**, \"Dumb down ActionMailer integration, fixes #2149\" (Mike Perham, 2015-01-23). It's my best match for your description, though the wording of your question doesn't pin it down for certain.\n\n**Before that commit**, the delayed mailer worker only sent a message if it passed a check:\n\n```ruby\ndeliver(msg) if msg && (msg.to || msg.cc || msg.bcc) && msg.from\n```\n\nIf a message had no `to`, `cc` or `bcc`, or no `from`, nothing was sent, raised or logged. The job still counted as successful. This could affect you if your setup fills in those fields some other way, such as through an interceptor or a custom delivery method.\n\n**After it**, any message object that isn't `nil` is handed to delivery, and a `nil` one logs a warning. About 20 minutes later, **`abe31e20`** turned that warning into a raised error (`... returned an undeliverable mail object`), so the job now fails visibly.\n\n**This may not apply to your app today.** This code powered `UserMailer.delay.some_email`, and Sidekiq 7.0 removed those delayed extensions (`8aa48ec9`):\n\n- **Sidekiq 7 or later:** background mail normally goes through Rails' `deliver_later` with Active Job, so this history won't explain your problem. In that case, check the Sidekiq retry and dead sets, and confirm Sidekiq is processing your mailer queue (often `mailers`).\n- **An older Sidekiq using `.delay`:** check which version you have. Releases that include these commits (3.3.1 or later, as far as the tags show) behave the new way.\n\nCOMMITS: a7ddb44a, abe31e20, 4d3c05db"
+ },
+ "sidekiq: Why are my worker's log messages duplicated or not reaching the console after upgrading to Rails 7.1?": {
+  "rank": null,
+  "named": [
+   "916a5645b4576c4d6d82e77230a2d33e751c223b",
+   "89fb33c489823e719556b3a728e4bc19537a835f",
+   "a1a220f7939fc422c89706454b3bd6799dcf47d2"
+  ],
+  "right": [
+   "1757a96b79dccf2672b96807954d68538c2a2859",
+   "8874e683e4daaef9e919f0e8eb19b41a544f9073"
+  ],
+  "turns": 7,
+  "answer": "The change behind this is `916a5645`, \"Change rails logger broadcasting configuration (#6060)\". It's a one-line fix in `lib/sidekiq/rails.rb`.\n\n**Cause.** At boot, the Sidekiq server process connects `Rails.logger` to Sidekiq's console logger, so that `Rails.logger.info` calls inside jobs show up in the worker output. Rails 7.1 replaced the old way of doing this with `ActiveSupport::BroadcastLogger`. Sidekiq's first 7.1 support replaced the global logger:\n\n```ruby\n::Rails.logger = ::ActiveSupport::BroadcastLogger.new(::Rails.logger, config.logger)\n```\n\nThe fix adds Sidekiq's logger to the broadcast logger Rails already has:\n\n```ruby\n::Rails.logger.broadcast_to(config.logger)\n```\n\nMy reading of why this matters (I inferred it from the code and didn't reproduce it): Rails 7.1's `Rails.logger` is already a broadcast logger. Reassigning it leaves anything that kept a reference to the old object without Sidekiq's console output, and wrapping one broadcast logger in another can cause odd or repeated output.\n\n**Related commits**\n- `a1a220f7` added the original 7.1 branch with the reassignment. Its changelog entry is \"Use new log broadcast API in Rails 7.1 [#6054]\".\n- `89fb33c4` (#6103) later swapped the Rails version check for `Rails.logger.respond_to?(:broadcast_to)`, so the right method is chosen based on what the logger can actually do.\n\n**What to check.** Git places `916a5645` just before the `v7.1.5` tag, so upgrading Sidekiq to 7.1.6 or later should give you both fixes. Compare that with the version in your `Gemfile.lock`. These are Sidekiq version numbers, not Rails ones.\n\nIf you're already on a newer Sidekiq, look for your own code that reassigns `Rails.logger` or adds a second stdout logger. Sidekiq skips the hookup if `Rails.logger` already writes to stdout.\n\nCOMMITS: 916a5645, 89fb33c4, a1a220f7"
+ },
+ "sidekiq: Could someone inject a script into the web dashboard through job arguments or an error message?": {
+  "rank": null,
+  "named": [
+   "559d6e33d2de8913c68627d2333d77e6924a8da9",
+   "676ed276f39e0486b6436ff47fec3fa14092c283",
+   "b97c45a18bdfe7d7032a50d860c42fe62ad0f929"
+  ],
+  "right": [
+   "104bc8a9c847479a56557c9268aead9165d34765",
+   "224342691405fc4e6227b67d460a4dbb5137c131",
+   "4879701187968043701b992801f791ef2796c4df",
+   "6db12e64c7c4e0c6d479244359f44355c4b1ca41",
+   "a78ae562daf56df73cc8179e0f355e51c678306e"
+  ],
+  "turns": 5,
+  "answer": "**Not through job arguments or the error message in this checkout, as far as the views I searched show. The gap was the error backtrace, and commit `559d6e33` closed it.**\n\n- **The fix:** `559d6e33`, \"Escape error backtrace lines in Web UI retry and dead views (#7144)\", dated 2026-12-25. Before it, `web/views/retry.html.erb` and `web/views/dead.html.erb` joined the backtrace lines with `<br/>` and wrote them into the page as raw HTML. Each line now goes through `h()`.\n- **Job arguments:** `display_args` in `lib/sidekiq/web/helpers.rb:354` escapes each argument. Escaping of arguments dates back to 2013 (around `a78ae562`).\n- **Error message and class:** these are escaped in the retry and dead detail pages and in the retry and dead lists. The error class on the dead detail page was only escaped as of `676ed276`.\n- **How exploitable it was:** the message for `676ed276` says the dashboard's Content Security Policy already blocks script execution. So injected HTML would probably have shown up in the page without running as script. I didn't test this or check the policy itself.\n- **Whether you have the fix:** your checkout includes it. I found no release tag containing `559d6e33`, so if you run a released gem, check its `retry.html.erb` and `dead.html.erb` for `h(line)`.\n\nTwo related hardening commits are `b97c45a1`, which escapes the extra job fields and profile rows, and `676ed276`, which escapes the class name, JID, tags and labels.\n\nCOMMITS: 559d6e33, 676ed276, b97c45a1"
+ },
+ "sidekiq: How can I run my own setup code against the job library only once it has actually been loaded?": {
+  "rank": 1,
+  "named": [
+   "042f1eb022b789e6e50899558355b5a0d18651a8",
+   "bfc4b8d9ea03e2b5071059fdd994ba26ef6354b3",
+   "a2594b6b2aa986785cdad5354ee2a131ae78e5c4"
+  ],
+  "right": [
+   "042f1eb022b789e6e50899558355b5a0d18651a8"
+  ],
+  "turns": 4,
+  "answer": "Use Sidekiq's load hooks. Register a block for the component you want to extend, and it runs once that component has loaded:\n\n```ruby\nSidekiq.loader.on_load(:api) do\n  # your setup code, e.g. reopen or extend Sidekiq::Queue\nend\n```\n\nI've read \"the job library\" as Sidekiq itself, specifically `sidekiq/api`.\n\n- **Timing:** `lib/sidekiq/api.rb` calls `Sidekiq.loader.run_load_hooks(:api)` at the end of the file. Your block therefore runs only after the API classes are defined. If they're already loaded when you register, it runs immediately.\n- **Errors:** if a block registered before loading raises, the error goes to Sidekiq's exception handler and the other hooks still run. A block registered after loading runs directly, so its error reaches your code.\n- **Available hooks:** `:api` is the only `run_load_hooks` call I found in `lib`.\n\n**The commit:** `042f1eb0`, \"Add ability to extend sidekiq/api when it is loaded\" (#6825), added `Sidekiq::Loader`, `Sidekiq.loader` and the `:api` hook. A follow-up the next day, `bfc4b8d9` (#6826), made it thread-safe and added the error handling.\n\nIf you meant Rails' Active Job rather than Sidekiq, the tool is `ActiveSupport.on_load(:active_job)`. `b065bfb4` and `a2594b6b` changed how Sidekiq uses it in its own integration.\n\nCOMMITS: 042f1eb0, bfc4b8d9, a2594b6b"
+ },
+ "sidekiq: Why do I occasionally get strange errors when multiple threads load my job classes at the same time?": {
+  "rank": 1,
+  "named": [
+   "64dfc280de734b150e6a21d52fd29e76d367904e",
+   "37f45ce519ec6804d7725e79b45595b4d7b68cd6",
+   "b7996f4564044593c2cf2faccd7ba7c72a85bbf1"
+  ],
+  "right": [
+   "64dfc280de734b150e6a21d52fd29e76d367904e"
+  ],
+  "turns": 4,
+  "answer": "The errors come from a race in how older Sidekiq stored per-class job settings such as `sidekiq_options`. The fix is commit `64dfc280`, \"Synchronize code that reads/undefines methods in class attrs\" (#3997, October 2018), which says it fixes issues #3659 and #2302.\n\n**Cause:** Sidekiq stored each setting by redefining a method on the class: it called `undef_method` and then `define_method`. If another thread read the setting, or redefined it, between those two steps, the method was briefly missing. That gives occasional, timing-dependent errors, most likely `NoMethodError` or `NameError`.\n\n**Fix:** The commit put the reads and redefinitions behind a shared mutex (`ACCESSOR_MUTEX`). It also added a test that calls `sidekiq_options` from two threads at once.\n\n**Later change:** `37f45ce5` (#7126) replaced this design. Values are now held in instance variables and no methods are redefined when a value is set, so the mutex was removed. Its stated goal was saving memory, not fixing this race.\n\n**What to do:** `64dfc280` is in v5.2.3 and later. If you still see these errors, check which Sidekiq version your app actually runs. If it's already newer, send me the error and stack trace, because the cause may be something else, such as code autoloading. I found this by reading the history and diffs; I didn't reproduce the race.\n\nCOMMITS: 64dfc280, 37f45ce5, b7996f45"
+ },
+ "sidekiq: Why does my worker crash on startup when my config file is empty?": {
+  "rank": 1,
+  "named": [
+   "381e4ea42977bc8c6c2a236db1f65bc1a5707904"
+  ],
+  "right": [
+   "381e4ea42977bc8c6c2a236db1f65bc1a5707904"
+  ],
+  "turns": 3,
+  "answer": "The crash was in older Sidekiq versions, and it was fixed in commit `381e4ea4` (2014-08-18, \"Issue #1901: Don't crash if provided config file is empty\").\n\n**Why it crashed:** `parse_config` in `lib/sidekiq/cli.rb` passed the config file through ERB and YAML, then used the result as a hash. An empty file doesn't parse to an empty hash. YAML returns a non-hash value (`false` or `nil`), so the next line, `opts.delete(environment)`, raised `NoMethodError` during startup.\n\n**The fix:**\n\n```ruby\n# before\nopts = YAML.load(ERB.new(IO.read(cfile)).result)\n# after\nopts = YAML.load(ERB.new(IO.read(cfile)).result) || opts   # opts was {}\n```\n\n**Current code:** the guard is still there, in a different form (`lib/sidekiq/cli.rb:414`):\n\n```ruby\nopts = YAML.safe_load(erb.result, permitted_classes: [Symbol], aliases: true) || {}\n```\n\nSo an empty file shouldn't crash this checkout. If your worker does crash, check which Sidekiq version it actually runs (`bundle exec sidekiq --version`). If that version already has the guard, the cause is something else, and the stack trace would show what. I found this by reading the code and git history; I didn't run Sidekiq to reproduce it.\n\nCOMMITS: 381e4ea4"
+ },
+ "sidekiq: Why do the tag links in the web dashboard lead nowhere when I click them?": {
+  "rank": 1,
+  "named": [
+   "8648e796ff372acfce8afc2c32fa7d3ba77a449c",
+   "aebdfbff69f1c15bed4d70c239c94838bb989d06",
+   "8fdea9c68e62380190ce58a416b198b78bb4f25e"
+  ],
+  "right": [
+   "8648e796ff372acfce8afc2c32fa7d3ba77a449c"
+  ],
+  "turns": 3,
+  "answer": "The most likely cause is that tag links on the **Dead** page pointed to a page that doesn't exist. Commit `8648e796` (\"Adjust broken tag link, fixes #6554\", Dec 2024) fixed this.\n\nThe dashboard calls the dead set page `morgue`, but its view built tag links with `\"dead\"`:\n\n```diff\n- <%= display_tags(entry, \"dead\") %>\n+ <%= display_tags(entry, \"morgue\") %>\n```\n\nSo clicking a tag there went to `/dead?substr=...`, which has no matching page. The checkout already uses `\"morgue\"` (`web/views/morgue.html.erb:45`). If you still see this, check which Sidekiq version your app is actually running.\n\nTwo other things could look similar:\n\n- **Special characters in tags:** `aebdfbff` (#7096) URL-encodes tag values in filter links (`lib/sidekiq/web/helpers.rb:158`). Before it, a tag containing `&`, `#` or `+` produced a link that filtered on the wrong text.\n- **Busy and Queue pages:** tags there are plain text rather than links, because those views pass `nil` to `display_tags`. That's how the current code is written.\n\nI worked this out from the git history and code; I didn't run the dashboard. If the problem is on a different page, or only with certain tags, tell me which.\n\nCOMMITS: 8648e796, aebdfbff, 8fdea9c6"
+ },
+ "sidekiq: Why are the dashboard pages coming back with a missing or wrong `Content-Length` header?": {
+  "rank": 1,
+  "named": [
+   "8960ecbe643666a067eeefa77cbd9402fcb1a4f8",
+   "675e40c32684a7e89987673b82b5241545763fcb",
+   "50740f253ec78edfd39fe1ffa11efc20feafa60b"
+  ],
+  "right": [
+   "8960ecbe643666a067eeefa77cbd9402fcb1a4f8"
+  ],
+  "turns": 6,
+  "answer": "In the current code, Sidekiq neither calculates `Content-Length` nor adds any middleware that would. The router returns `[200, headers, [resp]]` with a comment saying \"we'll let Rack calculate Content-Length for us\" (`lib/sidekiq/web/application.rb`), but `build` in `lib/sidekiq/web.rb` only loads `Rack::Static` and whatever middleware you've configured.\n\n**How it got this way:**\n\n| Commit | Date | Effect on the header |\n|---|---|---|\n| `9ae228c5` | Jul 2016 | Sidekiq started sending `Content-Length` itself. |\n| `675e40c3` | Jan 2020 | Removed that calculation and left it to Rack. This fixed a **wrong** length when New Relic injected content into the page after it had been measured (#4440). |\n| `8960ecbe` | Apr 2020 | Fixed the resulting **missing** header by loading `Rack::ContentLength` by default. The commit message reports pages taking 20 seconds to load behind nginx and HAProxy (#4541). |\n| `968bc810` | Feb 2021 | Reworked session handling but kept `Rack::ContentLength` as a default middleware. |\n| `50740f25` | Feb 2021 | Removed `default_middlewares`, and `Rack::ContentLength` with it (#4821). Only CSRF protection was added back. |\n\n**What this means for you:**\n- **Missing header today:** `50740f25` appears to be where the default was lost. Its message is about restoring class-level middleware APIs, so the removal may not have been intended.\n- **Workaround:** add `Sidekiq::Web.use Rack::ContentLength` in your initializer (you may need `require \"rack/content_length\"`).\n- **Wrong header:** check for anything that rewrites the HTML after the length is set, such as monitoring agents that inject scripts.\n\nI found this by reading the git history and didn't reproduce it. Your app server or framework may add the header on its own, so it's worth checking the actual response.\n\nI've listed `8960ecbe` first because it's the commit that directly addresses the missing header. If your version predates April 2020, it's the fix you need. If you're on a current version, `50740f25` is the more relevant one.\n\nCOMMITS: 8960ecbe, 675e40c3, 50740f25"
+ }
+}

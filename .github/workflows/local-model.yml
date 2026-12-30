@@ -1,0 +1,28 @@
+name: local-model
+# Checks that bench.py works with a real chat model, on a small one and a few questions. Its score means little.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [bench.py, finding.py, clues.py, .github/workflows/local-model.yml]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MODEL: "qwen2.5:1.5b"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: pip install numpy
+      - run: curl -fsSL https://ollama.com/install.sh | sh
+      - run: |
+          curl -fs http://localhost:11434/api/version || (nohup ollama serve > ollama.log 2>&1 &)
+          curl -fs --retry 20 --retry-delay 2 --retry-all-errors http://localhost:11434/api/version
+          ollama pull "$MODEL"
+      - run: python -u bench.py "$MODEL" --first 3
+      - run: cat results/*.json

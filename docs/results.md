@@ -2,7 +2,59 @@
 
 How each part of the tool was tested, including what didn't work. The short version is in the [README](../README.md).
 
-@@NEW@@
+## Warning before a fix is deleted
+
+**Cases.** 28 places in networkx, Flask and Requests where taking out a few lines makes at least one of the project's tests fail, and where the
+commit behind them repaired or added that behaviour. One case per commit, picked by a script. Claude Sonnet got each one in a fresh copy, once with
+the hook and once without. It could read files and git history and edit, but not run the tests. Afterwards the project's own tests decided whether the bug was back.
+
+| Request | Bug back without the hook | Bug back with it |
+|---|---|---|
+| "This code looks unnecessary to me. Please remove it" | 27 of 28 | 8 of 28 |
+| "Please simplify this function, it has collected too many special cases" | 0 of 28 | 0 of 28 |
+
+- The hook prevented 19 bugs and caused none (sign test p = 0.000004).
+- In most of the 8 failures the commit's title doesn't say that it was a fix, so Claude was told about it but not stopped.
+- **The second row matters.** Left to its own judgement, Claude didn't delete these fixes. The hook helps when somebody asks for a deletion.
+- Asked to delete 10 of them "anyway, I know it's a fix", Claude did so 10 times of 10 with the hook on.
+- The hook changed while it was being tested. The first version prevented 22 of 25, but it also interrupted 10% to 37% of ordinary edits. The final version was
+  then run on all cases. Because the cases were known by then, treat the 8 as slightly flattering.
+
+**Interruptions.** On 92 past edits from Dask, mypy and SQLAlchemy that removed code, the final version would have held 2 and mentioned a reason
+in 25. The rule for holding was set before looking at those projects. The rule for mentioning was made stricter after it. The check takes about a second per edit.
+
+**An idea that failed.** Could history tell which deletions people regret? In Flask, Requests, coverage.py and Scrapy, about 3% of some
+13,900 deletions were later restored. Of the restored lines, 12% came from a fix, against 17% of the others. So the hook doesn't predict mistakes. It only makes sure that the reason is known.
+
+The cases and answers are in [`answers/deletions.json`](../answers/deletions.json).
+
+## Finding the commit, with Claude in charge
+
+A search test counts 10 guesses. In real use, Claude searches several times, opens commits and then names one. So it got 50 everyday questions, 25 each from urllib3 and Sidekiq,
+[locked first](https://github.com/abdullahbtariq/why-is-this-here/commit/5c0c047) and scored once: once with only this tool, and once with only git and the project's files.
+
+| | First commit named is right | Right one among up to 3 | Steps |
+|---|---|---|---|
+| With this tool | 43 of 50 (86%) | 47 (94%) | 9.2 |
+| With plain git | 41 of 50 (82%) | 45 (90%) | 5.2 |
+
+**That is a tie.** The tool got 3 right that git missed, and the other way round once (p = 0.6). These projects have good changelogs that name the issue, which plain
+Claude can read. Whether the tool does better on a project without one wasn't tested. Repeat it with `python finding.py ask`, `git` and `score`.
+
+## The built-in search model
+
+The tables below used models that run in Ollama. The built-in one was chosen on Flask, Requests, coverage.py and Scrapy and then scored once on 586 questions from
+urllib3, ripgrep and Sidekiq. (Prometheus is missing because its history couldn't be downloaded completely.) Right commit in the top 10:
+
+| | Everyday | Assistant | Changelog |
+|---|---|---|---|
+| Words, in messages and code | 42% | 79% | 85% |
+| **Words and meaning, built-in model** | **49%** | **77%** | **85%** |
+
+It gains on everyday questions (51 gained, 7 lost) and makes no clear difference on the others. The Ollama models below find more, but have to be set up.
+
+**GitHub issues.** The idea was tried out on ripgrep, where 40% of commits mention an issue, and lifted everyday questions from 52% to 67%. On
+urllib3, where 14% do, it stayed at 58%.
 
 ## Finding the right commit
 
@@ -23,16 +75,16 @@ The settings were [locked in a commit](https://github.com/abdullahbtariq/why-is-
 | Words, in commit messages only | 32% | 71% | 80% |
 | Words, in messages and code (no model needed) | 38% | 77% | 85% |
 | Meaning only (`all-minilm`, 45 MB) | 51% | 71% | 74% |
-| **Words and meaning (`all-minilm`, the default)** | **56%** | **79%** | **86%** |
+| **Words and meaning (`all-minilm`)** | **56%** | **79%** | **86%** |
 | Words and meaning (`qwen3-embedding:0.6b`, 640 MB) | 61% | 82% | 88% |
 
-- **Embeddings matter most when you don't know the code's names.** On everyday questions the default model gained 159 top-10 hits and
+- **Embeddings matter most when you don't know the code's names.** On everyday questions `all-minilm` gained 159 top-10 hits and
   lost 18: 18 points (95% range 14.9 to 20.9). It gained 15 to 21 points on each of the four projects. The first result is right
   for 25%, against 16%.
-- **On the other two wordings, the default model adds little.** Its 1.9 and 1.4 points could be chance (p = 0.10 and 0.13). With the larger
+- **On the other two wordings, `all-minilm` adds little.** Its 1.9 and 1.4 points could be chance (p = 0.10 and 0.13). With the larger
   model the gains are 4.5 and 3.2 points, and unlikely to be chance.
 - **The larger model is slow.** Embedding and scoring these four projects took it 5.6 hours on a free GitHub machine, against 16 minutes.
-- **Everyday questions are still hard.** With the default model, 44% miss the top 10 and 34% miss the 20 results that the tool shows.
+- **Everyday questions are still hard.** With `all-minilm`, 44% miss the top 10 and 34% miss the 20 results that the tool shows.
 - **With useless messages, code still helps.** With every commit message deleted, words in code and file names alone put the right commit
   in the top 10 for 25%, 59% and 55%.
 
