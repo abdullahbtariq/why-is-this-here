@@ -259,7 +259,7 @@ def rankings(project: Project, half: int | None, wording: str) -> Iterator[tuple
     db, messages_only = why.index(repo, head), why.index(repo, head, with_code=False)
     wiped = sqlite3.connect(":memory:")  # the same project, if nobody had written a single useful commit message
     db.backup(wiped)
-    wiped.execute("UPDATE commits SET subject = '', body = ''")
+    wiped.execute("UPDATE commits SET subject = '', body = '', issues = ''")
     if not (vectors.installed() or vectors.MODEL and why.vector_cache(repo).exists()):
         print("\nNo search by meaning: run `python why.py install`, or set WHY_MODEL and run `python eval.py embed`.")
     for query, answers in cases:

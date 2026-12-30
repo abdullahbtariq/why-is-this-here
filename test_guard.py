@@ -72,6 +72,11 @@ def test_moving_code_within_a_file_is_not_a_loss(repo):
     assert guard.hook({"tool_name": "Write", "tool_input": {"file_path": str(repo / "pay.py"), "content": new}}) is None
 
 
+def test_a_copy_elsewhere_does_not_hide_a_loss():
+    assert guard.lost_lines("    check(a)\none = 1\n    check(a)\n", "one = 1\n    check(a)\n") == {1: True}
+    assert guard.lost_lines("    check(a)\none = 1\n", "one = 1\n    check(a)\n") == {}
+
+
 def test_looks_past_a_clean_up_and_windows_line_ends(repo):
     commit(repo, "Run formatter", {"pay.py": FIXED.replace("order.paid", "( order.paid )")})
     (repo / "pay.py").write_bytes((repo / "pay.py").read_bytes().replace(b"\n", b"\r\n"))
@@ -94,6 +99,19 @@ def test_a_reason_without_a_fix_is_told_but_not_held(repo):
            {"pay.py": FIXED + "\n\ndef receipt(order):\n    queue(order)\n"})
     answer = edit(repo, "    queue(order)\n", "    pass\n")
     assert "mail server is slow" in answer["additionalContext"] and "permissionDecision" not in answer
+
+
+def test_rewriting_a_fix_is_told_and_deleting_it_later_is_still_held(repo):
+    told = edit(repo, "    if order.paid:\n", "    if cache.lookup(order):\n")
+    assert "Fix double charge" in told["additionalContext"] and "permissionDecision" not in told
+    assert edit(repo, CHECK, "    send")["permissionDecision"] == "deny"
+    assert edit(repo, CHECK, "    send") is None
+
+
+def test_a_feature_that_closes_an_issue_is_not_a_fix(repo):
+    commit(repo, "Add receipts", {"pay.py": FIXED + "\n\ndef receipt(order):\n    queue(order)\n"})
+    commit(repo, "Support refunds\n\nFixes #13", {"refund.py": "def refund(order):\n    give_back(order)\n"})
+    assert "additionalContext" in edit(repo, "    give_back(order)\n", "", file="refund.py")
 
 
 def test_check_sees_every_kind_of_change(repo):

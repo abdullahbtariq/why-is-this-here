@@ -1,15 +1,18 @@
-"""The GitHub discussion behind a commit: its pull request or issue, with the comments.
+"""The GitHub discussion behind a commit: its pull request or issue, with the comments. And the text of all issues, for the search.
 
-This is the only part that uses the internet. It reads from api.github.com, and only when asked to.
+It reads from api.github.com, and only when asked to.
 """
 from __future__ import annotations
 
 import json
 import os
 import re
+import sqlite3
 import time
 import urllib.error
 import urllib.request
+from contextlib import closing
+from http.client import HTTPException
 from pathlib import Path
 
 import why
@@ -34,22 +37,7 @@ def get(repo: Path, path: str) -> dict | list:
     saved = why.git_path(repo, "why/github") / (re.sub(r"\W+", "-", path) + ".json")
     if saved.exists() and time.time() - saved.stat().st_mtime < KEEP_DAYS * 86400:
         return json.loads(saved.read_text(encoding="utf-8"))
-    request = urllib.request.Request(f"{API}/{github_name(repo)}/{path}", headers={
-        "Accept": "application/vnd.github+json", "User-Agent": "why-is-this-here"})
-    if token := os.environ.get("GITHUB_TOKEN"):
-        request.add_unredirected_header("Authorization", f"Bearer {token}")  # never passed on to another address
-    try:
-        with urllib.request.urlopen(request, timeout=20) as response:
-            text = response.read().decode("utf-8")
-    except urllib.error.HTTPError as e:
-        raise why.WhyError({
-            401: "GitHub rejected GITHUB_TOKEN",
-            403: "GitHub's hourly limit is used up. Set GITHUB_TOKEN to raise it, or try again later",
-            404: "GitHub has nothing there. A private repo needs a GITHUB_TOKEN that can read it",
-            429: "GitHub's hourly limit is used up. Set GITHUB_TOKEN to raise it, or try again later",
-        }.get(e.code, f"GitHub answered with error {e.code}")) from e
-    except OSError as e:
-        raise why.WhyError(f"could not reach GitHub: {e}") from e
+    text = ask(repo, path)
     try:
         saved.parent.mkdir(parents=True, exist_ok=True)
         partial = saved.with_suffix(f".{os.getpid()}.tmp")
@@ -58,6 +46,51 @@ def get(repo: Path, path: str) -> dict | list:
     except OSError:  # a read-only repo works too, just without saving
         pass
     return json.loads(text)
+
+
+def ask(repo: Path, path: str) -> str:
+    request = urllib.request.Request(f"{API}/{github_name(repo)}/{path}", headers={
+        "Accept": "application/vnd.github+json", "User-Agent": "why-is-this-here"})
+    if token := os.environ.get("GITHUB_TOKEN"):
+        request.add_unredirected_header("Authorization", f"Bearer {token}")  # never passed on to another address
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return response.read().decode("utf-8")
+    except urllib.error.HTTPError as e:
+        raise why.WhyError({
+            401: "GitHub rejected GITHUB_TOKEN",
+            403: "GitHub's hourly limit is used up. Set GITHUB_TOKEN to raise it, or try again later",
+            404: "GitHub has nothing there. A private repo needs a GITHUB_TOKEN that can read it",
+            429: "GitHub's hourly limit is used up. Set GITHUB_TOKEN to raise it, or try again later",
+        }.get(e.code, f"GitHub answered with error {e.code}")) from e
+    except (OSError, HTTPException) as e:
+        raise why.WhyError(f"could not reach GitHub: {e}") from e
+
+
+def save_issues(repo: Path) -> int:
+    """Get the title and opening post of every issue and pull request, 100 per request. Stopping is fine: the next run goes on."""
+    path = why.git_path(repo, "why/issues.sqlite")
+    path.parent.mkdir(exist_ok=True)
+    with closing(sqlite3.connect(path, timeout=60)) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS issues (number INTEGER PRIMARY KEY, title, body, pull, updated)")
+        page = 1
+        while True:
+            # In order of the last change, so that the newest one saved shows where to go on.
+            since = db.execute("SELECT max(updated) FROM issues").fetchone()[0] or "2000-01-01T00:00:00Z"  # for 1970, GitHub finds nothing
+            found = json.loads(ask(repo, f"issues?state=all&sort=updated&direction=asc&per_page=100&since={since}&page={page}"))
+            with db:
+                db.executemany("INSERT OR REPLACE INTO issues VALUES (?,?,?,?,?)", (
+                    (i["number"], i["title"], shown(i.get("body"))[:1500], "pull_request" in i, i["updated_at"]) for i in found))
+            count = db.execute("SELECT count(*) FROM issues").fetchone()[0]
+            if len(found) < 100:
+                return count
+            print(f"{count} issues and pull requests saved", flush=True)
+            page = page + 1 if found[-1]["updated_at"] == since else 1  # over 100 changed in the same second
+
+
+def shown(text: str | None) -> str:
+    """Without HTML comments, which readers on GitHub never see."""
+    return re.sub(r"<!--.*?(?:-->|\Z)", "", text or "", flags=re.DOTALL).strip()
 
 
 def pull_request(repo: Path, sha: str) -> int | None:
@@ -84,11 +117,10 @@ def pull_request(repo: Path, sha: str) -> int | None:
 
 
 def said(item: dict, size: int) -> str:
-    """One post with its author and role. Leaves out HTML comments, which readers on GitHub never see."""
+    """One post with its author and role."""
     role = item.get("author_association", "NONE").lower().replace("_", " ")
-    text = re.sub(r"<!--.*?(?:-->|\Z)", "", item.get("body") or "", flags=re.DOTALL).strip()
     who = (item.get("user") or {}).get("login", "deleted account")
-    return f"{who} ({'no role in the project' if role == 'none' else role}), {item['created_at'][:10]}:\n{why.clip(text, size)}"
+    return f"{who} ({'no role in the project' if role == 'none' else role}), {item['created_at'][:10]}:\n{why.clip(shown(item.get('body')), size)}"
 
 
 def thread(repo: Path, number: int, kind: str = "issues") -> tuple[str, str]:

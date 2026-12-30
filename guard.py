@@ -1,7 +1,8 @@
 """Speak up when an edit is about to remove code that was added for a recorded reason.
 
-`hook` is called by Claude Code before each edit. If the edit removes lines that came from a fix, the edit is held back once and
+`hook` is called by Claude Code before each edit. If the edit deletes lines that came from a fix, the edit is held back once and
 Claude is told what the lines were for. Making the same edit again goes through: the point is that nobody removes them unknowingly.
+If the lines are only rewritten, or the commit explains itself without being a fix, Claude is told but not held back.
 `check` does the same for a whole diff, so it also works before a commit, in CI, and without any AI.
 """
 from __future__ import annotations
@@ -21,10 +22,10 @@ import why
 
 # Words that say a commit repaired or protected something. A guess from the message, so the message is always shown.
 FIX = re.compile(r"\b(fix(e[sd])?|bugs?|bugfix|hotfix|regress\w*|secur\w*|vulnerab\w*|cve-\d+\S*|crash\w*|race|races|leak\w*|deadlock\w*"
-                 r"|hangs?|infinite|corrupt\w*|workaround|work around|prevent\w*|avoid\w*|broken?|breaks|incorrect\w*|wrong\w*)\b", re.IGNORECASE)
+                 r"|hangs?|infinite|corrupt\w*|workaround|work around|prevent\w*|broken?|breaks|incorrect\w*|wrong\w*)\b", re.IGNORECASE)
 # Fixes of these are about the text, not about what the code does.
 TRIVIAL = re.compile(r"\b(typos?|spelling|grammar|wording|docs?|docstrings?|documentation|lint\w*|flake8|mypy|typing|type (hints?|annotations?)"
-                     r"|whitespace|indent\w*|pep ?-?8|changelog|formatting|style|tests?|testsuite|refactor\w*|rename\w*|merge)\b", re.IGNORECASE)
+                     r"|whitespace|indent\w*|pep ?-?8|changelog|formatting|style|tests?|testsuite|refactor\w*|rename\w*|merge|fixup)\b", re.IGNORECASE)
 COMMENT = re.compile(r"\s*(#(?!include|if|define|pragma)|//|/?\*)")
 TEST_FILE = re.compile(r"(^|/)(tests?|testing|specs?|__tests__)/|(^|/)test_|[_.](test|spec)\.\w+$", re.IGNORECASE)
 TEST_START = re.compile(r"\s*((async )?def test|func Test|(it|test|describe)\b|fn \w*test|#\[test\])")
@@ -38,45 +39,48 @@ REASON = re.compile(r"\b(because|so that|in order to|otherwise|to avoid|to preve
 CODE = {glob[1:] for glob in why.CODE_FILES}
 
 
-def lost_lines(old: str, new: str) -> list[int]:
-    """Numbers of the lines of code in `old` whose content is gone from `new`. Moved, reformatted and extended lines aren't lost."""
+def lost_lines(old: str, new: str) -> dict[int, bool]:
+    """The lines of code in `old` whose content is gone from `new`, and whether they were deleted (True) or rewritten (False).
+
+    Moved, reformatted and extended lines aren't lost.
+    """
     before, after = old.splitlines(), new.splitlines()
-    kept = Counter(line.strip() for line in after)
-    lost = []
+    fewer = Counter(line.strip() for line in before) - Counter(line.strip() for line in after)  # a moved line is still there
+    lost = {}
     for op, a, b, c, d in SequenceMatcher(None, before, after, autojunk=False).get_opcodes():
         if op not in ("delete", "replace"):
             continue
         added = Counter(why.tokens("\n".join("+" + line for line in after[c:d]), "+"))
         for n in range(a, b):
             words = Counter(why.tokens("-" + before[n], "-"))
-            if len(re.findall(r"\w", before[n])) >= 4 and not COMMENT.match(before[n]) and not kept[before[n].strip()] and words - added:
-                lost.append(n + 1)
+            if len(re.findall(r"\w", before[n])) >= 4 and not COMMENT.match(before[n]) and fewer[before[n].strip()] and words - added:
+                lost[n + 1] = d - c < (b - a) / 2
     return lost
 
 
-def that_matter(file: str, text: str, lines: list[int]) -> list[int]:
+def that_matter(file: str, text: str, lines: dict[int, bool]) -> dict[int, bool]:
     """In test files, only the start of a test counts: taking away a whole regression test, not editing one."""
     if not TEST_FILE.search(file):
         return lines
     code = text.splitlines()
-    return [n for n in lines if TEST_START.match(code[n - 1])]
+    return {n: deleted for n, deleted in lines.items() if TEST_START.match(code[n - 1])}
 
 
 def weight(repo: Path, c: why.Commit) -> int:
-    """2 for a focused fix, 1 for a commit that explains itself, 0 for one that gives no reason."""
+    """2 for a focused fix, 1 for a commit that explains itself or closes an issue, 0 for one that gives no reason."""
     body = re.sub(r"^[\w-]+: .*$", "", c.body, flags=re.MULTILINE)  # trailers such as "Signed-off-by: ..."
     if TRIVIAL.search(c.subject):
         return 0
-    if (FIX.search(c.subject) or CLOSES.search(body)) and len(why.changed_files(repo, c.sha)) <= FOCUSED:
+    if FIX.search(c.subject) and len(why.changed_files(repo, c.sha)) <= FOCUSED:
         return 2
-    return int(len(body) >= 40 and bool(REASON.search(body) or FIX.search(body)))
+    return int(bool(CLOSES.search(body) or len(body) >= 40 and (REASON.search(body) or FIX.search(body))))
 
 
-def reasons(repo: Path, file: str, lines: list[int], rev: str = "") -> list[tuple[int, why.Commit, list[int]]]:
+def reasons(repo: Path, file: str, lines: dict[int, bool], rev: str = "") -> list[tuple[int, why.Commit, list[int]]]:
     """The commits with a reason that these lines came from, looking past clean-ups and moves: (weight, commit, lines)."""
     if not lines:
         return []
-    spans = [flag for n in lines[:400] for flag in ("-L", f"{n},{n}")]
+    spans = [flag for n in list(lines)[:400] for flag in ("-L", f"{n},{n}")]
     blamed = re.findall(r"^([0-9a-f]{40}) \d+ (\d+)", why.git(repo, *why.BLAME, *spans, *([rev] if rev else []), "--", file), re.MULTILINE)
     groups: dict[str, list[int]] = {}
     for sha, n in blamed:
@@ -85,13 +89,16 @@ def reasons(repo: Path, file: str, lines: list[int], rev: str = "") -> list[tupl
     biggest = sorted(groups.values(), key=len, reverse=True)[:MAX_COMMITS * 2]
 
     def origin(numbers: list[int]) -> why.Commit | None:
-        return next((c for c in why.why_line(repo, file, numbers[0], 4, rev) if not c.cosmetic and not c.moved_from), None)
+        return next((c for c in why.why_line(repo, file, numbers[0], 4, rev)
+                     if not c.cosmetic and (not c.moved_from or FIX.search(c.subject))), None)  # a fix can move code too
 
     found: dict[str, tuple[int, why.Commit, list[int]]] = {}
     with ThreadPoolExecutor(4) as pool:
         for commit, numbers in zip(pool.map(origin, biggest), biggest):
             if commit and (strength := weight(repo, commit)):
-                found.setdefault(commit.sha, (strength, commit, []))[2].extend(numbers)
+                strength = min(strength, 1 + any(lines[n] for n in numbers))
+                before = found.get(commit.sha, (0, commit, []))
+                found[commit.sha] = (max(strength, before[0]), commit, before[2] + numbers)
     return sorted(found.values(), key=lambda x: (-x[0], -len(x[2])))[:MAX_COMMITS]
 
 
@@ -115,7 +122,7 @@ def after_edit(text: str, tool: str, args: dict) -> str | None:
 
 
 def seen_before(session: str) -> Path:
-    """Where the commits already shown in this session are kept, so that each one interrupts at most once."""
+    """Where the commits already shown in this session are kept, so that each one is told once and holds once at most."""
     return Path(tempfile.gettempdir()) / f"why-{hashlib.sha256(session.encode()).hexdigest()[:20]}.json"
 
 
@@ -141,11 +148,11 @@ def hook(event: dict) -> dict | None:
     """The answer to a PreToolUse event of Claude Code. None lets the edit through without a word."""
     changes = in_edit(event["tool_name"], event["tool_input"], event.get("cwd", "."))
     memory = seen_before(event.get("session_id", ""))
-    seen = json.loads(memory.read_text()) if changes and memory.exists() else []
-    changes = [(file, new) for file, found in changes if (new := [x for x in found if x[1].sha not in seen])]
+    seen = json.loads(memory.read_text()) if changes and memory.exists() else {}
+    changes = [(file, new) for file, found in changes if (new := [x for x in found if seen.get(x[1].sha, 0) < x[0]])]
     if not changes:
         return None
-    memory.write_text(json.dumps(seen + [c.sha for _, found in changes for _, c, _ in found]))
+    memory.write_text(json.dumps(seen | {c.sha: strength for _, found in changes for strength, c, _ in found}))
     evidence = why.quoted("\n\n".join(describe(file, found) for file, found in changes[:MAX_COMMITS]), secrets.token_hex(8))
     if any(strength == 2 for _, found in changes for strength, *_ in found):
         return {"permissionDecision": "deny", "permissionDecisionReason": (

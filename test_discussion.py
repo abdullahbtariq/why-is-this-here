@@ -100,3 +100,32 @@ def test_explains_what_went_wrong(repo, github):
 def test_understands_github_addresses(repo, url):
     subprocess.run(["git", "-C", str(repo), "remote", "set-url", "origin", url], check=True)
     assert discussion.github_name(repo) == "a/b"
+
+
+def test_saved_issues_improve_the_search(repo, monkeypatch):
+    issues = [{"number": n, "title": f"Issue {n}", "body": None, "updated_at": f"2024-01-01T00:{n // 60:02}:{n % 60:02}Z"}
+              for n in range(1, 251)]
+    issues[4] |= {"title": "Phishing", "body": "Customers clicked a forged address <!-- hidden -->"}
+    issues[6] |= {"title": "Be strict", "body": "Fixes #5", "pull_request": {}}
+    asked = []
+
+    def urlopen(request, timeout):
+        asked.append(request.full_url)
+        query = dict(part.split("=") for part in request.full_url.partition("?")[2].split("&"))
+        if query["since"].startswith("1970"):  # as GitHub does
+            return io.BytesIO(b"[]")
+        found = sorted((i for i in issues if i["updated_at"] >= query["since"]), key=lambda i: i["updated_at"])
+        start = 100 * (int(query["page"]) - 1)
+        return io.BytesIO(json.dumps(found[start:start + 100]).encode())
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    assert why.search(repo, "forged") == []
+    assert discussion.save_issues(repo) == 250 and len(asked) == 3
+    issues[0]["updated_at"] = "2024-02-01T00:00:00Z"
+    assert discussion.save_issues(repo) == 250 and len(asked) == 4  # only what is new
+    why.index.cache_clear()
+    assert "#7" in why.search(repo, "forged")[0].subject  # the pull request names the issue
+    assert why.search(repo, "hidden") == []
+    for i in issues:
+        i["updated_at"] = "2024-03-01T00:00:00Z"  # many changed in the same second
+    assert discussion.save_issues(repo) == 250

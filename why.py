@@ -8,6 +8,7 @@
   python why.py uninstall                 take that out again
   python why.py mcp [repo]                the MCP server that `install` registers
   python why.py hook                      the check that `install` runs before each edit
+  python why.py issues                    save the text of this repo's GitHub issues once, which improves the search a lot
   python why.py embed                     only with WHY_MODEL: compute embeddings with a larger model in Ollama
 """
 from __future__ import annotations
@@ -39,6 +40,7 @@ CODE_FILES = ["*.py", "*.pyi", "*.pyx", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp", 
 CODE_WORDS = 300  # per commit, most frequent first, so that huge commits don't match everything
 MEANING_WEIGHT = 0.5 if vectors.MODEL else 0.4  # the rest goes to words. Chosen with `python eval.py tune`
 CANDIDATES = 200  # results taken from each kind of search before joining them
+ISSUES = 4  # per commit, linked from its message or from the pull request it names
 CODE_COMMITS = 50_000  # only the newest ones, so that a first search can't run for many minutes
 
 
@@ -321,16 +323,42 @@ def add_code_words(place: Path | str, repo: Path, shas: list[str]) -> dict[str, 
     return have
 
 
+def linked_issues(repo: Path, commits: list[Commit]) -> dict[str, list[str]]:
+    """The text of the GitHub issues and pull requests that each commit mentions, if `issues` has saved them.
+
+    People describe a problem there in their own words, before anyone knows which code is to blame.
+    """
+    path = git_path(repo, "why/issues.sqlite")
+    if not path.exists():
+        return {}
+    try:
+        with closing(sqlite3.connect(path, timeout=60)) as db:
+            saved = {n: rest for n, *rest in db.execute("SELECT number, title, body, pull FROM issues")}
+    except sqlite3.DatabaseError:  # damaged: search without it
+        return {}
+    found = {}
+    for c in commits:
+        numbers = []
+        for n in map(int, re.findall(r"#(\d{1,9})\b", f"{c.subject}\n{c.body}")):
+            numbers.append(n)
+            if n in saved and saved[n][2]:
+                numbers += map(int, re.findall(r"#(\d{1,9})\b", saved[n][1])[:3])
+        if texts := [f"{saved[n][0]}\n{saved[n][1][:600]}" for n in dict.fromkeys(numbers) if n in saved][:ISSUES]:
+            found[c.sha] = texts
+    return found
+
+
 @lru_cache(maxsize=4)
 def index(repo: Path, head: str, with_code: bool = True) -> sqlite3.Connection:
     """In-memory full-text index. Keyed on HEAD, so a new commit rebuilds it."""
     db = sqlite3.connect(":memory:", check_same_thread=False)
     db.execute("CREATE VIRTUAL TABLE commits USING fts5("
-               "sha UNINDEXED, date UNINDEXED, author UNINDEXED, subject, body, files, code, tokenize='porter')")
+               "sha UNINDEXED, date UNINDEXED, author UNINDEXED, subject, body, files, code, issues, tokenize='porter')")
     log = parse_log(git(repo, "log", "--name-only", f"--format={FIELDS}", head, "--"))
     code = saved_code_words(repo, [c.sha for c in log]) if with_code else {}
-    db.executemany("INSERT INTO commits VALUES (?,?,?,?,?,?,?)",
-                   ((c.sha, c.date, c.author, c.subject, c.body, c.detail, code.get(c.sha, "")) for c in log))
+    issues = linked_issues(repo, log) if with_code else {}
+    db.executemany("INSERT INTO commits VALUES (?,?,?,?,?,?,?,?)", (
+        (c.sha, c.date, c.author, c.subject, c.body, c.detail, code.get(c.sha, ""), "\0".join(issues.get(c.sha, []))) for c in log))
     db.commit()
     return db
 
@@ -356,7 +384,7 @@ def to_embed(repo: Path, head: str) -> dict[str, str]:
 
 
 def by_words(db: sqlite3.Connection, query: str, limit: int, title_weight: int = 2) -> list[tuple[str, float]]:
-    """BM25 over subject, body, file paths and changed code. Commit ids and scores, best first."""
+    """BM25 over subject, body, file paths, changed code and linked issues. Commit ids and scores, best first."""
     words = re.findall(r"\w+", query)
     if not words:
         raise WhyError("the search needs at least one word")
@@ -367,8 +395,11 @@ def by_words(db: sqlite3.Connection, query: str, limit: int, title_weight: int =
 @lru_cache(maxsize=4)
 def meanings(repo: Path, head: str) -> tuple[list[str], np.ndarray]:
     """A vector for each commit from the built-in model. Fast enough to make when needed, so it isn't saved."""
-    texts = to_embed(repo, head)
-    return list(texts), vectors.average(list(texts.values()))
+    texts = list(to_embed(repo, head).items())
+    # A linked issue gets a vector of its own, and counts for its commit. Mixed into the commit's vector, it would get lost.
+    texts += [(sha, issue) for sha, issues in index(repo, head).execute("SELECT sha, issues FROM commits WHERE issues != ''")
+              for issue in issues.split("\0")]
+    return [sha for sha, _ in texts], vectors.average([text for _, text in texts])
 
 
 def by_meaning(repo: Path, head: str, query: str, limit: int) -> list[tuple[str, float]]:
@@ -534,6 +565,10 @@ def main(argv: list[str]) -> None:
         case ["check", *base] if len(base) < 2:
             import guard
             print(visible(guard.report(repo_root(Path(".")), *(base or ["HEAD"]))))
+        case ["issues"]:
+            import discussion
+            root = repo_root(Path("."))
+            print(f"All {discussion.save_issues(root)} issues and pull requests are saved in this repo's .git/why folder. Restart Claude Code to search them")
         case ["discuss", sha]:
             import discussion
             print(visible(discussion.read(repo_root(Path(".")), sha)))

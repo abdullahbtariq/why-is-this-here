@@ -172,4 +172,9 @@ def nearest(shas: list[str], vectors: np.ndarray, question: np.ndarray, limit: i
     if not shas:
         return []
     scores = vectors @ question
-    return [(shas[i], float(scores[i])) for i in np.argsort(-scores)[:limit]]
+    best: dict[str, float] = {}
+    for i in np.argsort(-scores):
+        best.setdefault(shas[i], float(scores[i]))  # a commit can have several vectors: the closest one counts
+        if len(best) == limit:
+            break
+    return list(best.items())
