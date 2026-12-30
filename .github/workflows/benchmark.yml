@@ -14,7 +14,12 @@ jobs:
   score:
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [all-minilm, "qwen3-embedding:0.6b"]
     env:
+      WHY_MODEL: ${{ matrix.model }}
       REF: ${{ github.ref_name }}
       INPUT: ${{ inputs.step }}
     steps:
@@ -28,7 +33,7 @@ jobs:
         run: |
           curl -fs http://localhost:11434/api/version || (nohup ollama serve > ollama.log 2>&1 &)
           curl -fs --retry 20 --retry-delay 2 --retry-all-errors http://localhost:11434/api/version
-          ollama pull "$(python -c 'import vectors; print(vectors.MODEL)')"
+          ollama pull "$WHY_MODEL"
       - name: Get the projects and embed their commits
         run: |
           STEP="${INPUT:-${REF#benchmark-}}"

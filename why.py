@@ -29,7 +29,7 @@ MAX_DIFF = 1500
 CODE_FILES = ["*.py", "*.pyi", "*.pyx", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp", "*.cs", "*.go", "*.java", "*.js", "*.jsx", "*.kt",
               "*.php", "*.rb", "*.rs", "*.scala", "*.sh", "*.sql", "*.swift", "*.ts", "*.tsx"]
 CODE_WORDS = 300  # per commit, most frequent first, so that huge commits don't match everything
-MEANING_WEIGHT = 0.4  # the rest goes to words. Chosen with `python eval.py tune`
+MEANING_WEIGHT = 0.5  # the rest goes to words. Chosen with `python eval.py tune`
 CANDIDATES = 200  # results taken from each kind of search before joining them
 CODE_COMMITS = 50_000  # only the newest ones, so that a first search can't run for many minutes
 

@@ -27,6 +27,8 @@ Claude would type into the search tool when given that question (assistant).
 Round 4 is urllib3, ripgrep, sidekiq and prometheus: one project each in Python, Rust, Ruby and Go, picked by hand for having a
 changelog written by people that links to issues. Its main results are top 10 in the everyday and assistant wordings, words and
 meaning against words alone, over all four. Its questions were written before the settings were locked, and never changed.
+The default model, all-minilm, gives the main results. qwen3-embedding:0.6b, the best of the five compared on Flask and
+Requests, is scored as a second result with the same settings.
 """
 from __future__ import annotations
 
