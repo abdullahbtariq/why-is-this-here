@@ -1,0 +1,304 @@
+{
+ "Signals support ``async`` subscriber functions.": {
+  "everyday": "Can I use an async function as the handler that gets notified when the app fires an event, like when a request finishes?",
+  "assistant": "signal send async receiver ensure_sync request_finished"
+ },
+ "``helpers.total_seconds()`` is deprecated. Use ``timedelta.total_seconds()`` instead.": {
+  "everyday": "Why am I suddenly getting a deprecation warning from the helper I use to turn a time duration into a number of seconds?",
+  "assistant": "total_seconds helper deprecated DeprecationWarning timedelta seconds"
+ },
+ "A new implementation of context preservation during debugging and testing.": null,
+ "Fix crash when running under PyPy3.": {
+  "everyday": "Why does my web app crash when I run it on PyPy3 instead of the regular Python interpreter?",
+  "assistant": "PyPy crash fix PyPy3 compatibility"
+ },
+ "Mimetype guessing and ETag generation for file-like objects in ``send_file`` has been removed. , :pr`1849`": {
+  "everyday": "Why does sending an in-memory file object as a download no longer work out its content type or add a caching tag for me?",
+  "assistant": "send_file file-like object BytesIO mimetype guessing etag removed"
+ },
+ "Remove previously deprecated code.": null,
+ "``send_file`` passes ``download_name`` even if ``as_attachment=False`` by using ``Content-Disposition: inline``.": {
+  "everyday": "If I give a file a custom name but let the browser display it instead of downloading it, will that name still be used when someone saves it?",
+  "assistant": "send_file download_name Content-Disposition inline filename when as_attachment is False"
+ },
+ "The ``flask`` command entry point is simplified to take advantage of Werkzeug 0.15's better reloader support. This bumps the Werkzeug dependency to >= 0.15.": {
+  "everyday": "Why does upgrading the framework now force me to upgrade Werkzeug too before the command for running my dev server will work?",
+  "assistant": "flask run minimum Werkzeug version bump required run_simple"
+ },
+ "``FLASK_APP`` can be set to an app factory, with arguments if needed, for example ``FLASK_APP=myproject.app:create_app('dev')``.": {
+  "everyday": "Can I point the environment variable for my app at a function that builds it, and pass that function an argument like 'dev'?",
+  "assistant": "FLASK_APP factory function call with string arguments parsing in cli find_app"
+ },
+ "When loading a ``.env`` or ``.flaskenv`` file, the current working directory is no longer changed to the location of the file.": {
+  "everyday": "Why are my relative file paths resolving differently now that loading my env file no longer moves me into the folder it sits in?",
+  "assistant": "load_dotenv no longer changes working directory to .env file location"
+ },
+ "Add route decorators for common HTTP methods. For example, ``@app.post(\"/login\")`` is a shortcut for ``@app.route(\"/login\", methods=[\"POST\"])``.": {
+  "everyday": "Is there a shorter way to declare a URL that only accepts POST than listing the allowed methods every time?",
+  "assistant": "route shortcut decorator app.post for POST method"
+ },
+ "Allow registering new tags with ``TaggedJSONSerializer`` to support storing other types in the session cookie.": {
+  "everyday": "How can I store my own custom object type in the session cookie without it failing to serialize?",
+  "assistant": "session JSON serializer register custom type TaggedJSONSerializer JSONTag"
+ },
+ "``TRAP_BAD_REQUEST_ERRORS`` is enabled by default in debug mode. ``BadRequestKeyError`` has a message with the bad key in debug mode instead of the generic bad request message.": {
+  "everyday": "Why do I now get a detailed error naming the missing form field while developing, when I used to see just a plain Bad Request page?",
+  "assistant": "debug mode BadRequestKeyError show missing form key TRAP_BAD_REQUEST_ERRORS"
+ },
+ "Don't initialize the ``cli`` attribute in the sansio scaffold, but rather in the ``Flask`` concrete class.": {
+  "everyday": "Why does the low-level, I/O-independent base class no longer have the command-line attribute that my subclass or extension expects to find on it?",
+  "assistant": "sansio App base class remove cli attribute AppGroup moved to Flask"
+ },
+ "``Flask.logger`` has been simplified. ``LOGGER_NAME`` and ``LOGGER_HANDLER_POLICY`` config was removed. The logger is always named ``flask.app``. The level is only set on first access, it doesn't check ``Flask.debug`` each time. Only one format is used, not different ones depending on ``Flask.debug``. No handlers are removed, and a handler is only added if no handlers are already configured.": {
+  "everyday": "Why did my app's log output change after upgrading, with my custom logger name ignored and debug mode no longer changing the format or level the way it used to?",
+  "assistant": "app.logger logger_name removed debug format level logging changes create_logger"
+ },
+ "``Flask.__init__`` accepts the ``static_host`` argument and passes it as the ``host`` argument when defining the static route.": {
+  "everyday": "How do I make my static files be served only on a particular hostname or subdomain when I create the app?",
+  "assistant": "static_host host_matching subdomain static route Flask constructor"
+ },
+ "Fix a ``ValueError`` caused by invalid ``Range`` requests in some cases.": {
+  "everyday": "Why does my server throw a ValueError when a client sends a weird header asking for only part of a file?",
+  "assistant": "send_file Range request header ValueError 416 invalid range"
+ },
+ "The development server uses threads by default.": {
+  "everyday": "Does the local development server handle more than one request at the same time by default?",
+  "assistant": "development server threaded enabled by default app.run"
+ },
+ "Template auto reloading will honor debug mode even if ``Flask.jinja_env`` was already accessed.": {
+  "everyday": "Why don't my template edits show up in debug mode if my code touched the template environment during setup?",
+  "assistant": "jinja_env accessed during setup TEMPLATES_AUTO_RELOAD debug templates not reloading"
+ },
+ "Add ``SessionInterface.get_cookie_name`` to allow setting the session cookie name dynamically.": {
+  "everyday": "How can I pick the session cookie's name on the fly, for example a different one depending on the incoming request?",
+  "assistant": "SessionInterface get_cookie_name method session cookie name per request"
+ },
+ "Auto-detect zero-argument app factory called ``create_app`` or ``make_app`` from ``FLASK_APP``.": {
+  "everyday": "Do I have to spell out the name of my setup function when launching from the command line, if it takes no arguments and has a conventional name?",
+  "assistant": "cli find app factory create_app make_app without arguments auto-detect"
+ },
+ "Allow custom CLIs using ``FlaskGroup`` to set the debug flag without it always being overwritten based on environment variables.": {
+  "everyday": "Why does my custom command-line tool keep overwriting the debug setting I chose with whatever the environment variables say?",
+  "assistant": "FlaskGroup set_debug_flag overwrites app.debug from FLASK_DEBUG environment variable"
+ },
+ "The ``encoding`` option to JSON functions is deprecated.": {
+  "everyday": "Why am I getting a deprecation warning when I pass a character encoding while converting data to or from JSON?",
+  "assistant": "JSON dumps loads encoding argument deprecated DeprecationWarning"
+ },
+ "Allow custom Jinja environment subclasses.": {
+  "everyday": "Can I swap in my own subclass of the template environment and have the app actually use it?",
+  "assistant": "jinja_environment class attribute create_jinja_environment custom Environment subclass"
+ },
+ "Added ``Flask.test_cli_runner`` to create a Click runner that can invoke Flask CLI commands for testing.": {
+  "everyday": "How can I run my app's custom terminal commands from inside my tests and check what they print?",
+  "assistant": "test_cli_runner FlaskCliRunner invoke custom commands output"
+ },
+ "Clearer error message when ``render_template`` and ``render_template_string`` are used outside an application context.": {
+  "everyday": "Why do I get such a confusing error when I try to render an HTML page from a plain script or background job where my web app isn't active?",
+  "assistant": "Working outside of application context error message render_template"
+ },
+ "Support nesting blueprints. :issue:`593, 1548`,": {
+  "everyday": "Can I put a group of routes inside another group of routes, so the URL prefixes stack up?",
+  "assistant": "nested blueprints register_blueprint on a blueprint url_prefix"
+ },
+ "All teardown callbacks are called, even if any raise an error.": {
+  "everyday": "If one of my cleanup functions throws an exception at the end of a request, why do the other ones never run, leaving connections open?",
+  "assistant": "do_teardown_request teardown callbacks raising exception, remaining callbacks still called"
+ },
+ "``jsonify`` supports ``dataclass`` objects.": {
+  "everyday": "Why do I get a 'not JSON serializable' error when I return an object made with `@dataclass` as a JSON response?",
+  "assistant": "JSON provider default serialize dataclasses dataclasses.asdict"
+ },
+ "Add ``Config.from_file`` to load config using arbitrary file loaders, such as ``toml.load`` or ``json.load``. ``Config.from_json`` is deprecated in favor of this.": {
+  "everyday": "How can I load my app's settings from a TOML file, not just a JSON or Python one?",
+  "assistant": "config from_file load TOML tomllib"
+ },
+ "Drop support for Python 3.8.": {
+  "everyday": "Why does pip refuse to install the latest version on my Python 3.8 machine?",
+  "assistant": "requires-python drop Python 3.8 support"
+ },
+ "Updated documentation theme to make docs look better in small windows.": {
+  "everyday": "Why is the documentation site so awkward to read when I shrink my browser window?",
+  "assistant": "docs theme CSS responsive layout narrow screen"
+ },
+ "Mark sans-io base class as being able to handle views that return ``AsyncIterable``. This is not accurate for Flask, but makes typing easier for Quart.": {
+  "everyday": "Why does my type checker complain when my view returns an async generator in an async framework built on top of Flask?",
+  "assistant": "ensure_sync async generator view return type typing ResponseReturnValue AsyncIterable"
+ },
+ "Added the ``JSONIFY_MIMETYPE`` configuration variable.": {
+  "everyday": "How do I change the Content-Type header that my JSON responses are sent with?",
+  "assistant": "JSON provider mimetype response Content-Type application/json"
+ },
+ "``flask.testing.make_test_environ_builder()`` has been deprecated in favour of a new class ``flask.testing.EnvironBuilder``.": {
+  "everyday": "Why am I getting a deprecation warning from the helper I use to build a fake request environment in my tests?",
+  "assistant": "EnvironBuilder test_request_context deprecation warning"
+ },
+ "A catch-all error handler registered for ``HTTPException`` will not handle ``RoutingException``, which is used internally during routing. This fixes the unexpected behavior that had been introduced in 1.0.": {
+  "everyday": "Why is my catch-all handler for HTTP errors suddenly swallowing the automatic redirect that adds a trailing slash to URLs?",
+  "assistant": "handle_http_exception RoutingException RequestRedirect HTTPException handler trailing slash"
+ },
+ "Fixed a bug that prevented ``FLASK_APP=foobar/__init__.py`` from working.": {
+  "everyday": "Why does the command line fail to start my app when I point the environment variable at my package's `__init__.py` file?",
+  "assistant": "FLASK_APP path to __init__.py prepare_import package module name cli"
+ },
+ "Drop support for Python 3.6.": {
+  "everyday": "Why can't I install the newest release on Python 3.6?",
+  "assistant": "python_requires drop Python 3.6 support"
+ },
+ "When using the test client as a context manager (``with client:``), all preserved request contexts are popped when the block exits, ensuring nested contexts are cleaned up correctly.": {
+  "everyday": "Why is old request data still hanging around after my `with` block ends in a test where I made several requests?",
+  "assistant": "test client with block preserve context multiple requests teardown pop preserved contexts"
+ },
+ "``SessionInterface.get_expiration_time`` uses a timezone-aware value.": {
+  "everyday": "Why do I get an error about comparing naive and aware datetimes when working with when my session cookie expires?",
+  "assistant": "session cookie expiration datetime timezone aware utc get_expiration_time"
+ },
+ "Allow IP address as exact session cookie domain.": {
+  "everyday": "Why doesn't my login session stick when I set the cookie domain to a bare IP address like 192.168.1.10?",
+  "assistant": "SESSION_COOKIE_DOMAIN IP address get_cookie_domain"
+ },
+ "The ``app.got_first_request`` property is deprecated.": {
+  "everyday": "Why am I getting a deprecation warning when I check whether my app has already handled its first request?",
+  "assistant": "got_first_request deprecated"
+ },
+ "Removed error handler caching because it caused unexpected results for some exception inheritance hierarchies. Register handlers explicitly for each exception if you want to avoid traversing the MRO.": {
+  "everyday": "Why does my app sometimes pick the wrong error handler for an exception that inherits from other exception classes?",
+  "assistant": "_find_error_handler exception class hierarchy MRO"
+ },
+ "``RequestContext.copy`` includes the current session object in the request context copy. This prevents ``session`` pointing to an out-of-date object.": {
+  "everyday": "Why does my background thread see stale login session data after I copy the current request over to it?",
+  "assistant": "copy_current_request_context session copied to thread"
+ },
+ "``flask.ext`` is now deprecated.": {
+  "everyday": "Why am I suddenly getting a deprecation warning on `from flask.ext.sqlalchemy import SQLAlchemy`?",
+  "assistant": "flask.ext extension import deprecation warning ExtDeprecationWarning"
+ },
+ "The request context does route matching before opening the session. This could allow a session interface to change behavior based on ``request.endpoint``.": {
+  "everyday": "Why can't my custom session code tell which route was requested at the time it loads the session?",
+  "assistant": "RequestContext push open_session before match_request url_rule"
+ },
+ "``Request.get_json`` no longer accepts arbitrary encodings. Incoming JSON should be encoded using UTF-8 per :rfc:`8259`, but Flask will autodetect UTF-8, -16, or -32.": {
+  "everyday": "Why does reading the JSON body fail when a client sends it encoded as Latin-1?",
+  "assistant": "request get_json charset encoding latin-1 decode JSON body"
+ },
+ "Add ``stream_template`` and ``stream_template_string`` functions to render a template as a stream of pieces.": {
+  "everyday": "How can I send a very large HTML page to the browser bit by bit instead of building the whole thing in memory first?",
+  "assistant": "stream_template streaming large template response"
+ },
+ "Use the ``SERVER_NAME`` config if it is present as default values for ``app.run``. ,": {
+  "everyday": "Why does my local development server ignore the host and port I put in my settings and start on the default address instead?",
+  "assistant": "app.run SERVER_NAME host port default development server"
+ },
+ "``Cookie`` is added to the response's ``Vary`` header if the session is accessed at all during the request (and not deleted).": {
+  "everyday": "Why is my caching proxy treating a page as different for each visitor when my view only reads who is logged in and never changes anything?",
+  "assistant": "session accessed flag sets Vary: Cookie header when session is only read"
+ },
+ "``Flask.__init__`` accepts the ``host_matching`` argument and sets it on ``Flask.url_map``.": {
+  "everyday": "How can I make my app route requests to different views depending on the full domain name they came in on?",
+  "assistant": "host_matching option to route by full domain name in app url_map"
+ },
+ "Add ``Config.from_prefixed_env()`` to load config values from environment variables that start with ``FLASK_`` or another prefix. This parses values as JSON by default, and allows setting keys in nested dicts.": {
+  "everyday": "Is there a way to have settings picked up automatically from my shell's environment, with numbers and booleans coming through as real types instead of strings?",
+  "assistant": "config from_prefixed_env load environment variables parsed with json loads"
+ },
+ "Add an ``--extra-files`` option to the ``flask run`` CLI command to specify extra files that will trigger the reloader on change.": {
+  "everyday": "How do I get the development server to restart when I edit a YAML file or something else that isn't Python code?",
+  "assistant": "run --extra-files option reloader watch additional non-Python files"
+ },
+ "Revert a behavior change that made the dev server crash instead of returning an Internal Server Error.": {
+  "everyday": "Why does my local server now completely fall over on an unhandled error instead of just showing a 500 page?",
+  "assistant": "PROPAGATE_EXCEPTIONS debug mode unhandled exception re-raised by development server instead of 500 response"
+ },
+ "Blueprints gained ``Blueprint.json_encoder`` and ``Blueprint.json_decoder`` attributes to override the app's encoder and decoder.": {
+  "everyday": "Can one section of my app turn objects into JSON differently from the rest of it?",
+  "assistant": "json provider per blueprint json_encoder json_decoder override"
+ },
+ "Added ``SESSION_COOKIE_SAMESITE`` to control the ``SameSite`` attribute on the session cookie.": {
+  "everyday": "How do I stop the browser from sending my login cookie along with requests that come from other websites?",
+  "assistant": "SESSION_COOKIE_SAMESITE config option for session cookie"
+ },
+ "``send_from_directory`` now raises BadRequest if the filename is invalid on the server OS.": {
+  "everyday": "Why am I getting a 400 Bad Request instead of a 404 when someone asks to download a file with weird characters in its name?",
+  "assistant": "send_from_directory invalid filename characters raises BadRequest instead of NotFound safe_join"
+ },
+ "Restructure the code such that the Flask (app) and Blueprint classes have Sans-IO bases.": {
+  "everyday": "Is there a way to reuse the core of the framework for an async or custom server without pulling in all the parts that do the actual reading and writing of requests?",
+  "assistant": "sansio base App and Blueprint classes separated from IO request handling"
+ },
+ "Subdomain matching is disabled by default and setting ``SERVER_NAME`` does not implicitly enable it. It can be enabled by passing ``subdomain_matching=True`` to the ``Flask`` constructor.": {
+  "everyday": "Why did my routes for things like api.example.com stop matching even though I've told the app what its domain is?",
+  "assistant": "subdomain_matching SERVER_NAME subdomain routes no longer match"
+ },
+ "Add ``json`` keyword argument for the test client request methods. This will dump the given object as JSON and set the appropriate content type.": {
+  "everyday": "Is there a shortcut for sending a JSON body in my tests without converting it to a string and setting the content type header myself?",
+  "assistant": "test client json argument sets body and application/json content type"
+ },
+ "Correct type for ``path`` argument to ``send_file``.": {
+  "everyday": "Why does my type checker complain about the file location I pass when sending a file back to the user, even though the code runs fine?",
+  "assistant": "send_file path_or_file type annotation os.PathLike typing fix"
+ },
+ "Turn on autoescape for ``flask.templating.render_template_string`` by default.": {
+  "everyday": "Why are my HTML tags showing up as literal text when I build a page from a template held in a Python string?",
+  "assistant": "render_template_string autoescape enabled for string templates"
+ },
+ "``helpers.safe_join`` is deprecated. Use ``werkzeug.utils.safe_join`` instead.": {
+  "everyday": "Why am I suddenly getting a deprecation warning on the line where I combine an upload folder with a user-supplied filename?",
+  "assistant": "safe_join deprecated in flask.helpers, moved to werkzeug.utils"
+ },
+ "Support passing a ``pathlib.Path`` to ``static_folder``.": {
+  "everyday": "Can I give the location of my CSS and images folder as a path object instead of a plain string?",
+  "assistant": "static_folder template_folder accept pathlib.Path os.PathLike"
+ },
+ "Error handling will try handlers registered for ``blueprint, code``, ``app, code``, ``blueprint, exception``, ``app, exception``.": {
+  "everyday": "If I have an error handler for one section of my site and another for the whole app, which one wins when something goes wrong?",
+  "assistant": "error handler lookup order blueprint handler vs application handler precedence"
+ },
+ "Pin Werkzeug to < 1.0.0.": {
+  "everyday": "Why did a fresh install of my old project start breaking with import errors after the underlying web library put out its 1.0 release?",
+  "assistant": "Werkzeug 1.0 ImportError removed imports, pin dependency versions in setup.py"
+ },
+ "The ``flask run`` command no longer fails if Python is not built with SSL support. Using the ``--cert`` option will show an appropriate error message.": {
+  "everyday": "Why does starting the development server crash on my machine, whose Python was compiled without HTTPS support, when I'm not even using HTTPS?",
+  "assistant": "run_simple ssl module unavailable crash dev server Python compiled without SSL ssl_context None"
+ },
+ "``json.htmlsafe_dumps`` and ``json.htmlsafe_dump`` are deprecated, the function is built-in to Jinja now.": {
+  "everyday": "Why do I get a deprecation warning when I use the helper that makes JSON safe to drop inside a script tag?",
+  "assistant": "htmlsafe_dumps deprecation warning flask.json moved to Jinja tojson"
+ },
+ "Update Click dependency to >= 8.0.": {
+  "everyday": "Why does pip report a version conflict over the command-line library after I upgrade, when another of my packages needs a release older than 8?",
+  "assistant": "bump minimum click version to 8 in setup.py install_requires"
+ },
+ "Error handlers for ``InternalServerError`` or ``500`` will always be passed an instance of ``InternalServerError``. If they are invoked due to an unhandled exception, that original exception is now available as ``e.original_exception`` rather than being passed directly to the handler. The same is true if the handler is for the base ``HTTPException``. This makes error handler behavior more consistent.": {
+  "everyday": "Why does my 500 handler receive a generic server error object instead of the actual exception my code raised?",
+  "assistant": "InternalServerError original_exception passed to 500 error handler"
+ },
+ "Make ``flask.safe_join`` able to join multiple paths like ``os.path.join``": {
+  "everyday": "How can I safely combine a base directory with several user-supplied path pieces in one call?",
+  "assistant": "safe_join multiple untrusted path components *pathnames"
+ },
+ "Fix type annotation for ``json.loads``, it accepts str or bytes.": {
+  "everyday": "Why does my type checker reject passing raw bytes to the JSON parsing function when it works at runtime?",
+  "assistant": "json loads type annotation accept str or bytes"
+ },
+ "``send_file`` sets ``conditional=True`` and ``max_age=None`` by default. ``Cache-Control`` is set to ``no-cache`` if ``max_age`` is not set, otherwise ``public``. This tells browsers to validate conditional requests instead of using a timed cache.": {
+  "everyday": "Why is the browser now checking back with my server every time for a downloaded file instead of just using its cached copy for a while?",
+  "assistant": "send_file max_age default None SEND_FILE_MAX_AGE_DEFAULT conditional requests instead of 12 hour cache"
+ },
+ "Support passing a ``EnvironBuilder`` or ``dict`` to ``test_client.open``.": {
+  "everyday": "Can I build up a fake request as a dictionary or an object first and then hand the whole thing to my test client?",
+  "assistant": "test client open accepts EnvironBuilder or environ dict as argument"
+ },
+ "Show warning when session cookie domain is a bare hostname or an IP address, as these may not behave properly in some browsers, such as Chrome.": {
+  "everyday": "Why am I getting a warning about my session cookie domain when I set it to an IP address or a plain machine name with no dots?",
+  "assistant": "SESSION_COOKIE_DOMAIN warning IP address dotless hostname get_cookie_domain"
+ },
+ "Pass ``--cert`` and ``--key`` options to ``flask run`` to run the development server over HTTPS.": {
+  "everyday": "How can I get my local development server to run over HTTPS using my own certificate and private key?",
+  "assistant": "run_command --cert --key ssl_context HTTPS development server cli.py"
+ },
+ "``MethodView`` subclasses inherit method handlers from base classes.": {
+  "everyday": "If I subclass one of my class-based views, will the child still respond to the GET and POST methods I defined on the parent?",
+  "assistant": "MethodView __init_subclass__ inherit methods from parent class views.py"
+ }
+}

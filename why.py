@@ -29,7 +29,8 @@ MAX_DIFF = 1500
 CODE_FILES = ["*.py", "*.pyi", "*.pyx", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp", "*.cs", "*.go", "*.java", "*.js", "*.jsx", "*.kt",
               "*.php", "*.rb", "*.rs", "*.scala", "*.sh", "*.sql", "*.swift", "*.ts", "*.tsx"]
 CODE_WORDS = 300  # per commit, most frequent first, so that huge commits don't match everything
-MEANING_WEIGHT = 0.25  # against 1 for words. Chosen with `python eval.py tune`
+MEANING_WEIGHT = 0.4  # the rest goes to words. Chosen with `python eval.py tune`
+CANDIDATES = 200  # results taken from each kind of search before joining them
 CODE_COMMITS = 50_000  # only the newest ones, so that a first search can't run for many minutes
 
 
@@ -329,32 +330,47 @@ def git_path(repo: Path, name: str) -> Path:
 
 def vector_cache(repo: Path) -> Path:
     name = re.sub(r"\W+", "-", vectors.MODEL)
-    return git_path(repo, f"why/{name}.npz")
+    return git_path(repo, f"why/{name}-code.npz")  # "code", because older versions saved vectors of the messages only
 
 
-def by_words(db: sqlite3.Connection, query: str, limit: int, title_weight: int = 2) -> list[str]:
-    """BM25 over subject, body, file paths and changed code."""
+def to_embed(repo: Path) -> dict[str, str]:
+    """For each commit, the text its vector is made from: the message, some file paths and the commonest code words."""
+    if is_shallow(repo):  # the oldest commit's changes are wrong here, and its vector would stay saved after a full fetch
+        raise WhyError("this is a shallow clone. Run `git fetch --unshallow` before `embed`")
+    texts = {}
+    for sha, subject, body, files, code in index(repo, git(repo, "rev-parse", "HEAD").strip()).execute(
+            "SELECT sha, subject, body, files, code FROM commits"):
+        names = re.sub(r"_+|(?<=[a-z0-9])(?=[A-Z])", " ", " ".join(code.split()[:80]))  # a model reads words better than names
+        texts[sha] = f"{subject}\n{body[:300]}\n{' '.join(files.split()[:5])}\n{names}"
+    return texts
+
+
+def by_words(db: sqlite3.Connection, query: str, limit: int, title_weight: int = 2) -> list[tuple[str, float]]:
+    """BM25 over subject, body, file paths and changed code. Commit ids and scores, best first."""
     words = re.findall(r"\w+", query)
     if not words:
         raise WhyError("the search needs at least one word")
-    rows = db.execute("SELECT sha FROM commits WHERE commits MATCH ? ORDER BY bm25(commits, 0, 0, 0, ?) LIMIT ?",
-                      (" OR ".join(f'"{w}"' for w in words), title_weight, limit))
-    return [sha for sha, in rows]
+    return db.execute("SELECT sha, -bm25(commits, 0, 0, 0, ?) AS score FROM commits WHERE commits MATCH ? "
+                      "ORDER BY score DESC LIMIT ?", (title_weight, " OR ".join(f'"{w}"' for w in words), limit)).fetchall()
 
 
-def fuse(words: list[str], meaning: list[str], meaning_weight: float = MEANING_WEIGHT) -> list[str]:
-    """Reciprocal rank fusion: reward commits that rank well in either list, without comparing raw scores."""
+def fuse(words: list[tuple[str, float]], meaning: list[tuple[str, float]], meaning_weight: float = MEANING_WEIGHT) -> list[str]:
+    """Join two lists of (commit, score), best first. Scores are stretched to 0..1 in each list, so that they compare.
+
+    Unlike joining by rank, this keeps how clear a winner is, and lets a commit that only one search found still rise.
+    """
     scores: Counter[str] = Counter()
-    for ranking, weight in ((words, 1), (meaning, meaning_weight)):
-        for place, sha in enumerate(ranking, 1):
-            scores[sha] += weight / (60 + place)  # 60 is the constant from the original RRF paper
+    for ranking, weight in ((words, 1 - meaning_weight), (meaning, meaning_weight)):
+        for sha, score in ranking:
+            best, worst = ranking[0][1], ranking[-1][1]
+            scores[sha] += weight * ((score - worst) / (best - worst) if best > worst else 1)
     return [sha for sha, _ in scores.most_common()]
 
 
 def search(repo: Path, query: str, limit: int = 20) -> list[Commit]:
     """Search by words, joined with search by meaning if `embed` has been run."""
     db = index(repo, git(repo, "rev-parse", "HEAD").strip())
-    shas = fuse(by_words(db, query, 50), vectors.rank(vector_cache(repo), query, 50))
+    shas = fuse(by_words(db, query, CANDIDATES), vectors.rank(vector_cache(repo), query, CANDIDATES))
     marks = ",".join("?" * len(shas))
     rows = {r[0]: r for r in db.execute(f"SELECT * FROM commits WHERE sha IN ({marks})", shas)}
     # Vectors can include commits from other branches; those have no row here.
@@ -465,7 +481,7 @@ def main(argv: list[str]) -> None:
         case ["embed"]:
             root = repo_root(Path("."))
             try:
-                count = vectors.build(vector_cache(root), parse_log(git(root, "log", f"--format={FIELDS}")))
+                count = vectors.build(vector_cache(root), to_embed(root))
             except ImportError as e:
                 raise WhyError("embeddings need numpy: pip install -r requirements.txt") from e
             except OSError as e:

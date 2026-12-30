@@ -1,0 +1,401 @@
+{
+ "Fixed bug where an extra leading `/` (path separator) could lead urllib3 to unnecessarily reparse the request URI. ()": {
+  "everyday": "Why is my HTTP client doing extra work re-parsing the address when my path accidentally starts with two slashes?",
+  "assistant": "path starting with double slash // in request_url causes URL to be re-parsed with urlparse in adapter"
+ },
+ "Multiple calls to iter\\* fail with unhelpful error. ([\\](), [\\]())": {
+  "everyday": "Why do I get a confusing error when I try to loop over a streamed response body a second time?",
+  "assistant": "iter_content raises StreamConsumedError when content already consumed on second iteration of streamed response"
+ },
+ "`Response.reason` moved from `str | None` to `str` to improve handling for users. ()": {
+  "everyday": "Why does my type checker complain that the status text on a response might be None when I call string methods on it?",
+  "assistant": "Response.reason type annotation str | None"
+ },
+ "Properly handle the case where a server issuing digest authentication challenges provides both auth and auth-int qop-values. (\\)": {
+  "everyday": "Why does logging in with digest authentication fail when the server offers both auth and auth-int as quality-of-protection options?",
+  "assistant": "digest auth qop \"auth,auth-int\" handling in build_digest_header"
+ },
+ "Fixed idna exception leak, wrapping `UnicodeError` with `requests.exceptions.InvalidURL` for URLs with a leading dot (.) in the domain. ()": {
+  "everyday": "Why am I getting a raw UnicodeError instead of an invalid URL error when the hostname in my address starts with a dot?",
+  "assistant": "UnicodeError hostname starting with dot not raising InvalidURL in prepare_url"
+ },
+ "Officially added support for Python 3.10. ()": {
+  "everyday": "Can I use this library on Python 3.10 and expect it to be supported?",
+  "assistant": "python_requires and classifiers Python 3.10 support"
+ },
+ "Requests has officially added support for CPython 3.12 ()": {
+  "everyday": "Is this HTTP library officially supported on Python 3.12?",
+  "assistant": "add Python 3.12 support classifiers and CI test matrix"
+ },
+ "Avoid getting stuck in a loop ([\\]())": null,
+ "Allow usage of urllib3's Retry object with HTTPAdapters (\\)": {
+  "everyday": "How can I pass my own detailed retry policy, with backoff and specific status codes, to the adapter instead of just a number of retries?",
+  "assistant": "HTTPAdapter max_retries accept urllib3 Retry object"
+ },
+ "Requests now defers chunked requests to the urllib3 implementation to improve standardization. ()": {
+  "everyday": "Why does my chunked upload behave differently on the wire after upgrading the library?",
+  "assistant": "chunked request body sending change in adapter send"
+ },
+ "Update CSS for theme (\\)": null,
+ "Support bytearrays when passed as parameters in the `files` argument. (\\)": {
+  "everyday": "Why does my file upload break when the file contents I pass in are a bytearray?",
+  "assistant": "bytearray file data in _encode_files"
+ },
+ "Fix crash with custom method parameter to Session.request (\\)": {
+  "everyday": "Why does my program crash when I send a request through a session with a custom HTTP method?",
+  "assistant": "custom HTTP method crash in Session resolve_redirects or request method upper"
+ },
+ "Update width of buttons and sidebar (\\)": null,
+ "Replace references of Gittip with Gratipay (\\)": null,
+ "Dropped support for Python 3.9 following its end of support. ()": {
+  "everyday": "Why can't I install the latest version of this library on Python 3.9 anymore?",
+  "assistant": "drop Python 3.9 support python_requires"
+ },
+ "Requests now supports charset\\_normalizer 3.x. ()": {
+  "everyday": "Why do I get a dependency conflict or warning when I have version 3 of charset_normalizer installed alongside this library?",
+  "assistant": "charset_normalizer version constraint <4 dependency warning check_compatibility"
+ },
+ "Fixed urllib3 exception leak, wrapping `urllib3.exceptions.InvalidHeader` with `requests.exceptions.InvalidHeader`. ()": {
+  "everyday": "Why does a bad header value throw an error from the underlying urllib3 library that my handler for this library's exceptions doesn't catch?",
+  "assistant": "urllib3 LocationParseError or InvalidHeader not wrapped in requests InvalidHeader exception in adapter send"
+ },
+ "``Response.history`` no longer contains a reference to itself, preventing accidental looping when traversing the history list. ()": {
+  "everyday": "Why does walking through a response's redirect history send my code into an endless loop because the response shows up in its own history?",
+  "assistant": "Response.history includes itself causing infinite loop in resolve_redirects"
+ },
+ "Copy a PreparedRequest's CookieJar more reliably when it is not an instance of RequestsCookieJar. (\\)": {
+  "everyday": "Why do my cookies get lost or cause errors when a prepared request is copied while using a standard library cookie jar?",
+  "assistant": "PreparedRequest copy cookies http.cookiejar.CookieJar _copy_cookie_jar"
+ },
+ "Fixed deserialization bug in JSONDecodeError. ()": {
+  "everyday": "Why does my program blow up when I pickle and unpickle the error raised for an invalid JSON response, such as when passing it between processes?",
+  "assistant": "JSONDecodeError pickle unpickle __reduce__"
+ },
+ "Fixed issue where invalid Windows registry entries caused proxy resolution to raise an exception rather than ignoring the entry. ()": {
+  "everyday": "Why does every request on my Windows machine crash while looking up proxy settings when there's a malformed entry in the registry?",
+  "assistant": "proxy_bypass_registry Windows malformed ProxyOverride entry crash"
+ },
+ "Cap redirect\\_cache size to prevent memory abuse (\\)": {
+  "everyday": "Why does my long-running process keep using more memory as it follows lots of different permanent redirects?",
+  "assistant": "redirect_cache permanent redirects unbounded memory growth"
+ },
+ "Cookie Support (Issue \\)": {
+  "everyday": "How do I send cookies with a request and read the ones the server sends back?",
+  "assistant": "cookies parameter and response.cookies usage"
+ },
+ "Added provisional 3.11 support with current beta build. ()": {
+  "everyday": "Does this library work with the Python 3.11 beta?",
+  "assistant": "Python 3.11 beta support"
+ },
+ "Fixed parsing issue that resulted in the `auth` component being dropped from proxy URLs. ()": {
+  "everyday": "Why is my proxy rejecting me for missing credentials when I put the username and password right in the proxy address?",
+  "assistant": "Proxy-Authorization header from username and password in proxy URL (get_auth_from_url, proxy_headers, 407)"
+ },
+ "Requests no longer incorrectly strips duplicate leading slashes in URI paths. This should address user issues with specific presigned URLs. Note the full fix requires urllib3 2.7.0+. ()": {
+  "everyday": "Why does my presigned download link fail with a signature mismatch when its path starts with two slashes, as if one of them got removed before sending?",
+  "assistant": "path starting with double slash collapsed to single slash in request_url / path_url"
+ },
+ "Clarify how to pass a custom set of CAs ([\\](/))": {
+  "everyday": "How do I make my HTTPS calls trust my company's own set of certificate authorities instead of the default ones?",
+  "assistant": "REQUESTS_CA_BUNDLE CURL_CA_BUNDLE verify custom CA bundle path"
+ },
+ "Requests has officially added support for PyPy 3.9 and 3.10 ()": {
+  "everyday": "Can I officially use this library on PyPy 3.9 or 3.10?",
+  "assistant": "PyPy 3.9 3.10 support in CI test matrix and classifiers"
+ },
+ "Fix multiple `Set-Cookie` headers properly. ([shazow/urllib3\\]())": {
+  "everyday": "Why do some cookies go missing or get mangled when the server sends several cookie-setting headers in one response?",
+  "assistant": "extract_cookies_to_jar multiple Set-Cookie headers MockResponse get_all"
+ },
+ "Changed `headers` input type to MutableMapping and removed `None` from `Request.headers` typing to improve handling for users. ()": {
+  "everyday": "Why does my type checker complain when I pass headers as a dict-like object that isn't an actual dict, or when I add to the headers on a request object I created?",
+  "assistant": "type annotations for headers parameter and Request.headers: Mapping vs dict, MutableMapping"
+ },
+ "Improved proxy parsing for proxy URLs missing a scheme. This will address recent changes to `urlparse` in Python 3.9+. ()": {
+  "everyday": "Why did my proxy address written as just host and port, with no http:// in front, stop working after I upgraded to Python 3.9?",
+  "assistant": "proxy URL without scheme host:port urlparse Python 3.9 prepend_scheme_if_needed"
+ },
+ "FINALLY! Add json parameter for uploads! ([\\]())": {
+  "everyday": "Is there an easier way to send a JSON body in a POST than converting my dictionary to a string and setting the content type myself?",
+  "assistant": "json parameter for POST body sets Content-Type application/json"
+ },
+ "Improved error consistency for malformed header values. ()": {
+  "everyday": "Why do I get different kinds of exceptions depending on what exactly is wrong with a header value I send?",
+  "assistant": "check_header_validity InvalidHeader exception for invalid header value or type"
+ },
+ "Fixed defect in `extract_zipped_paths` which could result in an infinite loop for some paths. ()": {
+  "everyday": "Why does my program hang forever while looking up a certain file path when the library is loaded from inside a zip archive?",
+  "assistant": "extract_zipped_paths infinite loop hang on path inside zip archive"
+ },
+ "Unbreak HTTPDigestAuth handler. Allow new nonces to be negotiated (\\)": {
+  "everyday": "Why does digest authentication keep returning 401 once the server issues a new nonce?",
+  "assistant": "HTTPDigestAuth handle_401 new nonce num_401_calls reset stale"
+ },
+ "Sessions used by the functional API are always closed (\\)": {
+  "everyday": "Are connections left open after I make a one-off call like a simple get without creating a session?",
+  "assistant": "requests.api request uses with Session to close connections"
+ },
+ "Allow Content-Length header to always be overridden (\\)": {
+  "everyday": "Why is the Content-Length I set myself being ignored or replaced?",
+  "assistant": "prepare_content_length overrides user-supplied Content-Length header"
+ },
+ "Restrict requests to HTTP/1.1 and HTTP/1.0 (stop accepting HTTP/0.9) (\\)": {
+  "everyday": "Why does a call to a server that replies using the ancient HTTP/0.9 protocol succeed instead of raising an error?",
+  "assistant": "HTTP/0.9 response accepted instead of raising error"
+ },
+ "Wrap JSON parsing issues in Request's JSONDecodeError for payloads without an encoding to make `json()` API consistent. ()": {
+  "everyday": "Why does catching the library's JSON error miss some bad response bodies, like ones where the server doesn't declare an encoding, and a different exception gets through?",
+  "assistant": "Response.json raises requests JSONDecodeError when encoding is None, guess_json_utf path"
+ },
+ "`verify=True` now reuses a global SSLContext which should improve request time variance between first and subsequent requests. It should also minimize certificate load time on Windows systems when using a Python version built with OpenSSL 3.x. ()": {
+  "everyday": "Why is my first HTTPS request so much slower than the ones after it, especially on Windows?",
+  "assistant": "SSLContext preloaded at import, load_verify_locations slow first HTTPS request on Windows"
+ },
+ "Requests added support for Python 3.15 based on beta1. Downstream projects should be able to start testing prior to its release in October. ()": {
+  "everyday": "Does this library work with Python 3.15 yet, so I can start testing my project on the beta?",
+  "assistant": "Python 3.15 support added to classifiers and CI matrix"
+ },
+ "Updated MissingSchema exception to suggest https scheme rather than http. ()": {
+  "everyday": "When I forget to put the protocol on a URL, why does the error message suggest plain http instead of https?",
+  "assistant": "MissingSchema error message \"Perhaps you meant http://\""
+ },
+ "Properly handle files in HTTPDigestAuth (\\)": {
+  "everyday": "Why does uploading a file to a server with digest authentication send an empty body after the login challenge?",
+  "assistant": "digest auth resend file upload empty body, seek to original position in handle_401"
+ },
+ "Fixed a race condition in zip extraction when using Requests in parallel from zip archive. ()": {
+  "everyday": "Why do I get random file errors when several threads or processes start making requests at once and my app is packaged as a zip?",
+  "assistant": "extract_zipped_paths race condition when multiple threads or processes extract CA bundle, atomic_open"
+ },
+ "Instead of `chardet`, use the MIT-licensed `charset_normalizer` for Python3 to remove license ambiguity for projects bundling requests. If `chardet` is already installed on your machine it will be used instead of `charset_normalizer` to keep backwards compatibility. ()": {
+  "everyday": "Can I bundle this library in my project without the license trouble from its LGPL character-detection dependency?",
+  "assistant": "replace chardet LGPL dependency with charset_normalizer, optional use_chardet_on_py3 extra"
+ },
+ "Added example of how to send multiple files in one request. ([\\](/))": {
+  "everyday": "How do I upload several files in a single POST?",
+  "assistant": "multipart upload of multiple files with files parameter as list of tuples (_encode_files)"
+ },
+ "Requests has started adopting some modern packaging practices. The source files for the projects (formerly `requests`) is now located in `src/requests` in the Requests sdist. ()": {
+  "everyday": "Where did the source code go in the downloaded source tarball, since my build script can't find the package folder at the top level anymore?",
+  "assistant": "move package to src/ layout, sdist source directory"
+ },
+ "Added support for charset-normalizer 2.1.0 ()": {
+  "everyday": "Why am I getting a dependency version conflict or warning after installing version 2.1.0 of charset-normalizer?",
+  "assistant": "charset_normalizer version constraint in setup.py install_requires and compatibility warning check_compatibility"
+ },
+ "The `iter_lines` method on a response now accepts a delimiter with which to split the content (\\)": {
+  "everyday": "How can I read a streaming response split on something other than newlines?",
+  "assistant": "iter_lines delimiter parameter for splitting streamed response"
+ },
+ "Requests now treats `application/json` as `utf8` by default. Resolving inconsistencies between `r.text` and `r.json` output. ()": {
+  "everyday": "Why does the text of a JSON response sometimes come out with garbled accented characters even though parsing the same response as JSON gives the right values?",
+  "assistant": "guess_json_utf response text encoding apparent_encoding json"
+ },
+ "Migrated to a PEP 517 build system using setuptools. ()": null,
+ "Fix how Link headers are parsed using the regular expression library (\\)": {
+  "everyday": "Why are the pagination URLs in a response's Link header being split apart or parsed wrong?",
+  "assistant": "parse_header_links Link header split comma semicolon URL"
+ },
+ "Only catch HTTPErrors in raise\\_for\\_status (\\)": {
+  "everyday": "Why does the call that's supposed to raise on a bad status code swallow or mishandle errors that have nothing to do with the HTTP status?",
+  "assistant": "raise_for_status HTTPError reason decode exception"
+ },
+ "Fixed a bug where some bodies with custom `__getattr__` implementations weren't being properly detected as Iterables. ()": {
+  "everyday": "Why is my custom file-like wrapper object, which forwards attribute lookups to the thing it wraps, not being treated as something that can be iterated over when I send it as the request body?",
+  "assistant": "prepare_body is_stream hasattr __iter__ file-like wrapper __getattr__"
+ },
+ "Fix filename type check for multipart form-data uploads. (\\)": {
+  "everyday": "Why does my multipart file upload lose or mangle the filename when the name I give isn't a plain native string?",
+  "assistant": "_encode_files filename guess_filename basestring bytes multipart"
+ },
+ "Only parse the URL once (\\)": null,
+ "Requests now supports optional use of character detection (`chardet` or `charset_normalizer`) when repackaged or vendored. This enables `pip` and other projects to minimize their vendoring surface area. The `Response.text()` and `apparent_encoding` APIs will default to `utf-8` if neither library is present. ()": {
+  "everyday": "Can I bundle this library inside my own package without also shipping a character-encoding detection dependency, and what encoding will response text use then?",
+  "assistant": "optional chardet charset_normalizer import compat vendoring response.text fallback encoding"
+ },
+ "Improved error text for misnamed `InvalidSchema` and `MissingSchema` exceptions. This is a temporary fix until exceptions can be renamed (Schema->Scheme). ()": {
+  "everyday": "Why do I get such a confusing error message when I forget the http:// at the start of a URL or mistype it?",
+  "assistant": "prepare_url MissingSchema InvalidURL error message No scheme supplied"
+ },
+ "Fixed an issue where an empty netrc entry could cause malformed authentication to be applied to Requests on Python 3.11+. ()": {
+  "everyday": "Why is a weird or broken Authorization header being sent on Python 3.11 when my netrc file has a blank entry for the host?",
+  "assistant": "get_netrc_auth empty entry netrc Python 3.11 Authorization header"
+ },
+ "Fixed bug in length detection where emoji length was incorrectly calculated in the request content-length. ()": {
+  "everyday": "Why is the Content-Length wrong and my request body cut off when I post a string containing emoji?",
+  "assistant": "super_len string utf-8 encode Content-Length body"
+ },
+ "Disable the built-in hostname verification. ([shazow/urllib3\\]())": null,
+ "Fixed regression in Requests 2.26.0 where `Proxy-Authorization` was incorrectly stripped from all requests sent with `Session.send`. ()": {
+  "everyday": "Why is my proxy suddenly rejecting requests with an authentication required error after upgrading, but only when I send a prepared request through a session?",
+  "assistant": "rebuild_proxies Proxy-Authorization header prepared request Session.send"
+ },
+ "Requests no longer outputs password in basic auth usage warning. ()": {
+  "everyday": "Why does the warning about my basic auth credentials print my actual password into the logs?",
+  "assistant": "_basic_auth_str non-string password DeprecationWarning"
+ },
+ "Moved `headers` input type back to `Mapping` to avoid invariance issues with `MutableMapping` and inferred dict types. Users calling `Request.headers.update()` may need to narrow typing in their code. ()": {
+  "everyday": "Why does my type checker complain when I pass a plain dictionary of strings as the headers argument?",
+  "assistant": "headers type annotation Mapping dict[str, str] typing"
+ },
+ "Support for bytestring URLs on Python 3.x ([\\]())": {
+  "everyday": "Why does my request fail on Python 3 when the URL I pass is bytes, like b'http://example.com'?",
+  "assistant": "prepare_url bytes URL decode utf8 str(url) Python 3"
+ },
+ "Fixed test cleanup for CVE-2026-25645 to avoid leaving unnecessary files in the tmp directory. ()": {
+  "everyday": "Why does running the test suite leave extra files behind in my temp directory?",
+  "assistant": "tests temporary files left behind tmpdir extract_zipped_paths"
+ },
+ "Widened `json` input type from `dict` and `list` to `Mapping` and `Sequence`. ()": {
+  "everyday": "Why does my type checker reject a read-only mapping or a tuple when I pass it as the JSON body?",
+  "assistant": "json parameter type annotation Mapping Sequence tuple JsonType"
+ },
+ "Requests added support for Python 3.14t. ()": {
+  "everyday": "Can I use this library on the free-threaded build of Python 3.14?",
+  "assistant": "free-threaded Python 3.14t support classifiers CI"
+ },
+ "Correct redirection introduction ([\\](/))": null,
+ "Handle UnicodeDecodeErrors when trying to deal with a unicode URL that cannot be encoded in ASCII. (\\)": {
+  "everyday": "Why do I get a UnicodeDecodeError when I request a URL that has non-ASCII characters in it?",
+  "assistant": "UnicodeDecodeError non-ASCII URL redirect Location requote_uri"
+ },
+ "`Session.send` now correctly resolves proxy configurations from both the Session and Request. Behavior now matches `Session.request`. ()": {
+  "everyday": "Why are my proxy settings ignored when I prepare a request and send it through a session, but work when I make the request the normal way?",
+  "assistant": "Session.send proxies environment resolve_proxies PreparedRequest trust_env"
+ },
+ "Automatically defrag authentication schemes from host/pass URIs. ([\\]())": {
+  "everyday": "Why does authentication break when the username and password are embedded in a URL that also has a #fragment on the end?",
+  "assistant": "get_auth_from_url urldefragauth fragment username password"
+ },
+ "Add sha256 fingerprint support. ([shazow/urllib3\\]())": {
+  "everyday": "Can I pin a server's TLS certificate by its SHA-256 fingerprint?",
+  "assistant": "assert_fingerprint SHA-256 certificate pinning HTTPAdapter"
+ },
+ "Requests has officially dropped support for CPython 3.7 ()": {
+  "everyday": "Why can't I install the latest version of this library on Python 3.7 anymore?",
+  "assistant": "drop Python 3.7 support python_requires"
+ },
+ "Fixed urllib3 exception leak, wrapping `urllib3.exceptions.SSLError` with `requests.exceptions.SSLError` for `content` and `iter_content`. ()": {
+  "everyday": "Why does my error handling miss an SSL failure that happens while I'm reading the body of a streamed download, when it catches SSL errors fine at connection time?",
+  "assistant": "iter_content streaming read catch urllib3 SSLError and re-raise as requests SSLError in models.py generate"
+ },
+ "Requests now supports Brotli compression, if either the `brotli` or `brotlicffi` package is installed. ()": {
+  "everyday": "Can I get responses that the server sends with `br` encoding to be decompressed automatically, or do I have to do it myself?",
+  "assistant": "Accept-Encoding br brotli automatic decompression DEFAULT_ACCEPT_ENCODING"
+ },
+ "Still handles request in the event of an HTTPError. (Issue \\)": null,
+ "Add deprecation warnings to functions in requests.utils that will be removed in 3.0 (\\)": {
+  "everyday": "Will the little helper functions I import from the library's internal utilities still be there in the next major version, and why am I not warned about it?",
+  "assistant": "requests.utils internal helper functions deprecation warning removal in next major version"
+ },
+ "Attempt to quote parts of the URL on redirect if unquoting and then quoting fails. (\\)": {
+  "everyday": "Why does following a redirect blow up when the new address has odd or badly escaped percent characters in it?",
+  "assistant": "requote_uri unquote_unreserved invalid percent-escape InvalidURL on redirect Location"
+ },
+ "Added support for NETRC environment variable. ()": {
+  "everyday": "Can I point my script at a login credentials file somewhere other than my home directory by setting an environment variable?",
+  "assistant": "NETRC environment variable netrc file location get_netrc_auth"
+ },
+ "Fixed issue where entire payload could be included in the error message for JSONDecodeError. ()": {
+  "everyday": "Why is my log flooded with the whole response body when the server sends something that isn't valid JSON?",
+  "assistant": "JSONDecodeError message includes entire response body document in Response.json"
+ },
+ "Requests no longer performs greedy matching on no_proxy domains. The proxy_bypass implementation has been updated with CPython's fix from bpo-39057. ()": {
+  "everyday": "Why is my proxy being skipped for a host that only happens to end with the same letters as a domain I excluded from proxying?",
+  "assistant": "should_bypass_proxies no_proxy hostname suffix match domain boundary endswith"
+ },
+ "Fix HTTPDigestAuth handling of redirects after authenticating successfully (\\)": {
+  "everyday": "Why do I get an unauthorized error when a server using digest login redirects me after I've already signed in successfully?",
+  "assistant": "HTTPDigestAuth 401 after redirect handle_redirect reset num_401_calls"
+ },
+ "Fixed bug where setting `CURL_CA_BUNDLE` to an empty string would disable cert verification. All Requests 2.x versions before 2.28.0 are affected. ()": {
+  "everyday": "Why are bad HTTPS certificates being accepted without any error when the environment variable for my CA bundle is set but blank?",
+  "assistant": "REQUESTS_CA_BUNDLE CURL_CA_BUNDLE empty string disables certificate verification merge_environment_settings"
+ },
+ "Fixed issue where Requests started failing to run on Python versions compiled without the `ssl` module. ()": {
+  "everyday": "Why does just importing the library crash on a Python build that has no SSL support, even though I only need plain HTTP?",
+  "assistant": "import fails without ssl module optional ssl import adapters create_urllib3_context"
+ },
+ "Fix the behaviour of decoding an exhausted stream. ([shazow/urllib3\\]())": {
+  "everyday": "Why do I get an error instead of an empty result when I read again from a compressed streamed response that I've already read to the end?",
+  "assistant": "iter_content read after stream consumed compressed response urllib3 decoder error on closed response"
+ },
+ "Fix error when requests is an `install_requires` dependency and `python setup.py test` is run. (\\)": {
+  "everyday": "Why does running my package's tests through its setup script fail with an error once I list this library as a dependency?",
+  "assistant": "setup.py test command PyTest TestCommand error when requests is a dependency"
+ },
+ "Speed optimization in `iter_content` with transition to `yield from`. ()": {
+  "everyday": "Is there any way to make looping over a large download in chunks less slow on the Python side?",
+  "assistant": "iter_content chunk iteration performance overhead speed up large downloads"
+ },
+ "Handle file-like object filenames that are not strings (\\)": {
+  "everyday": "Why does uploading a file crash when the file object's name is a number or something else that isn't text?",
+  "assistant": "super_len or _encode_files file object name not a string integer guess_filename basestring"
+ },
+ "Fixed Content-Type header parsing for malformed values. ()": {
+  "everyday": "Why is the content type or text encoding read wrongly when a server sends a badly formed Content-Type header?",
+  "assistant": "_parse_content_type_header get_encoding_from_headers malformed Content-Type parameters charset"
+ },
+ "Add more references for interlinking (\\)": null,
+ "Parse header components consistently, raising an InvalidHeader error in all invalid cases. ()": {
+  "everyday": "Why do some malformed request header names or values give a clear invalid-header error while others slip through or fail in a different way?",
+  "assistant": "check_header_validity InvalidHeader regex header name value validation leading whitespace return character"
+ },
+ "Fixed bug breaking the ability to specify custom SSLContexts in sub-classes of HTTPAdapter. ()": {
+  "everyday": "Why is the custom SSL context I set in my own subclass of the transport adapter being ignored or breaking my requests?",
+  "assistant": "HTTPAdapter subclass custom ssl_context overridden by preloaded SSL context _urllib3_request_context"
+ },
+ "Fix regression where compressed data that was sent as chunked data was not properly decompressed. (\\)": {
+  "everyday": "Why am I getting raw gzipped bytes back when the server sends the compressed response in chunks?",
+  "assistant": "chunked transfer-encoding gzip response not decompressed stream decode_content"
+ },
+ "Requests has officially dropped support for PyPy 3.7 and 3.8 ()": {
+  "everyday": "Can I still install the latest version on PyPy 3.7 or 3.8?",
+  "assistant": "python_requires drop PyPy 3.7 3.8 supported versions setup.py pyproject classifiers"
+ },
+ "Fix a socket leak. ([shazow/urllib3\\]())": {
+  "everyday": "Why does my long-running program keep piling up open sockets until it runs out of file handles?",
+  "assistant": "socket leak connections not released Response.close Session close adapter proxy manager unclosed"
+ },
+ "Added a `requests.exceptions.JSONDecodeError` to unify JSON exceptions between Python 2 and 3. This gets raised in the `response.json()` method, and is backwards compatible as it inherits from previously thrown exceptions. Can be caught from `requests.exceptions.RequestException` as well. ()": {
+  "everyday": "What exception should I catch when parsing a response as JSON fails, so that the same code works on both Python 2 and 3?",
+  "assistant": "requests.exceptions.JSONDecodeError Python 2 and 3 compatible Response.json raise"
+ },
+ "Redirect resolution should now only occur when `allow_redirects` is True. ()": {
+  "everyday": "Why is the library still doing redirect work on a response when I've told it not to follow redirects?",
+  "assistant": "allow_redirects=False still calls resolve_redirects to set response._next, consumes content"
+ },
+ "Requests got a makeover and we decided to paint it black. ()": {
+  "everyday": "Why did nearly every line of the library's source change formatting between two versions, making the diff so hard to review?",
+  "assistant": "apply code formatter black ruff reformat entire codebase pre-commit git-blame-ignore-revs"
+ },
+ "Fixed bug where two Host headers were sent for chunked requests. ()": {
+  "everyday": "Why does my server get the Host header twice when I upload data from a generator with a custom Host set?",
+  "assistant": "generator body chunked upload adapter send adds Host header manually, skip_host when custom Host header set"
+ },
+ "No longer perform unnecessary Content-Length calculation for requests that won't use it. ()": {
+  "everyday": "Why is time being wasted working out the size of my request body when that size never ends up being used?",
+  "assistant": "super_len called in prepare_content_length or prepare_body, body length computed but unused when chunked or stream"
+ },
+ "Simplify the PreparedRequest.prepare API: We no longer require the user to pass an empty list to the hooks keyword argument. (c.f. \\)": {
+  "everyday": "Why do I have to pass an empty list for hooks when I prepare a request by hand, even though I don't want any?",
+  "assistant": "Request.prepare hooks default empty list, prepare_hooks iterating hooks None in PreparedRequest"
+ },
+ "Added support for chardet 5.0.0 ()": {
+  "everyday": "Why can't I install your HTTP library alongside version 5 of the character encoding detection package?",
+  "assistant": "chardet version upper bound in setup.py install_requires, chardet<5 pin"
+ },
+ "Digest Auth hashing algorithms have added `usedforsecurity=False` to clarify security considerations. ()": {
+  "everyday": "Why does my security scanner or FIPS-mode machine complain about MD5 or SHA-1 hashing when I log in with digest authentication?",
+  "assistant": "HTTPDigestAuth hashlib md5 sha1 usedforsecurity=False in build_digest_header"
+ },
+ "Fixed performance regression in 2.26.0 for hosts with a large number of proxies available in the environment. ()": {
+  "everyday": "Why did my requests get so much slower after upgrading when my machine has lots of proxy environment variables set for different hosts?",
+  "assistant": "proxy environment variables performance: should_bypass_proxies, get_environ_proxies, resolve_proxies repeatedly reading os.environ"
+ },
+ "Add link to changelog in sidebar (\\)": null,
+ "Fixed handling for `AttributeError` when calculating length of files obtained by `Tarfile.extractfile()`. ()": {
+  "everyday": "Why do I get an AttributeError when I try to upload a file I pulled straight out of a tar archive?",
+  "assistant": "super_len AttributeError fileno tarfile extractfile object, io.UnsupportedOperation when getting file length"
+ }
+}

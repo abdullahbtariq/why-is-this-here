@@ -1,0 +1,778 @@
+{
+ "Starting with coverage.py 6.2, ``class`` statements were marked as a branch. This wasn't right, and has been reverted, fixing . Note this will very slightly reduce your coverage total if you are measuring branch coverage.": {
+  "everyday": "Why does my branch coverage report treat a plain `class Foo:` line as if it were a branch?",
+  "assistant": "branch coverage class definition line wrongly reported as partial branch, exclude class statement code object from arcs"
+ },
+ "Added initial support for function and class reporting in the HTML report. There are now three index pages which link to each other: files, functions, and classes. Other reports don't yet have this information, but it will be added in the future where it makes sense. Feedback gladly accepted! Finishes .": {
+  "everyday": "Can the HTML coverage report show me how well each individual function and class is covered, instead of only per file?",
+  "assistant": "HTML report add function and class region pages with per-function and per-class coverage"
+ },
+ "Fix: using ``patch = fork``, a child process wasn't measured unless ``patch = subprocess`` was also used, as described in . This is now fixed in .": {
+  "everyday": "Why is nothing recorded for the code that runs in my `os.fork()` child processes, even though I turned on fork patching?",
+  "assistant": "patch = fork: no data recorded in os.fork child process, restart coverage after fork"
+ },
+ "Fix: with ``relative_files = true``, specifying a specific file to include or omit wouldn't work correctly (). This is now fixed, with testing help by `Marc Gibbons <pull 1608_>`_.": {
+  "everyday": "Why doesn't including or omitting one particular file work when I have relative paths turned on?",
+  "assistant": "include/omit single file not matching when relative_files is enabled"
+ },
+ "Fix: releases no longer provide 3.11.0-alpha wheels. Coverage.py uses CPython internal fields which are moving during the alpha phase. Fixes .": {
+  "everyday": "Why can't I install a prebuilt package of coverage on the Python 3.11.0 alpha anymore?",
+  "assistant": "Python 3.11.0 alpha prebuilt wheels no longer published, wheel build config for 3.11 pre-release"
+ },
+ "Feature: now when running one of the reporting commands, if there are parallel data files that need combining, they will be implicitly combined before creating the report. There is no option to avoid the combination; let us know if you have a use case that requires it. Thanks, `Tim Hatch <pull 2162_>`_. Closes .": {
+  "everyday": "Do I still have to merge the separate parallel data files myself before asking for a report?",
+  "assistant": "report commands automatically combine parallel data files before reporting"
+ },
+ "Fix: the HTML report used typographic niceties to make file paths more readable by adding a small amount of space around slashes. Those spaces interfered with searching the page for file paths of interest. Now the report uses CSS to accomplish the same visual tweak so that searches with slashes work correctly. Closes .": {
+  "everyday": "Why can't I find a file in the HTML report when I use Ctrl+F and type its path with slashes?",
+  "assistant": "HTML report file names with slashes not found by Ctrl+F browser search in index page"
+ },
+ "Sometimes SQLite will create journal files alongside the coverage.py database files. These are ephemeral, but could be mistakenly included when combining data files. Now they are always ignored, fixing . Thanks to Brad Smith for suggesting fixes and providing detailed debugging.": {
+  "everyday": "Why does combining coverage data sometimes choke on leftover SQLite journal files sitting next to the data files?",
+  "assistant": "combine fails on leftover SQLite -journal files matched as parallel data files, skip them"
+ },
+ "Fix: in test suites that change sys.path, coverage.py could fail with \"RuntimeError: Set changed size during iteration\" as described and fixed in . Thanks, Noah Fatsi.": {
+  "everyday": "Why do my tests that modify `sys.path` crash under coverage with \"RuntimeError: Set changed size during iteration\"?",
+  "assistant": "RuntimeError: Set changed size during iteration when tests modify sys.path"
+ },
+ "Fixed a potential crash in the C tracer, closing , thanks to `Jan Kühle <pull 1843_>`_.": {
+  "everyday": "Why does Python sometimes crash outright inside coverage's compiled C extension while measuring my code?",
+  "assistant": "segfault crash in C tracer extension ctracer, fix reference counting or memory error"
+ },
+ "It has a little more room for line numbers so that 4-digit numbers work well, fixing .": {
+  "everyday": "Why do four-digit line numbers look cramped in the HTML report?",
+  "assistant": "HTML report line number column width cramped for four-digit line numbers CSS"
+ },
+ "Added: the debug output file can now be specified with ``[run] debug_file`` in the configuration file. Closes .": {
+  "everyday": "Can I set where the debug log gets written from my config file?",
+  "assistant": "configure debug log output file in config file, [run] debug_file setting"
+ },
+ "Kept the political banner in the README. Closes .": null,
+ "Feature: coverage measurement data will now be written when a SIGTERM signal is received by the process. This includes :meth:`Process.terminate <python:multiprocessing.Process.terminate>`, and other ways to terminate a process. Currently this is only on Linux and Mac; Windows is not supported. Fixes .": {
+  "everyday": "Why do I get no coverage data from a process that I stop with `process.terminate()`?",
+  "assistant": "no coverage data saved when process is killed with terminate(), SIGTERM handler sigterm setting"
+ },
+ "``patch = _exit`` lets coverage save its data even when :func:`os._exit() <python:os._exit>` is used to abruptly end the process. This closes long-standing as well as its duplicates: , `issue 1673`_, , and .": {
+  "everyday": "Why is coverage lost for a process that exits by calling `os._exit()`?",
+  "assistant": "save coverage data when process exits via os._exit, patch = _exit"
+ },
+ "Previously, ``*`` would incorrectly match directory separators, making precise matching difficult. This is now fixed, closing .": {
+  "everyday": "Why does a single `*` in my omit pattern match files in nested subfolders too?",
+  "assistant": "omit glob single `*` matches path separators, fnmatch to regex conversion for `*` vs `**`"
+ },
+ "Fix: when the body of an irrefutable ``case`` (like ``case _:``) is entirely excluded, the ``case`` line is now excluded too, just as an excluded ``else:`` body removes the ``else:`` line. Previously the ``case`` line was left behind and reported as missing. Closes with .": {
+  "everyday": "Why is my `case _:` line still reported as missing when I've excluded everything inside it?",
+  "assistant": "excluded case _: line still reported missing when its body is excluded, match statement wildcard"
+ },
+ "Greatly improved performance on PyPy, and other environments that need the pure Python trace function. Thanks, Carl Friedrich Bolz-Tereick (`pull 1381`_ and ). Slightly improved performance when using the C trace function, as most environments do. Closes .": {
+  "everyday": "Why are my tests so painfully slow under coverage on PyPy?",
+  "assistant": "PyPy very slow under coverage, tracer performance fix for PyPy"
+ },
+ "Fix: describes a memory leak that happened when repeatedly using the Coverage API with in-memory data. This is now fixed.": {
+  "everyday": "Why does memory keep growing when I repeatedly run coverage from my own code and keep the data only in memory?",
+  "assistant": "memory leak when repeatedly running Coverage with in-memory data data_file=None, SQLite connection not closed"
+ },
+ "Fix: function definitions with multi-line signatures can now be excluded by matching any of the lines, closing . Thanks, `Jan Rusak, Maciej Kowalczyk and Joanna Ejzel <pull 1705_>`_.": {
+  "everyday": "Why doesn't my exclude comment work when it's on one of the later lines of a function signature that spans several lines?",
+  "assistant": "exclusion pragma on later line of multi-line function signature does not exclude the function"
+ },
+ "Fixed environment variable expansion in pyproject.toml files. It was overly broad, causing errors outside of coverage.py settings, as described in `issue 1481`_ and . This is now fixed, but in rare cases will require changing your pyproject.toml to quote non-string values that use environment substitution.": {
+  "everyday": "Why does coverage throw errors about environment variables in parts of my `pyproject.toml` that have nothing to do with it?",
+  "assistant": "pyproject.toml environment variable substitution applied to non-coverage sections causes undefined variable error (tomlconfig.py substitute_variables)"
+ },
+ "Fix handling of exceptions through context managers in Python 3.10. A missing exception is no longer considered a missing branch from the with statement. Fixes .": {
+  "everyday": "Why does Python 3.10 report a missed branch on my `with` statement when an exception is raised inside it?",
+  "assistant": "Python 3.10 missed branch on with statement when exception raised inside, with exit arc"
+ },
+ "Fix: if Python doesn't provide tomllib, then TOML configuration files can only be read if coverage.py is installed with the ``[toml]`` extra. Coverage.py will raise an error if TOML support is not installed when it sees your settings are in a .toml file. But it didn't understand that ``[tools.coverage]`` was a valid section header, so the error wasn't reported if you used that header, and settings were silently ignored. This is now fixed, closing .": {
+  "everyday": "Why are my coverage settings in a TOML file under `[tools.coverage]` silently ignored with no warning?",
+  "assistant": "TOML config [tools.coverage] silently ignored, warn when tools.coverage used instead of tool.coverage"
+ },
+ "Performance: an internal cache of file names was accidentally disabled, resulting in sometimes drastic reductions in performance. This is now fixed, closing . Thanks to Ivan Ciuvalschii for the reproducible test case.": {
+  "everyday": "Why did my test run suddenly become drastically slower under coverage after upgrading?",
+  "assistant": "performance regression: tests drastically slower under coverage after upgrade"
+ },
+ "When combining files, now path separator slashes will automatically be converted to the local file system style. This makes it less necessary to define ``[paths]`` configuration to combine data across operating systems. Fixes .": {
+  "everyday": "How do I combine coverage data collected on Windows with data from Linux when the path slashes don't match?",
+  "assistant": "combine Windows and Linux data files, [paths] remapping converts backslash and forward slash separators"
+ },
+ "If subprocesses spawned yet more subprocesses simultaneously, some coverage could be missed. This is now fixed, closing .": {
+  "everyday": "Why is coverage missing for some code when my child processes start their own child processes at the same time?",
+  "assistant": "race condition when child processes spawn subprocesses concurrently, data missing from multiprocessing grandchildren"
+ },
+ "Fix: the default ``...`` exclusion rule now also matches function bodies whose closing return-type bracket is on its own line (for example, after a long ``-> dict[ ... ]`` annotation that a formatter has split over multiple lines). Closes , thanks `Mengjia Shang <pull 2196_>`_.": {
+  "everyday": "Why does my stub function with just `...` as its body still show as not covered when the formatter splits the long return type so the closing bracket sits on its own line?",
+  "assistant": "exclude stub function body ellipsis multi-line return type annotation closing bracket on own line"
+ },
+ "When searching for completely un-executed files, coverage.py uses the presence of ``__init__.py`` files to determine which directories have source that could have been imported. However, `implicit namespace packages`_ don't require ``__init__.py``. A new setting ``[report] include_namespace_packages`` tells coverage.py to consider these directories during reporting. Thanks to `Felix Horvat <pull 1387_>`_ for the contribution. Closes and .": {
+  "everyday": "Why don't my never-imported Python files show up in the report at all when their folder has no `__init__.py`?",
+  "assistant": "find unexecuted files in directories without __init__.py, include_namespace_packages unimported files"
+ },
+ "Fix: XML reports could fail with a TypeError if files had numeric components that were duplicates except for leading zeroes, like ``file1.py`` and ``file001.py``. Fixes .": {
+  "everyday": "Why does generating the XML report crash with a TypeError when I have both `file1.py` and `file001.py`?",
+  "assistant": "XML report TypeError sorting file names with numbers file1.py file001.py human sort key"
+ },
+ "The ``source`` setting has always been interpreted as either a file path or a module, depending on which existed. If both interpretations were valid, it was assumed to be a file path. The new ``source_pkgs`` setting can be used to name a package to disambiguate this case. Thanks, Thomas Grainger. Fixes .": {
+  "everyday": "How do I tell it that the name I gave as the thing to measure is an installed package and not the folder with the same name in my project?",
+  "assistant": "source option ambiguous between installed package and local directory with same name, source_pkgs"
+ },
+ "Fix: changed where .pth files are written for ``patch = subprocess``, closing .": {
+  "everyday": "Why does turning on subprocess measurement fail because of where it tries to write a `.pth` file?",
+  "assistant": "subprocess patch writing .pth file fails, site-packages directory not writable"
+ },
+ "Fix: three or more levels of nested ``with`` statements could make a ``with`` line look like a branch with an exit that can never happen. Using the sys.monitoring core, these phantom branches were reported as partial. Other cores hid the problem but still counted the phantom branches in the total. Closes .": {
+  "everyday": "Why is a `with` line reported as a partial branch when I nest three or more `with` blocks inside each other?",
+  "assistant": "partial branch reported on with statement, three or more nested with blocks, exit arcs"
+ },
+ "Feature: Now the ``--concurrency`` setting can have a list of values, so that threads and another lightweight threading package can be measured together, such as ``--concurrency=gevent,thread``. Closes and `issue 1082`_. This also means that ``thread`` must be explicitly specified in some cases that used to be implicit such as ``--concurrency=multiprocessing``, which must be changed to ``--concurrency=multiprocessing,thread``.": {
+  "everyday": "How can I measure coverage for code that uses both gevent and regular threads at the same time?",
+  "assistant": "concurrency setting support gevent and thread together"
+ },
+ "Fix: nested context managers could incorrectly be analyzed to flag a missing branch on the last context manager, as described in . This is now fixed.": {
+  "everyday": "Why does it say a branch is missing on the innermost of my nested `with` statements when there's no branch there?",
+  "assistant": "false missing branch on innermost nested with statement"
+ },
+ "Fix: the missing branch message about not exiting a module had an extra \"didn't,\" as described in . This is now fixed.": {
+  "everyday": "Why does the missing branch message about not exiting a module have an extra \"didn't\" in it?",
+  "assistant": "missing branch message \"didn't\" exit the module wording"
+ },
+ "There is now a \"hide covered\" checkbox to filter out 100% files, finishing .": {
+  "everyday": "Is there a way to hide the files that are already at 100% in the HTML report?",
+  "assistant": "HTML report skip_covered option hide files with 100% coverage"
+ },
+ "Fix: in some cases, even with ``[run] relative_files=True``, a data file could be created with absolute path names. When combined with other relative data files, it was random whether the absolute file names would be made relative or not. If they weren't, then a file would be listed twice in reports, as detailed in . This is now fixed: absolute file names are always made relative when combining. Thanks to Bruno Rodrigues dos Santos for support.": {
+  "everyday": "Why is the same file listed twice in my report, once with a full path and once with a relative one, after combining data even though I asked for relative paths?",
+  "assistant": "combine relative_files same file listed twice absolute and relative path"
+ },
+ "Fix: local plugins interfered with ``erase`` and ``combine`` as reported in and . This is now fixed ().": {
+  "everyday": "Why do the commands for erasing and combining data misbehave when I have a plugin that lives inside my own project?",
+  "assistant": "erase and combine commands load plugin inside project, plugin measured or imported before erase/combine"
+ },
+ "Fix: the LCOV report now has correct line numbers (fixing ) and better branch descriptions for BRDA records (fixing ). There are other changes to lcov also, including a new configuration option :ref:`line_checksums <config_lcov_line_checksums>` to control whether line checksums are included in the lcov report. The default is false. To keep checksums set it to true. All this work is thanks to Zack Weinberg ( and ).": {
+  "everyday": "Why are the line numbers wrong and the branch descriptions unhelpful in my LCOV report?",
+  "assistant": "LCOV report wrong line numbers and branch descriptions"
+ },
+ "Fix: the PyPI page had broken links to documentation pages, but no longer does, closing .": {
+  "everyday": "Why are the documentation links on the PyPI page broken?",
+  "assistant": "fix broken documentation links on PyPI page, README relative URLs"
+ },
+ "An empty file has a coverage total of 100%, but used to fail with ``--fail-under``. This has been fixed, closing .": {
+  "everyday": "Why does my minimum coverage check fail on an empty file even though it shows 100%?",
+  "assistant": "fail_under fails for empty file with no statements showing 100%"
+ },
+ "Fix a problem with Cython code measurement, closing . Thanks, `Matus Valo <pull 1347_>`_.": {
+  "everyday": "Why isn't coverage being measured properly for my Cython code?",
+  "assistant": "Cython plugin coverage not measured correctly, tracer handling of Cython files"
+ },
+ "Fix: on Python 3.14 with the pure-Python tracer (``COVERAGE_CORE=pytrace``) and branch measurement, a function that returned right after an ``except*`` handler recorded an arc with no line number. Reporting on the data then failed with a ``TypeError``. Now that arc is not recorded. .": {
+  "everyday": "Why do I get a TypeError when reporting branch coverage on Python 3.14 with the pure-Python tracer if my function returns right after an `except*` block?",
+  "assistant": "TypeError branch coverage Python 3.14 PyTracer return after except* block"
+ },
+ "Plugins (like the `Django coverage plugin`_) were generating \"Already imported a file that will be measured\" warnings about Django itself. These have been fixed, closing .": {
+  "everyday": "Why am I getting \"Already imported a file that will be measured\" warnings about Django itself when I use the Django template plugin?",
+  "assistant": "\"Already imported a file that will be measured\" warning Django template plugin"
+ },
+ "Fix: if a data file is created with no read permissions, the combine step would fail completely. Now a warning is issued and the file is skipped. Closes .": {
+  "everyday": "Why does combining fail completely just because one of the data files isn't readable?",
+  "assistant": "combine fails on unreadable data file, skip with warning instead of error"
+ },
+ "Fix: nested matches of exclude patterns could exclude too much code, as reported in . This is now fixed.": {
+  "everyday": "Why is far more code than I expected being left out of the report when my exclude patterns match inside an already matched block?",
+  "assistant": "exclude_also multi-line regex match inside already excluded block excludes too much code"
+ },
+ "Fix: the change for multi-line signature exclusions in 7.3.3 broke other forms of nested clauses being excluded properly. This is now fixed, closing .": {
+  "everyday": "Why did upgrading stop some of my nested blocks from being excluded properly after the change to how multi-line function signatures are excluded?",
+  "assistant": "nested blocks no longer excluded after multi-line function signature exclusion change"
+ },
+ "Fix: using the \"sysmon\" measurement core in 7.11.1, if Python code was claimed to come from a non-Python file, a ``NotPython`` exception could be raised. This could happen for example with Jinja templates compiled to Python, as reported in . This is now fixed.": {
+  "everyday": "Why am I getting a `NotPython` error when measuring Jinja templates that are compiled to Python?",
+  "assistant": "NotPython error measuring Jinja templates compiled to Python"
+ },
+ "Fix: similarly, the HTML report will now explain that a line that jumps to none of its expected destinations must have always raised an exception. Previously, it would say something nonsensical like, \"line 4 didn't jump to line 5 because line 4 was never true, and it didn't jump to line 7 because line 4 was always true.\" This was also shown in .": {
+  "everyday": "Why does the HTML report give a contradictory explanation saying a line's condition was both never true and always true when the line actually always raised an exception?",
+  "assistant": "HTML report branch annotation condition never true and always true when line always raised exception"
+ },
+ "Fix: in unusual cases where a test suite intentionally exhausts the system's file descriptors to test handling errors in ``open()``, coverage.py would fail when trying to open source files, as described in . This is now fixed.": {
+  "everyday": "Why does it crash trying to open my source files when my tests deliberately use up all the file descriptors?",
+  "assistant": "error opening source file when file descriptors exhausted, too many open files"
+ },
+ "In the very unusual situation of not having a current frame, coverage no longer crashes when using the sysmon core, fixing .": {
+  "everyday": "Why does my coverage run crash with an error about there being no current frame when I use the newer low-overhead measurement mode in an unusual setup?",
+  "assistant": "\"no current frame\" error in sys.monitoring (sysmon) core"
+ },
+ "Use a modern hash algorithm when fingerprinting, for high-security environments (). When generating the HTML report, we save the hash of the data, to avoid regenerating an unchanged HTML page. We used to use MD5 to generate the hash, and now use SHA-3-256. This was never a security concern, but security scanners would notice the MD5 algorithm and raise a false alarm.": {
+  "everyday": "Why is my security scanner flagging MD5 use in the coverage tool when I generate an HTML report in our locked-down environment?",
+  "assistant": "MD5 hashlib usage in HTML report, usedforsecurity / FIPS mode"
+ },
+ "Fix: show an intelligible error message if ``--concurrency=multiprocessing`` is used without a configuration file. Closes .": {
+  "everyday": "Why do I get a confusing error when I run coverage with multiprocessing turned on but no config file?",
+  "assistant": "multiprocessing enabled without config file error, rcfile required for subprocess"
+ },
+ "Changed an internal detail of how tomli is imported, so that tomli can use coverage.py for their own test suite ().": null,
+ "API: Using ``suffix=False`` when constructing a Coverage object with multiprocessing wouldn't suppress the data file suffix (). This is now fixed.": {
+  "everyday": "I'm using multiprocessing and passed `suffix=False`, so why does my coverage data file still get a random suffix on the end of its name?",
+  "assistant": "multiprocessing forces data_suffix even when suffix=False"
+ },
+ "Fix: the ``coverage xml`` command on Windows could create a .xml file with duplicate ``<package>`` elements. This is now fixed, thanks to `Benjamin Parzella <pull 1574_>`_, closing .": {
+  "everyday": "Why does my XML coverage report generated on Windows list the same package more than once?",
+  "assistant": "XML report duplicate package entries on Windows, path separator in package name"
+ },
+ "Using ``--format=markdown`` will write the table in Markdown format, thanks to `Steve Oswald <pull 1479_>`_, closing .": {
+  "everyday": "Is there a way to print the coverage summary table as Markdown so I can paste it into a pull request?",
+  "assistant": "report --format=markdown coverage summary table"
+ },
+ "Fix: a final wildcard match/case clause assigning to a name (``case _ as value``) was incorrectly marked as a missing branch. This is now fixed, closing .": {
+  "everyday": "Why does coverage say I have a missed branch on my last `case _ as value:` in a match statement when it always matches?",
+  "assistant": "match statement final wildcard capture `case _ as value` reported as partial branch"
+ },
+ "When running your program, coverage now correctly sets ``yourmodule.__spec__.loader`` as `strongly recommended <--loader--_>`_, avoiding the deprecation warning described in . Thanks, `A5rocks <pull 2209_>`_.": {
+  "everyday": "Why do I get a deprecation warning about the module loader on the spec when I run my program under coverage?",
+  "assistant": "DeprecationWarning module __loader__ differs from __spec__.loader when running a program (execfile.py)"
+ },
+ "excluding multiple lines only when appearing together ();": {
+  "everyday": "How can I exclude a block only when several specific lines show up together, instead of excluding anything that matches just one of them?",
+  "assistant": "multi-line regex exclude_also / exclude_lines to match several lines together"
+ },
+ "Fix: some messages were being written to stdout, making ``coverage json -o -`` useless for capturing JSON output. Now messages are written to stderr, fixing .": {
+  "everyday": "Why is the output of `coverage json -o - | jq .` not valid JSON, with extra messages mixed into it?",
+  "assistant": "json report to stdout `-o -` status messages mixed into output"
+ },
+ "Fix: some code with NOP bytecodes could report missing branches that are actually executed. This is now fixed, closing . Python 3.9 still shows the problem.": {
+  "everyday": "Why does coverage report a missing branch on code that I can clearly see is being executed?",
+  "assistant": "false missing branch reported on executed code, arc analysis fix"
+ },
+ "Fix: ``lcov`` output now marks functions as starting on the first non-signature line, fixing errors about \"inconsistent\" tracefiles during combination. Closed .": {
+  "everyday": "Why does merging my LCOV tracefiles fail with an \"inconsistent\" error about where functions start?",
+  "assistant": "LCOV report function start line inconsistent when merging tracefiles (FN records)"
+ },
+ "Fix: saving data while another thread started measuring a new file handled by a plugin could fail with \"dictionary changed size during iteration\". Fixed in .": {
+  "everyday": "Why do I randomly get \"dictionary changed size during iteration\" when saving coverage data in a multithreaded app that uses a plugin?",
+  "assistant": "\"dictionary changed size during iteration\" saving data with plugin file tracers in threads"
+ },
+ "Fix: missing branch explanations for exits from a ``finally`` clause could incorrectly say a condition was always true, even when it was false while an exception or return was pending. These explanations now describe the missing jump without attributing it solely to the condition. Fixes .": {
+  "everyday": "Why does the report claim my `if` inside a `finally` block was always true when I know it was false while an exception was being raised?",
+  "assistant": "branch in finally block wrongly reported always true during exception (jump arcs)"
+ },
+ "Performance: fixed a slowdown with dynamic contexts that's been around since 6.4.3. The fix closes . Thankfully this doesn't break the `Cython change`_ that fixed . Thanks to Mathieu Kniewallner for the deep investigative work and comprehensive issue report.": {
+  "everyday": "Why did my test suite get so much slower after upgrading coverage when I record which test ran each line?",
+  "assistant": "performance slowdown with dynamic_context test_function recording contexts"
+ },
+ "Feature: The ``html``, ``combine``, ``xml``, and ``json`` commands all accept a ``-q/--quiet`` option to suppress the messages they write to stdout about what they are doing ().": {
+  "everyday": "How do I stop the report and combine commands from printing messages about what they're doing?",
+  "assistant": "quiet option to suppress messages from report and combine commands"
+ },
+ "Fix: lines or arcs recorded by other threads while data was being flushed (for example during ``Coverage.get_data()``, ``Coverage.save()``, or dynamic context switches) could be lost. This is now fixed, closing .": {
+  "everyday": "Why are some executed lines randomly missing from my coverage results when other threads are still running while the data gets saved?",
+  "assistant": "race condition losing lines while flushing data with other threads still tracing"
+ },
+ "Fix: with the sysmon core on Python 3.14, starting and stopping a second Coverage object stopped the first one from measuring code it had already run. Closes .": {
+  "everyday": "On Python 3.14, why does starting and stopping a second coverage instance make the first one stop recording code it had already run?",
+  "assistant": "Python 3.14 sys.monitoring second Coverage instance stop causes first to lose recorded lines (restart_events)"
+ },
+ "Fix: we now include a permanent .pth file which is installed with the code, fixing . In 7.12.1b1 this was done incorrectly: it didn't work when using the source wheel (``py3-none-any``). This is now fixed. Thanks, `Henry Schreiner <pull 2100_>`_.": {
+  "everyday": "Why isn't my code being measured after installing coverage from the pure-Python wheel, when the setup file that should be installed with it seems to be missing or broken?",
+  "assistant": "pure-Python py3-none-any wheel .pth file missing or broken"
+ },
+ "Packages named as \"source packages\" (with ``source``, or ``source_pkgs``, or pytest-cov's ``--cov``) might have been only partially measured. Their top-level statements could be marked as un-executed, because they were imported by coverage.py before measurement began (). This is now fixed, but the package will be imported twice, once by coverage.py, then again by your test suite. This could cause problems if importing the package has side effects.": {
+  "everyday": "Why are the imports, function definitions and other top-level lines in my package shown as never run when I ask coverage to measure that package?",
+  "assistant": "--source package: __init__ and top-level lines not measured because module imported before coverage started"
+ },
+ "Fix: ``--source=/`` measured no files. A file system root can't be a source directory, so now it is an error. Closes .": {
+  "everyday": "Why do I get no data at all when I run coverage with `--source=/`?",
+  "assistant": "--source=/ root directory measures nothing, source path prefix matching trailing separator"
+ },
+ "Fix: the markdown-formatted coverage report didn't fully escape special characters in file paths (). This would be very unlikely to cause a problem, but now it's done properly, thanks to `Ellie Ayla <pull 2142_>`_.": {
+  "everyday": "Why does my Markdown coverage report look garbled when file paths contain special characters?",
+  "assistant": "Markdown report escaping special characters in file names"
+ },
+ "Fix: with ``dynamic_context = test_function``, test methods written as ``@staticmethod`` or ``@classmethod`` were not given a context of their own. Now they are, on Python 3.11 and later. Closes .": {
+  "everyday": "Why do my static method and class method tests not show up as separate tests when I track which test covered each line?",
+  "assistant": "dynamic context test_function staticmethod classmethod qualified name"
+ },
+ "An invalid regex in the ``--contexts`` option (or the ``[report] contexts`` setting) reported a confusing \"Couldn't use data file ...: user-defined function raised exception\" error. Now it raises a proper configuration error naming the bad regex, like other regex settings do ().": {
+  "everyday": "Why do I get a weird message saying it couldn't use the data file because a user-defined function raised an exception, when I only mistyped the regex for filtering by test context?",
+  "assistant": "test context regex filter REGEXP user-defined function raised exception, set_query_contexts invalid regular expression error"
+ },
+ "Fix: when two source roots each contained a package with the same name, the XML report kept only one of the same-named files while still counting the lines of both, so ``lines-valid`` disagreed with the ``<line>`` elements in the document. Closes .": {
+  "everyday": "Why does my XML coverage report say there are more valid lines than it actually lists when two of my source folders each have a package with the same name?",
+  "assistant": "XML report lines-valid count wrong, duplicate package name in multiple source directories"
+ },
+ "Fix: when using pytest-cov or pytest-xdist, or perhaps both, the combining step could fail with ``assert row is not None`` using 7.0.2. This was due to a race condition that has always been possible and is still possible. In 7.0.1 and before, the error was silently swallowed by the combining code. Now it will produce a message \"Couldn't combine data file\" and ignore the data file as it used to do before 7.0.2. Closes .": {
+  "everyday": "Why does merging coverage results after running my tests in parallel with pytest sometimes crash with `assert row is not None`?",
+  "assistant": "assert row is not None in sqldata when combining parallel data files (file_id / add_file race)"
+ },
+ "Improved the error message when combining line and branch data, so that users will be more likely to understand what's happening, closing .": {
+  "everyday": "What does the error about not being able to combine line data with branch data actually mean?",
+  "assistant": "\"Can't combine line data with arc data\" / \"Can't combine branch coverage data with statement data\" error message"
+ },
+ "Fix: when using sys.monitoring, we were assuming we could use the ``COVERAGE_ID`` tool id. But other tools might also assume they could use that id. Pre-allocated ids don't really make sense, so now we search for a usable one instead. Fixes .": {
+  "everyday": "Why does coverage fail to start, saying the monitoring tool id is already in use, when I run it alongside another tool that hooks into sys.monitoring?",
+  "assistant": "sys.monitoring use_tool_id \"tool id is already in use\" sysmon COVERAGE_ID"
+ },
+ "Releases now have MacOS arm64 wheels for Apple Silicon, fixing .": {
+  "everyday": "Why does pip try to compile coverage from source on my M1 Mac instead of downloading a prebuilt package?",
+  "assistant": "cibuildwheel macOS arm64 universal2 wheels Apple Silicon"
+ },
+ "Fewer things are considered branches now. Lambdas, comprehensions, and generator expressions are no longer marked as missing branches if they don't complete execution. Closes .": {
+  "everyday": "Why is my branch report flagging a generator expression or lambda as partially covered just because it never ran to the end?",
+  "assistant": "branch coverage partial generator expression lambda never exited, exclude exit arcs for genexp"
+ },
+ "During ``coverage combine``, relative file paths are implicitly combined without needing a ``[paths]`` configuration setting. This also fixed .": {
+  "everyday": "Do I really need to set up path mapping to combine data files that recorded relative file paths?",
+  "assistant": "combine relative file paths without [paths] configuration, relative_files path mapping"
+ },
+ "Fix: in the JSON report with ``show_contexts``, each function and class had the contexts for every line in the file. Now they only have the contexts for their own lines. Closes .": {
+  "everyday": "Why does every function in my JSON report list all the tests that touched anywhere in the file, not just the ones that ran that function?",
+  "assistant": "JSON report show_contexts per-function region includes contexts for whole file instead of function lines"
+ },
+ "Fix: When using explicitly declared namespace packages, the \"already imported a file that will be measured\" warning would be issued (). This is now fixed.": {
+  "everyday": "Why am I warned that a file to be measured was already imported when my package is a namespace package that I listed explicitly?",
+  "assistant": "\"Module was previously imported, but not measured\" warning namespace package listed in source"
+ },
+ "Fix: ``CoverageData`` kept one SQLite connection per thread that recorded coverage, but never closed them when those threads terminated. On long runs with many short-lived threads this leaked one file descriptor per dead thread, eventually failing with ``OSError: [Errno 24] Too many open files``. Connections belonging to terminated threads are now closed and dropped. Fixes . Thanks, `Matthew Lloyd <pull 2193_>`_.": {
+  "everyday": "Why does my long-running app that spawns lots of short-lived threads eventually die with `OSError: [Errno 24] Too many open files` while coverage is on?",
+  "assistant": "Too many open files with many short-lived threads, close SQLite connections of finished threads in CoverageData"
+ },
+ "Column sort order is remembered better as you move between the index pages, fixing . Thanks, `Daniel Diniz <pull 1768_>`_.": {
+  "everyday": "Why does the HTML report forget which column I sorted by when I click over to another index page?",
+  "assistant": "HTML report remember sort column across index pages, localStorage in coverage_html.js"
+ },
+ "Fix: running a Python file through a symlink now sets the sys.path correctly, matching regular Python behavior. Fixes .": {
+  "everyday": "Why do my imports fail under coverage when I run a script through a symlink, even though plain Python runs it fine?",
+  "assistant": "running script through symlink import fails, sys.path[0] should resolve realpath in execfile.py"
+ },
+ "The Coverage object has a new method, :meth:`.Coverage.branch_stats` for getting simple branch information for a module. Closes .": {
+  "everyday": "Is there a way to get the branch counts for a single module from Python code without generating a whole report?",
+  "assistant": "public API method to get branch statistics for a single module (branch_stats)"
+ },
+ "Fix: in unusual circumstances, SQLite cannot be set to asynchronous mode. Coverage.py would fail with the error ``Safety level may not be changed inside a transaction.`` This is now avoided, closing . Thanks to Michael Bell for the detailed bug report.": {
+  "everyday": "Why does coverage crash with `Safety level may not be changed inside a transaction`?",
+  "assistant": "\"Safety level may not be changed inside a transaction\" PRAGMA synchronous sqlite"
+ },
+ "Most warnings and a few errors now have links to a page in the docs explaining the specific message. Closes .": {
+  "everyday": "Where can I find an explanation of what a particular coverage warning means and what to do about it?",
+  "assistant": "documentation page listing warning messages with explanations, docs/messages.rst warning slug URL"
+ },
+ "Fix: we now defend against aggressive mocking of ``open()`` that could cause errors inside coverage.py. An example of a failure is in .": {
+  "everyday": "Why does coverage itself blow up when my test mocks out the built-in `open()`?",
+  "assistant": "test mocks builtin open() causes coverage to fail, save reference to original open in python.py / misc.py"
+ },
+ "excluding entire files ();": null,
+ "In 6.0, the coverage.py exceptions moved from coverage.misc to coverage.exceptions. These exceptions are not part of the public supported API, CoverageException is. But a number of other third-party packages were importing the exceptions from coverage.misc, so they are now available from there again ().": {
+  "everyday": "Why did upgrading to 6.0 make another library fail with an ImportError when it tries to import a coverage exception from its old location?",
+  "assistant": "ImportError coverage exception moved to coverage.exceptions, backward compatibility import from coverage.misc (CoverageException)"
+ },
+ "Fix: the JSON report used to report module docstrings as executed lines, which no other report did, as described in . This is now fixed, thanks to Jianrong Zhao.": {
+  "everyday": "Why does the JSON report count my module docstring as an executed line when the other reports don't?",
+  "assistant": "JSON report module docstring counted in executed_lines, inconsistent with other reports"
+ },
+ "We no longer ship a PyPy-specific wheel. PyPy will install the pure-Python wheel. Closes .": {
+  "everyday": "Why is there no longer a PyPy-specific wheel to download when I install coverage on PyPy?",
+  "assistant": "stop building PyPy wheels, use py3-none-any pure Python wheel"
+ },
+ "The :ref:`config_run_relative_files` setting is properly interpreted in more places, fixing .": {
+  "everyday": "Why are some outputs still showing or expecting absolute paths even though I turned on the option for relative file paths?",
+  "assistant": "relative_files option still produces absolute paths in report output"
+ },
+ "Fix: adjusted how decorators are traced on PyPy 7.3.10, fixing .": {
+  "everyday": "Why are my decorator lines reported wrongly when I measure coverage on PyPy 7.3.10?",
+  "assistant": "PyPy 7.3.10 decorator line numbers tracing, env.PYBEHAVIOR trace decorated def"
+ },
+ "Fix: using :meth:`.CoverageData.update` twice on an in-memory database would fail, as described in . This is now fixed.": {
+  "everyday": "Why does merging data into an in-memory coverage data object work the first time but fail the second time?",
+  "assistant": "CoverageData no_disk in-memory update() fails on second merge"
+ },
+ "A new setting, :ref:`config_run_sigterm`, controls whether a SIGTERM signal handler is used. In 6.3, the signal handler was always installed, to capture data at unusual process ends. Unfortunately, this introduced other problems (see ). Now the signal handler is only used if you opt-in by setting ``[run] sigterm = true``.": {
+  "everyday": "How do I stop coverage from installing its own SIGTERM handler, which is causing problems in my process, while still being able to save data when it gets terminated?",
+  "assistant": "sigterm configuration option to disable SIGTERM handler and save data on termination"
+ },
+ "The HTML report now includes a sentence about skipped files due to ``skip_covered`` or ``skip_empty`` settings. Fixes .": {
+  "everyday": "Why does my HTML coverage report list fewer files than I expected, with nothing on the page telling me some were left out?",
+  "assistant": "HTML report skip_covered skip_empty files omitted, message on index page about skipped files"
+ },
+ "Originally only options set in the coverage configuration file would apply to subprocesses. Options set on the ``coverage run`` command line (such as ``--branch``) wouldn't be communicated to the subprocesses. This could lead to combining failures, as described in . Now the entire configuration is used in subprocesses, regardless of its origin.": {
+  "everyday": "Why does combining results fail when I turn on branch measurement from the command line and my program starts other Python processes?",
+  "assistant": "combine fails branch data vs line data, --branch command line option not passed to subprocesses"
+ },
+ "Fix: A module specified as the ``source`` setting is imported during startup, before the user program imports it. This could cause problems if the rest of the program isn't ready yet. For example, describes a Django setting that is accessed before settings have been configured. Now the early import is wrapped in a try/except so errors then don't stop execution.": {
+  "everyday": "Why does running my Django tests under coverage crash with a complaint that settings aren't configured when I point it at one of my modules as the thing to measure?",
+  "assistant": "--source module name imports module early, Django settings not configured ImproperlyConfigured"
+ },
+ "Fix: when Python is installed via symlinks, for example with Homebrew, the standard library files could be incorrectly included in coverage reports. This is now fixed, closing .": {
+  "everyday": "Why is Python's own standard library showing up in my coverage report when I installed Python with Homebrew?",
+  "assistant": "Homebrew Python stdlib measured in report, detecting standard library paths in inorout.py"
+ },
+ "Fix: the LCOV report code assumed that a branch line that took no branches meant that the entire line was unexecuted. This isn't true in a few cases: the line might always raise an exception, or might have been optimized away. Fixes .": {
+  "everyday": "Why does my LCOV output say a line never ran when it's an `if` that did run but always raises an exception or got optimized out?",
+  "assistant": "LCOV report line marked not executed for if statement that always raises or is optimized away, branch with no exits taken"
+ },
+ "Fix: the exclusion for ``if TYPE_CHECKING:`` was wrong: it marked the branch as partial, but it should have been a line exclusion so the entire clause would be excluded. Improves .": {
+  "everyday": "Why is my `if TYPE_CHECKING:` block still flagged as a partly covered branch instead of being left out entirely?",
+  "assistant": "exclude if TYPE_CHECKING block still reported as partial branch, excluded lines branch arcs"
+ },
+ "Fix: a pragma comment on the continuation lines of a multi-line statement now excludes the statement and its body, the same as if the pragma is on the first line. This closes . The fix was contributed by `Daniel Diniz <pull 1773_>`_.": {
+  "everyday": "Why is my code still counted as missed when I put the no-cover comment on the second line of a statement that wraps across several lines?",
+  "assistant": "no cover pragma on continuation line of multi-line statement not excluding"
+ },
+ "One of the new asserts from 7.6.5 caused problems in real projects, as reported in . The assert has been removed.": {
+  "everyday": "Why am I suddenly getting an AssertionError from inside coverage on my real project after upgrading?",
+  "assistant": "fix AssertionError raised inside coverage, assert failure reported on real project"
+ },
+ "When using ``--source`` on a large source tree, v5.x was slower than previous versions. This performance regression is now fixed, closing .": {
+  "everyday": "Why did my test run get so much slower after upgrading when I tell coverage to measure a huge source folder?",
+  "assistant": "performance regression slow with large source directory, finding unexecuted files"
+ },
+ "Mysterious SQLite errors can happen on PyPy, as reported in . An immediate retry seems to fix the problem, although it is an unsatisfying solution.": {
+  "everyday": "Why do I randomly get weird SQLite errors when measuring coverage on PyPy?",
+  "assistant": "PyPy SQLite errors intermittent in sqldata.py"
+ },
+ "Fix: the ``lcov`` command could raise an IndexError exception if a file is translated to Python but then executed under its own name. Jinja2 does this when rendering templates. Fixes .": {
+  "everyday": "Why does generating the LCOV report crash with an IndexError when my project renders Jinja2 templates?",
+  "assistant": "LCOV report IndexError Jinja2 template plugin line numbers beyond source"
+ },
+ "Performance: on Python 3.13 and later, using the C tracer should result in test suites running about 8% to 12% faster ().": {
+  "everyday": "Is there any way to make my test suite run faster under coverage on Python 3.13?",
+  "assistant": "Python 3.13 faster measurement sys.monitoring COVERAGE_CORE=sysmon support"
+ },
+ "Fixed a mis-measurement of a strange use of wildcard alternatives in match/case statements, closing .": {
+  "everyday": "Why does coverage report the wrong lines or branches for my `match` statement that has an unusual `case _ | ...` wildcard pattern?",
+  "assistant": "match case wildcard `case _ |` pattern wrong branch analysis in parser"
+ },
+ "Fix: the HTML report didn't properly show multi-line f-strings that end with a backslash continuation. This is now fixed, closing , thanks to `LiuYinCarl and Marco Ricci <pull 1838_>`_.": {
+  "everyday": "Why does my HTML report display a multi-line f-string wrong when it ends with a backslash?",
+  "assistant": "HTML report multi-line f-string ending with backslash rendered incorrectly in phystokens"
+ },
+ "Fixed an obscure and mysterious problem on PyPy 3.10 seemingly involving mocks, imports, and trace functions: . To be honest, I don't understand the problem or the solution, but ``git bisect`` helped find it, and now it's fixed.": {
+  "everyday": "Why do my tests that use mocks and imports behave strangely only when run under coverage on PyPy 3.10?",
+  "assistant": "PyPy 3.10 mock import odd behavior under coverage tracer workaround"
+ },
+ "Fix: since 7.13.1, a parallel data file could be named with the hash of different data than it held, for example when nbval records a notebook's coverage into pytest-cov's data file. Combining could then skip it as a duplicate and lose its data. Now the hash comes from the data in the file when it is saved. Fixes with .": {
+  "everyday": "Why does my notebook's coverage go missing after combining results when I use nbval together with pytest-cov?",
+  "assistant": "nbval pytest-cov notebook coverage lost on combine, non-file source filenames"
+ },
+ "Fix: combining data files failed with \"Conflicting file tracer name\" when one data file only listed a file without measuring it (as unexecuted source files are) and another measured the same file with a plugin. This happened in pytest-cov's distributed testing. Now a file with no measurements doesn't conflict with a plugin's measurements. Fixes .": {
+  "everyday": "Why do I get \"Conflicting file tracer name\" when combining results from parallel pytest runs that use a coverage plugin?",
+  "assistant": "\"Conflicting file tracer name\" when combining data files with plugin"
+ },
+ "If the core is not specified and defaults to \"sysmon\" (Python 3.14+), but other settings conflict with sysmon, then the \"ctrace\" core will be used instead with no warning. For concurrency conflicts, this used to produce an error, as described in .": {
+  "everyday": "Why do I get an error about my concurrency setting not being supported on Python 3.14 when I never chose a measurement backend?",
+  "assistant": "Python 3.14 concurrency setting not supported with default sysmon core, fall back to ctrace"
+ },
+ "Fix: previously, a ``[paths]`` pattern would be replaced everywhere in a file path when it was only meant to be replaced once, in the leading portion of the path. This is now fixed, in .": {
+  "everyday": "Why does my path remapping mangle file paths by replacing a folder name that appears again later in the path?",
+  "assistant": "[paths] remapping replaces repeated directory name later in path, PathAliases map"
+ },
+ "Fix: Added a default value for a new-to-6.x argument of an internal class. This unsupported class is being used by coveralls (). Although I'd rather not \"fix\" unsupported interfaces, it's actually nicer with a default value.": {
+  "everyday": "Why does coveralls fail with a missing argument error after I upgraded to coverage 6?",
+  "assistant": "coveralls missing required argument TypeError coverage 6 API signature change"
+ },
+ "Added a ``[run] core`` configuration setting to specify the measurement core, which was previously only available through the COVERAGE_CORE environment variable. Finishes .": {
+  "everyday": "Can I choose which measurement engine coverage uses from my config file instead of having to set an environment variable?",
+  "assistant": "[run] core config file setting to choose measurement core instead of COVERAGE_CORE"
+ },
+ "Fix: with the C tracer and branch coverage, an error while starting to trace a function call (for example, ``RecursionError`` from ``should_trace`` when a new file is entered near the recursion limit) left the previous call's file in place. If the exception was caught, the function's return recorded arcs in that other file, which could report lines as executed that never ran. Now a call that fails to start records nothing, closing .": {
+  "everyday": "How can coverage show lines as run that never executed after my code caught a RecursionError?",
+  "assistant": "RecursionError caught, lines reported executed that never ran, tracer stack corrupted"
+ },
+ "Change how report file names are generated, to avoid leading underscores (), to avoid rare file name collisions (), and to avoid file names becoming too long ().": {
+  "everyday": "Why do my HTML report pages have names starting with underscores, sometimes clashing with each other or being too long to save?",
+  "assistant": "HTML report page filenames leading underscore collision or too long, flat_rootname hash"
+ },
+ "Fix: parsing error handling is improved to ensure bizarre source files are handled gracefully, and to unblock oss-fuzz fuzzing, thanks to `Liam DeVoe <pull 1788_>`_. Closes .": {
+  "everyday": "Why does coverage blow up with an ugly internal error when it tries to parse a really weird or malformed Python file?",
+  "assistant": "internal error parsing malformed Python file, raise NotPython instead of crashing"
+ },
+ "The ``coverage combine`` command now prints messages indicating each data file being combined. Fixes .": {
+  "everyday": "How can I see which data files are actually being merged when I combine coverage results?",
+  "assistant": "combine show which data files are being merged, message or debug option listing combined files"
+ },
+ "Updated for a small change in Python 3.11.0 beta 4: modules now start with a line with line number 0, which is ignored. This line cannot be executed, so coverage totals were thrown off. This line is now ignored by coverage.py, but this also means that truly empty modules (like ``__init__.py``) have no lines in them, rather than one phantom line. Fixes .": {
+  "everyday": "Why did the coverage total for my completely empty files change after moving to the Python 3.11 beta, and why was there suddenly a line zero that could never run?",
+  "assistant": "empty file line 0 number of statements Python 3.11 empty __init__.py parser exclude"
+ },
+ "Build: jQuery is no longer used or vendored ( and ). Huge thanks to Nils Kattenbeck (septatrix) for the conversion to vanilla JavaScript in `pull request 1248`_.": {
+  "everyday": "Does the HTML coverage report still ship with or depend on jQuery?",
+  "assistant": "remove jQuery from HTML report htmlfiles coverage_html.js"
+ },
+ "Combining data files with ``coverage combine`` now hashes the data files to skip files that add no new information. This can reduce the time needed. Many details affect the speed-up, but for coverage.py's own test suite, combining is about 40% faster. Closes .": {
+  "everyday": "Why does merging hundreds of coverage data files take so long when many of them contain exactly the same information?",
+  "assistant": "combine performance skip duplicate data files with identical contents hash"
+ },
+ "Fix: deadlocks could occur when terminating processes. Some of these deadlocks (described in ) are now fixed.": {
+  "everyday": "Why does my test run sometimes hang forever when I terminate a child process while coverage is measuring it?",
+  "assistant": "hang on terminate child process SIGTERM handler multiprocessing deadlock"
+ },
+ "If a plugin was disabled due to an exception, we used to still try to record its information, causing an exception, as reported in . This is now fixed.": {
+  "everyday": "Why do I get a second crash after a coverage plugin already failed and was switched off?",
+  "assistant": "plugin disabled after exception causes second error in collector file tracer"
+ },
+ "Fix: When remapping file paths through the ``[paths]`` setting while combining, the ``[run] relative_files`` setting was ignored, resulting in absolute paths for remapped file names (). This is now fixed.": {
+  "everyday": "Why do I get absolute file paths after merging results with path remapping, even though I asked for relative paths?",
+  "assistant": "combine [paths] remapping produces absolute paths with relative_files = True"
+ },
+ "In-memory CoverageData objects now properly update(), closing .": {
+  "everyday": "Why does merging one in-memory coverage data object into another not work properly when nothing is written to disk?",
+  "assistant": "CoverageData update in-memory no_disk merge not working"
+ },
+ "The HTML report now dimly colors subsequent lines in multi-line statements. They used to have no color. This gives a better indication of the amount of code missing in the report. Closes .": {
+  "everyday": "Why is only the first line of a statement that spans several lines colored in the HTML report, leaving the rest blank?",
+  "assistant": "HTML report multi-line statement only first line highlighted"
+ },
+ "Fix: a signal handler was being set from multiple threads, causing an error: \"ValueError: signal only works in main thread\". This is now fixed, closing .": {
+  "everyday": "Why am I getting \"ValueError: signal only works in main thread\" when running my multithreaded code under coverage?",
+  "assistant": "ValueError signal only works in main thread sigterm handler threading"
+ },
+ "Namespace packages being measured weren't properly handled by the new code that ignores third-party packages. If the namespace package was installed, it was ignored as a third-party package. That problem () is now fixed.": {
+  "everyday": "Why is my installed namespace package missing from the coverage results even though I asked for it to be measured?",
+  "assistant": "installed namespace package not measured source_pkgs __path__ inorout"
+ },
+ "Fix: the Total row in the footer of the HTML report's index page was recomputed in JavaScript with rounding that could disagree with the total the server rendered in the heading, including showing ``100%`` when coverage was not complete. The footer now clamps values the way the rest of the report does, and when nothing is filtered out it is shown exactly as the server rendered it, so the two can't disagree. That also keeps rows the report omits (``--skip-covered`` drops fully covered files) in the total. Fixes .": {
+  "everyday": "Why does the bottom total row of the HTML report show 100% or a different number from the percentage at the top of the page?",
+  "assistant": "HTML report index total row percentage differs from header pc_cov"
+ },
+ "Two new exclusion patterns are part of the defaults: ``...`` is automatically excluded as a line and ``if TYPE_CHECKING:`` is excluded as a branch. Closes and .": {
+  "everyday": "How do I stop lines that are just `...` and `if TYPE_CHECKING:` blocks from counting as missed coverage?",
+  "assistant": "exclude_also default exclude ellipsis lines and if TYPE_CHECKING"
+ },
+ "The state of the line visibility selector buttons is saved in local storage so you don't have to fiddle with them so often, fixing .": {
+  "everyday": "Why do I have to click the same line highlighting toggle buttons again every time I open a page of the HTML report?",
+  "assistant": "HTML report remember line highlighting toggle buttons localStorage"
+ },
+ "Fix: on Python 3.14 and later, a ``for`` loop completing immediately before a function return could mistakenly report an uncovered branch. This is now fixed, closing .": {
+  "everyday": "Why does Python 3.14 report a missed branch on a `for` loop that finishes right before my function returns?",
+  "assistant": "Python 3.14 missed branch for loop exit before return sysmon"
+ },
+ "Performance: HTML reports with context information are now much more compact. File sizes are typically as small as one-third the previous size, but can be dramatically smaller. This closes thanks to `Oleh Krehel <pull 1587_>`_.": {
+  "everyday": "Why is my HTML coverage report so huge when I record which test ran each line?",
+  "assistant": "HTML report size large show_contexts compact context data"
+ },
+ "The ``skip_covered`` and ``skip_empty`` settings in the configuration file can now be specified in the ``[html]`` section, so that text reports and HTML reports can use separate settings. The HTML report will still use the ``[report]`` settings if there isn't a value in the ``[html]`` section. Closes .": {
+  "everyday": "Can I hide fully covered or empty files in the HTML report but still list them in the terminal report?",
+  "assistant": "[html] skip_covered skip_empty setting separate from [report]"
+ },
+ "Fix: the PYTHONSAFEPATH environment variable new in Python 3.11 is properly supported, closing . Thanks, `Philipp A. <pull 1700_>`_. This works properly except for a detail when using the ``coverage`` command on Windows. There you can use ``python -m coverage`` instead if you need exact emulation.": {
+  "everyday": "Why does running my script through coverage ignore PYTHONSAFEPATH and still add the script's folder to the import path?",
+  "assistant": "coverage run PYTHONSAFEPATH sys.path[0] script directory execfile"
+ },
+ "Fix: a one-line class or function body immediately followed by another statement (such as ``class Foo: ...`` on its own line) was incorrectly reported as a missing branch when using the sys.monitoring core. This is now fixed, closing and .": {
+  "everyday": "Why is `class Foo: ...` written on one line and followed by more code reported as a partially covered branch?",
+  "assistant": "one-line class with ellipsis body reported partial branch"
+ },
+ "The ``coverage html`` command now prints a message indicating where the HTML report was written. Fixes .": {
+  "everyday": "After generating the HTML coverage report, how am I supposed to know where the files were written?",
+  "assistant": "html report print message \"Wrote HTML report to\" output location"
+ },
+ "Fix: the JSON report now includes an explicit format version number, closing .": {
+  "everyday": "How can my script that reads the JSON coverage output tell which version of the format it is getting?",
+  "assistant": "JSON report meta format version number"
+ },
+ "File pattern rules were too strict, forbidding plus signs and curly braces in directory and file names. This is now fixed, closing .": {
+  "everyday": "Why is my include or omit pattern rejected when a folder name contains a plus sign or curly braces?",
+  "assistant": "include omit pattern plus sign curly braces rejected globs_to_regex"
+ },
+ "``coverage run`` refuses run-affecting command-line options like ``--branch`` alongside ``--concurrency=multiprocessing``, since they can't reach the subprocesses. The check only recognized ``multiprocessing`` as the entire option value, so ``--concurrency=multiprocessing,thread`` slipped through and failed later with \"Can't combine statement coverage data with branch data\". Each named concurrency library is now properly considered ().": {
+  "everyday": "Why does running with branch coverage and `--concurrency=multiprocessing,thread` fail at the end with \"Can't combine statement coverage data with branch data\" instead of rejecting my options up front?",
+  "assistant": "Can't combine statement coverage data with branch data concurrency multiprocessing,thread branch option not passed to subprocess"
+ },
+ "Fix: some multi-line case clauses or for loops (and probably other constructs) could cause incorrect claims of missing branches with the sys.monitoring core, as described in . This is now fixed.": {
+  "everyday": "Why does coverage claim I missed branches on a `case` or `for` statement split across several lines when using the newer low-overhead measurement mode?",
+  "assistant": "sysmon missed branch multi-line case for statement line numbers"
+ },
+ "Fix: ``except*`` clauses were not handled properly under the \"sysmon\" measurement core, causing KeyError exceptions as described in . This is now fixed.": {
+  "everyday": "Why do I get a KeyError when measuring code that uses `except*` with the sys.monitoring-based mode?",
+  "assistant": "KeyError sys.monitoring except* sysmon branch"
+ },
+ "Reporting operations now implicitly use the ``[paths]`` setting to remap file paths within a single data file. Combining multiple files still requires the ``coverage combine`` step, but this simplifies some single-file situations. Closes and .": {
+  "everyday": "Do I really have to run the merge step just to get file paths rewritten when I only have one data file from another machine?",
+  "assistant": "apply [paths] remapping during report without combine single data file"
+ },
+ "Fix: the third-party code fix in 7.13.3 required examining the parent directories where coverage was run. In the unusual situation that one of the parent directories is unreadable, a PermissionError would occur, as described in . This is now fixed.": {
+  "everyday": "Why am I suddenly getting a PermissionError when I run my tests under coverage from a folder that sits inside a directory I don't have read access to?",
+  "assistant": "PermissionError when searching parent directories for files, unreadable directory above the current working directory"
+ },
+ "Fix: a configuration file (``.coveragerc``, ``setup.cfg``, ``tox.ini`` or ``pyproject.toml``) saved with a UTF-8 byte order mark couldn't be read. Now a leading BOM is ignored. .": {
+  "everyday": "Why is my coverage config file not being read after I saved it from a Windows editor as UTF-8 with BOM?",
+  "assistant": "read config file with utf-8-sig encoding to handle BOM"
+ },
+ "Fix: some aarch64 distributions were missing (). These are now building reliably.": {
+  "everyday": "Why can't I find a prebuilt package for my ARM64 Linux machine when I try to pip install coverage?",
+  "assistant": "wheel build configuration for Linux aarch64 (cibuildwheel archs in CI workflow and CHANGES)"
+ },
+ "Performance: with branch coverage in large files, generating HTML, JSON, or LCOV reports could take far too long due to some quadratic behavior when creating the function and class index pages. This is now fixed, closing . Thanks to Daniel Diniz for help diagnosing the problem.": {
+  "everyday": "Why does generating the HTML report take forever on my big files when I have branch coverage turned on?",
+  "assistant": "HTML report performance with branch coverage: slow missing branch arc annotations on large files"
+ },
+ "Fix: Python 3.14 `defers evaluation of annotations <pep649_>`_ by moving them into separate code objects. That code is rarely executed, so coverage.py would mark them as missing, as reported in . Now they are ignored by coverage automatically.": {
+  "everyday": "Why does coverage on Python 3.14 say my type annotation lines were never run?",
+  "assistant": "Python 3.14 deferred annotations (PEP 649/749) annotation lines reported as not executed, parser excludes __annotate__ code"
+ },
+ "Development dependencies no longer use hashed pins, closing .": {
+  "everyday": "Why does installing your development requirements fail because of package hash checks?",
+  "assistant": "requirements pip hashes --require-hashes failure in dev requirements pip-compile"
+ },
+ "Feature: ``[run] source`` (and ``--source``) entries can now be glob patterns, for example ``packages/*/src``. A pattern is expanded to the directories it matches when measurement starts, so monorepo packages are measured, and their un-executed files reported, without listing each one. A pattern that matches nothing issues a warning. Closes .": {
+  "everyday": "Can I use a wildcard like `--source='packages/*/src'` so that every package in my monorepo gets measured, including files that never run?",
+  "assistant": "--source option glob wildcard support for directories and reporting unexecuted files"
+ },
+ "Started testing on 3.13 free-threading (nogil) builds of Python. I'm not claiming full support yet. Closes .": {
+  "everyday": "Does coverage work on the free-threaded (no-GIL) build of Python 3.13?",
+  "assistant": "free-threaded Python 3.13 support, Py_GIL_DISABLED, cp313t wheels"
+ },
+ "Fix: a comment or string that merely mentioned ``if True:`` or ``while True:`` could mark its line as a branch that is known to be partial, so a branch that never ran was reported as taken. These built-in patterns now only match at the start of the statement. Closes .": {
+  "everyday": "Why does a branch that never ran show as covered just because a comment on that line says `while True:`?",
+  "assistant": "exclude comments when detecting constant-true `while True` conditions in parser branch analysis"
+ },
+ "Fix: with ``[html] show_contexts`` enabled, re-running the HTML report kept pages whose lines were unchanged, even when the contexts were different, so they showed stale contexts. Closes .": {
+  "everyday": "Why does my HTML report still show the old list of which tests ran each line after I regenerate it?",
+  "assistant": "HTML report incremental hash should include contexts so show_contexts test list is regenerated"
+ },
+ "Unusual Unicode or control characters in source files could prevent reporting. This is now fixed, closing .": {
+  "everyday": "Why does report generation crash when one of my source files has weird Unicode or control characters in it?",
+  "assistant": "report crash on source file with unusual unicode or control characters, splitlines line number mismatch in tokenizer"
+ },
+ "Fix: The first entry in a ``[paths]`` list is the result path, and must be an actual file path. If it contained wildcards, the rule could never be used and was silently ignored. It is now reported as a configuration error. Closes .": {
+  "everyday": "Why is my path remapping rule silently doing nothing when the first path in the list has a `*` in it?",
+  "assistant": "[paths] remapping first entry containing wildcard `*` ignored in PathAliases"
+ },
+ "Fix an obscure warning from deep in the decimal module, as reported in .": {
+  "everyday": "Why am I seeing a strange warning coming from inside Python's decimal module when I use coverage?",
+  "assistant": "decimal module warning triggered by coverage numeric display or percent formatting"
+ },
+ "Fix: On Python 3.7, a file with type annotations but no ``from __future__ import annotations`` would be missing statements in the coverage report. This is now fixed, closing .": {
+  "everyday": "Why are some lines missing from the report altogether on Python 3.7 for a file that uses type hints without the `from __future__` annotations import?",
+  "assistant": "Python 3.7 missing lines for annotated code without `from __future__ import annotations` in parser"
+ },
+ "Fix: in some cases, coverage could fail with a RuntimeError: \"Set changed size during iteration.\" This is now fixed, closing .": {
+  "everyday": "Why did my coverage run crash with `RuntimeError: Set changed size during iteration`?",
+  "assistant": "RuntimeError Set changed size during iteration in collector flush_data"
+ },
+ "When reporting missing branches in ``coverage report``, branches aren't reported that jump to missing lines. This adds to the long-standing behavior of not reporting branches from missing lines. Now branches are only reported if both the source and destination lines are executed. Closes both `issue 1065`_ and .": {
+  "everyday": "Why does the report list a missing branch that jumps to a line it already says was never run?",
+  "assistant": "missing branch reported to a line that is never executed, filter out arcs to unexecuted lines in report"
+ },
+ "The PyPy wheel now installs on PyPy 3.7, 3.8, and 3.9, closing .": {
+  "everyday": "Why won't pip install the prebuilt coverage package on my PyPy 3.7, 3.8 or 3.9?",
+  "assistant": "PyPy 3.7 3.8 3.9 wheel build and publishing, py3-none-any pure Python wheel"
+ },
+ "Added: the JSON report now includes a ``\"start_line\"`` key for function and class regions, indicating the first line of the region in the source. Closes .": {
+  "everyday": "How can I find the line where each function or class starts from the JSON coverage output?",
+  "assistant": "JSON report functions and classes regions add start_line"
+ },
+ "Previously, running ``coverage report`` (or any of the reporting commands) in an empty directory would create a .coverage data file. Now they do not, fixing .": {
+  "everyday": "Why does running `coverage report` in an empty folder leave behind a new `.coverage` file?",
+  "assistant": "coverage report creates empty .coverage data file when no data exists"
+ },
+ "The JSON report now includes details of which branches were taken, and which are missing for each file. Thanks, `Christoph Blessing <pull 1438_>`_. Closes .": {
+  "everyday": "How do I see in the JSON output which branches were taken and which were missed in each file?",
+  "assistant": "JSON report executed_branches and missing_branches per file"
+ },
+ "Fixed a race condition when using sys.monitoring with free-threading Python, closing .": {
+  "everyday": "Why do I get intermittent failures from a race condition when measuring multithreaded code on free-threaded Python with the `sys.monitoring` backend?",
+  "assistant": "sys.monitoring sysmon race condition thread safety free-threaded lock"
+ },
+ "The \"previous file\" shortcut key didn't work on the index page, but now it does, fixing .": {
+  "everyday": "Why doesn't the keyboard shortcut for going to the previous file work on the HTML report's index page?",
+  "assistant": "HTML report index page keyboard shortcut previous file `[` key in coverage_html.js"
+ },
+ "Fix: fine-tuned the exact Python version (3.12.6) when exiting from ``with`` statements changed how they traced. This affected whether people saw the fix for .": {
+  "everyday": "Why does coverage of my `with` statements come out differently depending on which Python 3.12 patch release I use?",
+  "assistant": "with statement exit arcs differ across Python 3.12 patch releases, PYBEHAVIOR version check"
+ },
+ "Feature: The ``html`` command writes a ``.gitignore`` file into the HTML output directory, to prevent the report from being committed to git. If you want to commit it, you will need to delete that file. Closes .": {
+  "everyday": "Why is git ignoring my generated HTML coverage folder when I want to commit it?",
+  "assistant": "HTML report writes .gitignore file into output directory"
+ },
+ "Fix: reverted a `change from 6.4.3 <pull 1347b_>`_ that helped Cython, but also increased the size of data files when using dynamic contexts, as described in the now-fixed . The problem is now avoided due to a recent change (`issue 1538 <issue 1538b_>`_). Thanks to `Anders Kaseorg <pull 1629_>`_ and David Szotten for persisting with problem reports and detailed diagnoses.": {
+  "everyday": "Why did my coverage data file get so much bigger after upgrading when I record which test ran each line?",
+  "assistant": "data file size growth when recording dynamic contexts per line (contexts, line_bits, numbits storage schema in sqldata.py)"
+ },
+ "Fix: some descriptions of missing branches in HTML and LCOV reports were incorrect when multi-line statements were involved ( and `issue 1875`_). These are now fixed.": {
+  "everyday": "Why does the report's explanation of which branch never ran make no sense when my statement is split over several lines?",
+  "assistant": "missing branch arc description wrong for multi-line statement (missing_arc_description, multiline line mapping in parser.py)"
+ },
+ "Fix: Complex conditionals over excluded lines could have incorrectly reported a missing branch (). This is now fixed.": {
+  "everyday": "Why am I told a branch was never taken on a complicated `if` around code I've told coverage to ignore?",
+  "assistant": "partial branch reported for if statement whose body is excluded with pragma no cover (exclude arcs, no_branch in parser.py)"
+ },
+ "Fix: the JSON report keys functions and classes by name, but names can repeat, for example a property getter and setter. Only the last one was kept, so the others were missing from the report. Now repeated names get a ``@<line number>`` suffix, as in the LCOV report. .": {
+  "everyday": "Why does the JSON output only show my property's setter and not the getter?",
+  "assistant": "JSON report functions regions property setter overwrites getter with same qualified name (regions.py, jsonreport.py)"
+ },
+ "Performance: the text summary report (``coverage report``) held on to every file's parsed source until it finished, so its memory use grew with the size of the project: ten times or more what 7.14 used on large projects. Now it keeps only what it needs to print. Fixes .": {
+  "everyday": "Why does printing the plain text summary eat so much more memory on my big project since I upgraded?",
+  "assistant": "text summary report memory usage increase from retaining file analysis results (report.py SummaryReporter)"
+ },
+ "A number of EncodingWarnings were fixed that could appear if you've enabled PYTHONWARNDEFAULTENCODING, fixing . Thanks, `Henry Schreiner <pull 1967_>`_.": {
+  "everyday": "Why am I getting a bunch of EncodingWarning messages from coverage when I turn on Python's default-encoding warning?",
+  "assistant": "EncodingWarning fix: open() or read_text without explicit encoding under PYTHONWARNDEFAULTENCODING"
+ },
+ "Since 7.14.0, reporting commands implicitly combine parallel data files. Now those commands have a new option ``--keep-combined`` to retain the data files after combining them instead of the default, which is to delete them. Finishes .": {
+  "everyday": "How do I stop the report command from deleting my separate per-process data files after it merges them?",
+  "assistant": "report command implicitly combines parallel data files and deletes them, option to keep them (combine keep, combine_parallel_data)"
+ },
+ "The setting is properly interpreted in more places, fixing .": null,
+ "Fix: More generated code is now excluded from measurement. Code such as `attrs`_ boilerplate, or doctest code, was being measured though the synthetic line numbers meant they were never reported. Once Cython was involved though, the generated .so files were parsed as Python, raising syntax errors, as reported in . This is now fixed.": {
+  "everyday": "Why does coverage crash with a syntax error trying to read a compiled `.so` file as Python when I use Cython?",
+  "assistant": "Cython plugin .so compiled file parsed as Python source SyntaxError (python.py source_for_morf, NotPython)"
+ },
+ "Fix: when using the ``[run] relative_files = True`` setting, a relative ``[paths]`` pattern was still being made absolute. This is now fixed, closing .": {
+  "everyday": "Why do my remapped file paths still come out absolute even though I asked for relative ones?",
+  "assistant": "relative_files with [paths] remapping still produces absolute paths (PathAliases map relative in files.py)"
+ },
+ "Fix: ``source`` directories were not properly communicated to subprocesses that ran in different directories, as reported in . This is now fixed.": {
+  "everyday": "Why is nothing from my source folders measured in a child process that starts in a different working directory?",
+  "assistant": "source directory given as relative path not made absolute for subprocess started in different cwd (inorout.py, patch subprocess config)"
+ },
+ "Fix a messaging failure when combining Windows data files on a different drive than the current directory, closing . Thanks, `Lorenzo Micò <pull 1430_>`_.": {
+  "everyday": "Why does merging data files on Windows fail when they're on a different drive from the one I'm running in?",
+  "assistant": "combine data files on Windows different drive ValueError relpath \"path is on mount\""
+ },
+ "Fix: at coverage totals close to 0 or 100, the XML report could get incorrect ``line-rate`` values like ``8.333e-05`` or ``1``. This is now fixed, closing and .": {
+  "everyday": "Why does my XML output show a line rate like `8.333e-05` or a bare `1` when coverage is nearly 0% or 100%?",
+  "assistant": "XML report line-rate formatting scientific notation for tiny or full coverage (xmlreport.py rate %.4g)"
+ },
+ "Creating a directory for the coverage data file now is safer against conflicts when two coverage runs happen simultaneously (). Thanks, Clément Pit-Claudel.": {
+  "everyday": "Why do two test runs started at the same moment sometimes crash while creating the folder for the results file?",
+  "assistant": "race condition creating data file parent directory FileExistsError (os.makedirs exist_ok in sqldata.py)"
+ },
+ "``patch = subprocess`` measures coverage in Python subprocesses created with :mod:`subprocess`, :func:`os.system`, or one of the :func:`execv <python:os.execl>` or :func:`spawnv <python:os.spawnl>` family of functions. Closes old , its duplicate and old .": {
+  "everyday": "How can I get coverage for scripts my code launches with `subprocess.run` or `os.system`?",
+  "assistant": "measure subprocesses launched with subprocess or os.system ([run] patch = subprocess, patch.py, process_startup)"
+ },
+ "Non-string values in TOML configuration settings now produce a helpful error message instead of a traceback. This affects list settings whose elements aren't strings (like ``omit``, ``exclude_lines``, or a ``[paths]`` entry), file settings like ``data_file``, and any wrong-typed value in the ``[paths]`` section ().": {
+  "everyday": "Why do I get a raw traceback when I put a number where a string belongs in my TOML coverage config?",
+  "assistant": "TOML config wrong value type int instead of string raises traceback instead of ConfigError (tomlconfig.py)"
+ },
+ "Fix: public members of the coverage module are now properly indicated so that mypy will find them, fixing .": {
+  "everyday": "Why does mypy complain that the coverage package doesn't explicitly export the things I import from it?",
+  "assistant": "mypy \"does not explicitly export attribute\" coverage __init__.py __all__ re-export"
+ },
+ "Fix: coverage.py now includes a permanent .pth file in the distribution which is installed with the code. This fixes : failure to patch for subprocess measurement when site-packages is not writable.": {
+  "everyday": "Why does measuring child processes fail when I don't have write permission to site-packages?",
+  "assistant": "subprocess measurement .pth file not writable site-packages (patch subprocess, PermissionError)"
+ },
+ "Fix: multi-line ``with`` statements could cause contained branches to be incorrectly marked as missing (). This is now fixed.": {
+  "everyday": "Why are branches inside a `with` block that spans several lines shown as missed when my tests do run them?",
+  "assistant": "multi-line with statement reports missed branch exit arcs (parser.py with-statement arcs, Python 3.10+ exit jumps)"
+ },
+ "Fix: the ``coverage debug sys`` command includes some environment variables in its output. This could have included sensitive data. Those values are now hidden with asterisks, closing .": {
+  "everyday": "Is it safe to paste the debug system info into a bug report, or will it expose secrets from my environment variables?",
+  "assistant": "debug sys info environment variables redact secrets (debug.py, sys_info, COV_ env vars filtering)"
+ },
+ "Fix: complex conditionals within a line might cause a KeyError when using sys.monitoring, as reported in . This is now fixed.": {
+  "everyday": "Why am I getting a KeyError on a line with a complicated condition when using the new `sys.monitoring` mode?",
+  "assistant": "KeyError in sysmon.py branch measurement for complex multi-line condition (sys.monitoring BRANCH events, bytecode.py)"
+ },
+ "Performance improvements for generating HTML reports, with a side benefit of reducing memory use, closing . Thanks to Daniel Diniz for helping to diagnose the problem.": {
+  "everyday": "Why does building the HTML report take so long and use so much memory?",
+  "assistant": "HTML report performance and memory usage optimization (html.py, incremental, contexts, regions)"
+ },
+ "Fix: the :ref:`config_run_sigterm` setting was meant to capture data if a process was terminated with a SIGTERM signal, but it didn't always. This was fixed thanks to `Lewis Gaul <pull 1600_>`_, closing .": {
+  "everyday": "Why do I lose my coverage results when my process is killed with SIGTERM, even though I turned on the option to save them?",
+  "assistant": "SIGTERM data not saved with sigterm = true (control.py _on_sigterm, multiprocessing terminate)"
+ },
+ "Fix: arguments in the public API that name file paths now accept pathlib.Path objects. This includes the ``data_file`` and ``config_file`` arguments to the Coverage constructor and the ``basename`` argument to CoverageData. Closes .": {
+  "everyday": "Can I pass a `pathlib.Path` instead of a string when telling coverage where the data or config file is?",
+  "assistant": "accept pathlib.Path for data_file and config_file arguments (os.PathLike, os.fspath in control.py)"
+ }
+}

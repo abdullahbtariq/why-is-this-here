@@ -1,16 +1,20 @@
 name: compare embedding models
-# Run it from the Actions tab. Each model gets its own machine, so no local GPU is needed.
-on: workflow_dispatch
+# Run it from the Actions tab, or by pushing to a benchmark-models branch. Each model gets its own machine, so no local GPU is needed.
+on:
+  workflow_dispatch:
+  push:
+    branches: [benchmark-models]
 permissions:
   contents: read
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
         model: [all-minilm, nomic-embed-text, embeddinggemma, "qwen3-embedding:0.6b", bge-m3]
+        project: [flask, requests]
     env:
       WHY_MODEL: ${{ matrix.model }}
     steps:
@@ -25,11 +29,12 @@ jobs:
           curl -fs http://localhost:11434/api/version || (nohup ollama serve > ollama.log 2>&1 &)
           curl -fs --retry 20 --retry-delay 2 --retry-all-errors http://localhost:11434/api/version
           ollama pull "$WHY_MODEL"
-      - run: git clone -q --single-branch https://github.com/pallets/flask .eval/flask
-      - run: git -C .eval/flask checkout -q 49943b5a
-      - name: Embed Flask's history
-        working-directory: .eval/flask
-        run: time python ../../why.py embed
-      - name: Score on the tuning half
+      - run: python eval.py clone ${{ matrix.project }}
+      - run: time python -u eval.py embed ${{ matrix.project }}
+      - name: Score on the questions used for tuning
         shell: bash # turns on pipefail, so a failed eval fails the step
-        run: python eval.py dev search | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python eval.py tune ${{ matrix.project }} | tee result.md
+      - name: Publish the result, also as a public note on the run
+        run: |
+          cat result.md >> "$GITHUB_STEP_SUMMARY"
+          python -c "import os; print('::notice title=' + os.environ['WHY_MODEL'].replace(':', ' ') + '::' + open('result.md').read().replace('%', '%25').replace('\n', '%0A'))"

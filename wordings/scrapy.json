@@ -1,0 +1,769 @@
+{
+ "Added :func:`scrapy.utils.misc.walk_modules_iter` as a replacement for ``scrapy.utils.misc.walk_modules()`` that returns an iterable instead of a list. ()": {
+  "everyday": "Is there a way to loop over all the submodules of a package one at a time instead of getting them all back in one big list?",
+  "assistant": "walk_modules iterate submodules generator instead of returning list"
+ },
+ "Instantiating :class:`~scrapy.downloadermiddlewares.httpcompression.HttpCompressionMiddleware` without a ``crawler`` argument is deprecated. ()": {
+  "everyday": "Why am I getting a deprecation warning when I create the response decompression middleware myself without passing it the crawler?",
+  "assistant": "HttpCompressionMiddleware instantiated without crawler deprecation warning"
+ },
+ "Improved and fixed type hints. (, , , , , )": null,
+ "Added :setting:`FILES_CHECKSUM_ALGORITHM` and :setting:`IMAGES_CHECKSUM_ALGORITHM` settings, to calculate the checksums of :ref:`media pipeline <topics-media-pipeline>` files with a :mod:`hashlib` algorithm other than MD5. (, )": {
+  "everyday": "Can I make the checksum of downloaded files and images use something like SHA-256 instead of MD5?",
+  "assistant": "FilesPipeline ImagesPipeline file checksum md5 configurable hash algorithm"
+ },
+ "Cached responses now indicate when they were stored, through the new :reqmeta:`cache_timestamp` request meta key. (, )": {
+  "everyday": "How can I tell when a response that came from the HTTP cache was originally saved?",
+  "assistant": "HttpCacheMiddleware cached response stored timestamp"
+ },
+ "The ``DOWNLOADER_CLIENTCONTEXTFACTORY`` setting is deprecated. If you were using it to switch to ``scrapy.core.downloader.contextfactory.BrowserLikeContextFactory``, please use the new :setting:`DOWNLOAD_VERIFY_CERTIFICATES` setting instead. If you cannot use the default context factory for some other reason, please subclass the :ref:`download handler <download-handlers-ref>` instead. (, )": {
+  "everyday": "Why do I now get a deprecation warning for the custom TLS context factory I set to make my spider verify HTTPS certificates?",
+  "assistant": "DOWNLOADER_CLIENTCONTEXTFACTORY deprecated certificate verification setting"
+ },
+ ":ref:`Item exporters <topics-exporters>` now turn the values of fields without a serializer into lists if they are list-like, e.g. tuples or sets, and into dictionaries if they are items, recursively. This changes the output of :class:`~scrapy.exporters.PickleItemExporter`, :class:`~scrapy.exporters.MarshalItemExporter`, :class:`~scrapy.exporters.PprintItemExporter` and custom :class:`~scrapy.exporters.BaseItemExporter` subclasses, and :class:`~scrapy.exporters.CsvItemExporter` now joins list-like values, e.g. sets, the way it joins lists. (, , )": {
+  "everyday": "Why do tuples, sets or nested items in my scraped data suddenly come out as lists and dictionaries in my exported output?",
+  "assistant": "exporter serialize tuple set nested item converted to list dict"
+ },
+ "The ``--pdb`` command-line option now starts a post-mortem debugging session on every logged error that comes with a traceback, instead of on every :class:`~twisted.python.failure.Failure` object built anywhere in the process. (, )": {
+  "everyday": "Why does running my crawl with the debugger flag drop me into the debugger for exceptions that were never even logged as errors?",
+  "assistant": "--pdb option post-mortem debugger on exceptions not logged as errors"
+ },
+ "Fixed the file modification times that :class:`~scrapy.pipelines.files.FilesPipeline` reads from Amazon S3, Google Cloud Storage and FTP storages to apply :setting:`FILES_EXPIRES`. S3 and Google Cloud Storage times were off by the UTC offset of the local time zone, and FTP times were misread. (, )": {
+  "everyday": "Why are files I already stored on S3, Google Cloud or FTP being re-downloaded too early or too late compared with the expiry I set?",
+  "assistant": "stat_file last_modified timezone S3 GCS FTP files store expiration"
+ },
+ "Added an *error* keyword-only parameter to :exc:`~scrapy.exceptions.CloseSpider` and :meth:`~scrapy.core.engine.ExecutionEngine.close_spider_async`, to mark a crawl as failed. Failed crawls set the new :stat:`finish_reason_error` stat to ``True``, get ``error=True`` in their :signal:`spider_closed` signal, and make the :command:`crawl` and :command:`runspider` commands exit with code 1. Crawls closed because :meth:`~scrapy.Spider.start` raised an exception (``start_error``) are now also marked as failed, and so are crawls closed by :setting:`CLOSESPIDER_ERRORCOUNT`. (, , , , , , , , )": {
+  "everyday": "How can I stop my spider because something went wrong and have the command exit with a non-zero code so my CI job sees it as failed?",
+  "assistant": "close spider on error with non-zero process exit code"
+ },
+ "The deprecated ``METAREFRESH_IGNORE_TAGS`` setting and the *ignore_tags* parameter of the deprecated ``scrapy.utils.response.get_meta_refresh()`` function now raise :exc:`ValueError` for tags other than ``script``, ``noscript`` and ``template``, and only whether ``noscript`` is listed has any effect. ``METAREFRESH_IGNORE_TAGS`` is ignored altogether if :setting:`METAREFRESH_SCRIPTING` is set with the same or a higher :ref:`priority <populating-settings>`. ()": {
+  "everyday": "Why do I now get a ValueError after configuring which HTML tags to skip when looking for meta refresh redirects?",
+  "assistant": "METAREFRESH_IGNORE_TAGS ValueError"
+ },
+ "Importing ``FileException`` from ``scrapy.pipelines.files`` is deprecated. Import it from ``scrapy.pipelines.media`` instead. (, , )": {
+  "everyday": "Why does importing the file download exception from the files pipeline module now give me a deprecation warning?",
+  "assistant": "FileException import from scrapy.pipelines.files deprecated"
+ },
+ "Documented :ref:`how to write an item exporter <custom-exporters>`, :ref:`how to test an item pipeline <test-item-pipeline>`, :ref:`how to download a request from a downloader middleware <mw-download>`, :ref:`how to name media files after the response <file-naming-response>`, :ref:`how to add objects to the shell <shell-update-vars>` and :ref:`how to run spiders inside an existing application <run-spiders-in-apps>` or :ref:`in a Jupyter notebook <run-in-notebook>`. (, , , , , , , , , , , )": {
+  "everyday": "Where can I find how-to guides for things like writing my own exporter, testing a pipeline or running a spider inside a Jupyter notebook?",
+  "assistant": "docs how-to guides custom exporter, testing pipeline, Jupyter notebook"
+ },
+ ":class:`~scrapy.exporters.CsvItemExporter` now warns when the fields that it took from the first item do not cover the fields of a later item, i.e. when it silently drops data. (, , , )": {
+  "everyday": "Why are some columns missing from my CSV output when later items have fields that the first one didn't?",
+  "assistant": "CsvItemExporter fields_to_export header from first item missing columns"
+ },
+ "When running :ref:`without a Twisted reactor <asyncio-without-reactor>`, i.e. with :setting:`TWISTED_REACTOR_ENABLED` set to ``False``, the default download handler for ``http`` and ``https`` is now :class:`~scrapy.core.downloader.handlers._aiohttp.AiohttpDownloadHandler` instead of :class:`~scrapy.core.downloader.handlers._httpx.HttpxDownloadHandler`. You can configure :class:`~scrapy.core.downloader.handlers._httpx.HttpxDownloadHandler` in the :setting:`DOWNLOAD_HANDLERS` setting if you want. ()": {
+  "everyday": "Which HTTP client is used by default now when I run my crawler with the Twisted reactor turned off?",
+  "assistant": "default download handler when TWISTED_REACTOR_ENABLED is False HTTP client"
+ },
+ "Documented that high values of :setting:`CONCURRENT_REQUESTS` may exceed the limit of open file descriptors that the operating system sets, and how to raise that limit. (, )": {
+  "everyday": "Why do I get \"too many open files\" errors after raising the number of concurrent requests really high?",
+  "assistant": "too many open files high CONCURRENT_REQUESTS file descriptors connection pool"
+ },
+ "Fixed the ``downloader/request_bytes`` and ``downloader/response_bytes`` stats, which miscounted line breaks for requests with all headers set to ``None`` and for responses with multi-value headers, and ``scrapy.utils.request.request_httprepr()``, which added an extra line break for requests with all headers set to ``None``. (, )": {
+  "everyday": "Why are the request and response byte counts in my crawl stats slightly off when a response has repeated headers?",
+  "assistant": "downloader stats request response bytes repeated headers size calculation"
+ },
+ "Nested selectors, e.g. the result of calling :meth:`~scrapy.Selector.jmespath` on a selector, now let ``parsel`` determine their type instead of forcing the ``html`` type, so that they no longer return the wrong type or value. (, )": {
+  "everyday": "Why does running a JSON query on a selector and then querying the result again give me the wrong type or value?",
+  "assistant": "Selector jmespath nested query result type json"
+ },
+ "Compressed response bodies of 8 KiB or more are now decompressed in a thread, so that other responses can be processed meanwhile. (, )": {
+  "everyday": "Why does my whole crawl seem to freeze while a large gzipped response is being unpacked?",
+  "assistant": "HttpCompressionMiddleware gzip decompression blocking reactor deferred to thread"
+ },
+ "Download handlers are now closed when the engine is closed without having been started, e.g. when opening the spider fails, and the downloader is now closed when the engine is stopped without a spider. (, )": {
+  "everyday": "Why are network connections and other download resources never cleaned up when my spider fails during startup?",
+  "assistant": "close download handlers and engine when spider startup fails"
+ },
+ "Added a :command:`genrequest` command, which prints the Python code of a :class:`~scrapy.Request` object equivalent to a cURL command, given as an argument or read from the system clipboard with the new ``clipboard`` :ref:`extra <extras>`. (, , )": {
+  "everyday": "Is there a command that turns a cURL command I copied from my browser into Python request code?",
+  "assistant": "curl command to Request from_curl"
+ },
+ "Added an experimental HTTP download handler based on aiohttp_, :class:`~scrapy.core.downloader.handlers._aiohttp.AiohttpDownloadHandler`. ()": {
+  "everyday": "Can I use aiohttp to download pages in my crawler?",
+  "assistant": "aiohttp download handler"
+ },
+ "The ``scrapy.utils.misc.create_instance()`` function, deprecated in Scrapy 2.12.0, is removed. Use :func:`scrapy.utils.misc.build_from_crawler` instead. ()": {
+  "everyday": "Why do I get an AttributeError or ImportError for the old helper that built an object from a class and settings after upgrading?",
+  "assistant": "create_instance removed build_from_crawler"
+ },
+ "When a :class:`~scrapy.http.TextResponse` is created with a :class:`str` body and a UTF-8 encoding, that body is now reused as :attr:`~scrapy.http.TextResponse.text` instead of being decoded again. ()": {
+  "everyday": "Why does creating a text response from a string waste time decoding the same UTF-8 content all over again?",
+  "assistant": "TextResponse str body cache decoded text avoid re-decoding utf-8"
+ },
+ ":class:`~scrapy.spiders.CrawlSpider` and :class:`~scrapy.spiders.Rule` are now documented through their docstrings, and the documentation now recommends :class:`~scrapy.Spider` over :class:`~scrapy.spiders.CrawlSpider` for crawls that do not fit its declarative rules. (, )": {
+  "everyday": "When should I use a plain spider instead of the rule-based one that follows links for me?",
+  "assistant": "docs CrawlSpider rules vs Spider when to use"
+ },
+ "Documented :ref:`how to change concurrency and delays from the telnet console <telnet-concurrency>` on a running crawl. (, )": {
+  "everyday": "Can I change how many requests my crawler sends at once, or how long it waits between them, while it's still running, without restarting it?",
+  "assistant": "change concurrency and download delay at runtime while crawler is running (downloader slots, concurrency, delay)"
+ },
+ ":func:`~scrapy.utils.response.open_in_browser` now also adds its ``base`` tag to HTML responses that have no ``head`` element, and it now overrides a ``base`` tag already present in the response, so that relative URLs resolve against the response URL in every case. (, )": {
+  "everyday": "Why do relative links and images break when I open a scraped page in my browser from my crawler, if the HTML has no head section or already sets its own base address?",
+  "assistant": "open_in_browser inject base tag when response has no head or already has base href"
+ },
+ "Documented that the project name from :file:`scrapy.cfg` also appears elsewhere by default, and which of those uses actually require it to match. (, )": {
+  "everyday": "If I rename my project folder or the name in the config file, what else has to match it for things to keep working?",
+  "assistant": "project name in scrapy.cfg settings module and BOT_NAME, renaming project package directory"
+ },
+ "``XMLFeedSpider.parse_node()``, ``CSVFeedSpider.parse_row()`` and the *errback* of :class:`~scrapy.spiders.Rule` can now be defined as coroutine functions (``async def``) or asynchronous generator functions. ()": {
+  "everyday": "Can I use async def for the method that handles each row or XML node in a feed spider, or for the error handler on a crawl rule?",
+  "assistant": "async def support for parse_node, parse_row in XMLFeedSpider/CSVFeedSpider and CrawlSpider Rule errback"
+ },
+ "Fixed deprecation warnings with pyOpenSSL 26.3.0. ()": {
+  "everyday": "Why am I suddenly getting deprecation warnings after upgrading pyOpenSSL to 26.3.0?",
+  "assistant": "pyOpenSSL 26.3.0 deprecation warning"
+ },
+ "Fixed :class:`~scrapy.pqueues.ScrapyPriorityQueue`, which the default :class:`~scrapy.pqueues.DownloaderAwarePriorityQueue` uses for each download slot, returning no request or a request other than the one that its ``peek()`` method returned, which could happen with requests of the same priority in its start request and regular request queues, or after a request failed to be serialized into a disk queue. ()": {
+  "everyday": "Why does peeking at the next request in my crawl's priority queue show one thing, but taking it off gives me a different one or nothing at all?",
+  "assistant": "priority queue peek returns different request than pop (ScrapyPriorityQueue, DownloaderAwarePriorityQueue)"
+ },
+ "When asyncio support is available and ``aioboto3`` is installed, :ref:`S3 feed storage <topics-feed-storage-s3>` uploads files with it, instead of running ``boto3`` in a thread. Similarly, the :ref:`S3 storage of media pipelines <media-pipelines-s3>` uses ``aiobotocore``, when installed, instead of ``botocore``. (, , )": {
+  "everyday": "Why does uploading my scraped output and downloaded files to S3 run in separate threads even though my crawler uses asyncio and I have the async AWS libraries installed?",
+  "assistant": "S3 feed storage and S3 files store use deferToThread instead of aiobotocore with asyncio"
+ },
+ "When :class:`~scrapy.downloadermiddlewares.robotstxt.RobotsTxtMiddleware` denies at least one :ref:`start request <start-requests>` and no start request can be crawled, the crawl now finishes with the ``robotstxt_denied`` :stat:`finish_reason` instead of ``finished``, and an error is logged. ()": {
+  "everyday": "Why does my crawl say it finished normally with nothing scraped when the site's robots.txt blocked my starting URLs?",
+  "assistant": "robots.txt forbidden start requests, spider closes with finish reason 'finished' and no items"
+ },
+ ":class:`~scrapy.pipelines.files.FilesPipeline` now treats responses with the 201 status code as successful downloads. ()": {
+  "everyday": "Why is my file download marked as failed when the server replies with 201 Created?",
+  "assistant": "FilesPipeline media_downloaded treats 201 status as failure, non-200 response"
+ },
+ "``Scraper.slot`` and the deprecated ``scrapy.core.scraper.Slot`` class now take a :class:`~scrapy.crawler.Crawler` object instead of a maximum active size, their ``finish_response()`` method no longer takes a *result* parameter, their ``MIN_RESPONSE_SIZE`` attribute was removed, and their deprecated ``active_size`` attribute is read-only. ()": {
+  "everyday": "Why does my custom code that creates or calls the internal object tracking responses being processed now fail with argument or read-only attribute errors after upgrading?",
+  "assistant": "Scraper Slot active response tracking class changed to dataclass, constructor arguments and read-only attributes"
+ },
+ ":func:`asyncio.to_thread` is now used instead of :func:`twisted.internet.threads.deferToThread` in the built-in feed storages, media pipeline storages and the :func:`scrapy.utils.decorators.inthread` decorator when available. (, , )": {
+  "everyday": "Why are my feed exports and file uploads still going through Twisted's thread pool instead of asyncio's when I'm running on asyncio?",
+  "assistant": "feed exports and file storage use deferToThread instead of asyncio thread (run_in_thread) with asyncio reactor"
+ },
+ ":class:`~scrapy.spiders.SitemapSpider` now detects XML sitemaps also in responses that are not :class:`~scrapy.http.XmlResponse` objects, e.g. from third-party download handlers, based on their headers, URL and body. (, )": {
+  "everyday": "Why does my sitemap crawler ignore a valid XML sitemap when a third-party downloader returns it as a plain response?",
+  "assistant": "SitemapSpider _get_sitemap_body ignores XML sitemap returned as plain Response instead of XmlResponse"
+ },
+ "Improved FTP connection management in :class:`scrapy.pipelines.files.FTPFilesStore`. ()": {
+  "everyday": "Why am I having problems with FTP connections when my crawler stores downloaded files on an FTP server?",
+  "assistant": "FTPFilesStore FTP connection handling when storing files"
+ },
+ "Other code refactoring and improvements. ()": null,
+ ":class:`~scrapy.downloadermiddlewares.cookies.CookiesMiddleware` now ignores received cookies with a ``__Secure-`` or ``__Host-`` name prefix that do not meet the requirements of that prefix, as web browsers do, e.g. such cookies received over plain HTTP. (, )": {
+  "everyday": "Why is a cookie starting with __Secure- or __Host- that the server sent over plain HTTP being kept and sent back by my crawler when a browser would reject it?",
+  "assistant": "cookies with __Secure- or __Host- prefix set over plain HTTP accepted by cookies middleware"
+ },
+ "Switched documentation examples from using :class:`scrapy.item.Item` to using dataclasses. (, )": {
+  "everyday": "Can I define the data I scrape as plain Python dataclasses, and is there an example of doing that?",
+  "assistant": "dataclass items support and documentation example"
+ },
+ ":class:`~scrapy.downloadermiddlewares.offsite.OffsiteMiddleware` now raises :exc:`~scrapy.exceptions.IgnoreRequest` with a message, e.g. ``Filtered offsite request to 'offsite.example'``, which errbacks and log messages that report that exception now include. (, )": {
+  "everyday": "Why is the exception in my error callback blank when a request gets dropped for going to a domain that isn't allowed, so I can't tell which site it was?",
+  "assistant": "OffsiteMiddleware IgnoreRequest exception raised without message, errback shows empty exception"
+ },
+ "The ``-t``/``--template`` option of the :command:`genspider` command now also takes a path to a :file:`.tmpl` file, so that a custom template can be used without setting :setting:`TEMPLATES_DIR`. ()": {
+  "everyday": "Can I generate a new spider from my own template file by giving its path, without changing the project's configuration?",
+  "assistant": "genspider --template accept path to custom template file"
+ },
+ ":exc:`~scrapy.exceptions.CloseSpider` can now also be raised while the spider is starting, e.g. from a :signal:`spider_opened` signal handler or from the ``open_spider()`` method of an :ref:`item pipeline <topics-item-pipeline>`, to close the spider before it starts crawling. Every component still gets started, and stopped, before the spider is closed with the given reason. (, )": {
+  "everyday": "How can I stop my spider cleanly with my own reason if a database connection fails during startup, before any page is requested?",
+  "assistant": "raise CloseSpider with reason from spider_opened or start before first request"
+ },
+ ":meth:`Request.from_curl() <scrapy.Request.from_curl>` now merges repeated ``-d``, ``--data`` and ``--data-raw`` options into a single body joined with ``&``, as curl does, instead of keeping only the last one. ()": {
+  "everyday": "Why is only the last -d value sent when I turn a curl command with several of them into a request?",
+  "assistant": "curl to request kwargs multiple -d / --data arguments only last one kept"
+ },
+ ":func:`~scrapy.utils.project.get_project_settings` now adds the project directory to :data:`sys.path` also when the ``SCRAPY_SETTINGS_MODULE`` environment variable is set, so that the settings module that the variable points to can be imported. (, )": {
+  "everyday": "Why do I get a module not found error for my settings when I point to them with an environment variable and run my crawler from a script?",
+  "assistant": "ModuleNotFoundError settings module from SCRAPY_SETTINGS_MODULE when running from script, get_project_settings sys.path"
+ },
+ "Added :class:`~scrapy.dupefilters.DiskDupeFilter`, a :setting:`DUPEFILTER_CLASS` that keeps request fingerprints in an SQLite database on disk instead of in memory, to lower memory usage on large crawls. (, )": {
+  "everyday": "My large crawl runs out of memory from remembering every URL it has already visited, so can that record be kept on disk instead?",
+  "assistant": "disk-based duplicate filter for seen request fingerprints to reduce memory (RFPDupeFilter, JOBDIR)"
+ },
+ "``scrapy.utils.iterators.xmliter()``, deprecated since Scrapy 2.11.1 because it is vulnerable to ReDoS attacks, is removed. Use :func:`~scrapy.utils.iterators.xmliter_lxml` instead. ()": {
+  "everyday": "Why do I get an import error for the XML iterating helper I used to loop over nodes after upgrading?",
+  "assistant": "xmliter removed, ImportError from scrapy.utils.iterators after upgrade"
+ },
+ ":class:`~scrapy.settings.BaseSettings` methods that take settings, such as :meth:`~scrapy.settings.BaseSettings.update` and the ``settings`` parameter of crawler classes, now also accept an iterable of ``(name, value)`` tuples. (, )": {
+  "everyday": "Can I pass my configuration as a list of name and value pairs instead of a dictionary?",
+  "assistant": "Settings accept list of (name, value) pairs instead of dict"
+ },
+ "The ``install_root_handler`` parameter of :func:`~scrapy.utils.log.configure_logging`, :class:`~scrapy.crawler.CrawlerProcess` and :class:`~scrapy.crawler.AsyncCrawlerProcess` is deprecated. Use the new :setting:`LOG_INSTALL_ROOT_HANDLER` setting instead. (, )": {
+  "everyday": "Why am I getting a deprecation warning when I pass an argument to stop my crawler script from setting up its own root log handler?",
+  "assistant": "install_root_handler argument deprecation warning in CrawlerProcess"
+ },
+ ":func:`~scrapy.utils.asyncio.call_later` and the processing of the output of spider callbacks now run in the :mod:`contextvars` context that was current when they were scheduled also when not using the asyncio reactor, so that context variables set by your code, e.g. for tracing or logging, are kept. ()": {
+  "everyday": "Why do my context variables, like the request ID I use for tracing, get lost in delayed calls and while my spider's output is processed when I'm not running on asyncio?",
+  "assistant": "contextvars lost in delayed calls and spider output processing with non-asyncio reactor (call_later, Twisted Deferred context propagation)"
+ },
+ "The ``spider_opened()`` and ``spider_closed()`` methods of :class:`~scrapy.extensions.spiderstate.SpiderState` are deprecated. Use the new :signal:`spider_state_loaded` and :signal:`spider_state_saving` signals instead. (, , )": {
+  "everyday": "Why am I suddenly getting a deprecation warning about the open and close hooks on the thing that saves my spider's state between runs?",
+  "assistant": "deprecation warning for open_spider/close_spider methods on SpiderState extension"
+ },
+ ":ref:`Item exporters <topics-exporters>` now serialize nested items, and lists of them, using the serializers declared in their own fields. (, , )": {
+  "everyday": "Why is the custom formatting I set on a field ignored when that item is nested inside another item, or in a list, in my exported file?",
+  "assistant": "field serializer ignored for nested item or list in item exporter _serialize_value"
+ },
+ ":func:`~scrapy.utils.httpobj.urlparse_cached` now also accepts a URL string, and ``scrapy.utils.url.url_is_from_any_domain()``, ``url_is_from_spider()`` and ``url_has_any_extension()`` now also accept :class:`~scrapy.Request` and :class:`~scrapy.http.Response` objects. Built-in components now reuse URL parsing results more, which makes crawls faster. ()": {
+  "everyday": "Can I pass a plain URL string to the cached URL parser, or a request or response object to the helpers that check a URL's domain or file extension?",
+  "assistant": "parse_url_cached accepts str; url_is_from_any_domain / url_has_any_extension accept Request or Response"
+ },
+ "Added support for Twisted 26.4.0+. (, , )": {
+  "everyday": "Does this work with Twisted 26.4.0 or newer?",
+  "assistant": "Twisted 26.4.0 compatibility"
+ },
+ "Added an :setting:`AWS_MAX_POOL_CONNECTIONS` setting, which defines the connection pool size of the AWS clients of the :ref:`S3 feed storage backend <topics-feed-storage-s3>` and the :ref:`S3 media pipeline storage backend <media-pipelines-s3>`, and defaults to :setting:`REACTOR_THREADPOOL_MAXSIZE`. It is also exposed as a ``max_pool_connections`` parameter of ``S3FeedStorage`` and as an ``AWS_MAX_POOL_CONNECTIONS`` attribute of ``S3FilesStore``. (, )": {
+  "everyday": "How do I stop the \"connection pool is full\" warnings when I'm uploading lots of files or feeds to S3?",
+  "assistant": "S3 feed storage and files store botocore max_pool_connections \"connection pool is full\""
+ },
+ ":setting:`LOG_FORMAT` now supports a ``%(spider)s`` placeholder with the name of the spider that triggered the log message, or ``-`` for messages not tied to a spider. (, )": {
+  "everyday": "How can I show which spider each log line came from when I'm running several at once?",
+  "assistant": "log record spider name when running multiple spiders in one process (LogFormatter, contextvars, extra spider)"
+ },
+ ":meth:`scrapy.downloadermiddlewares.robotstxt.RobotsTxtMiddleware.process_request` now returns a coroutine, previously it returned a :class:`~twisted.internet.defer.Deferred` object or ``None``. The ``robot_parser()`` method was also changed to return a coroutine. This change only impacts code that subclasses :class:`~scrapy.downloadermiddlewares.robotstxt.RobotsTxtMiddleware` or calls its methods directly. ()": {
+  "everyday": "Why does my subclass of the robots.txt middleware break when it calls the parent's request handling and expects a Deferred or None back?",
+  "assistant": "RobotsTxtMiddleware process_request changed to async def coroutine instead of returning Deferred or None"
+ },
+ "The *reactor_path* parameter of :func:`~scrapy.utils.reactor.install_reactor` is now optional, and defaults to the asyncio reactor. ()": {
+  "everyday": "Do I really have to pass a reactor path when installing the reactor if I just want the asyncio one?",
+  "assistant": "install_reactor reactor_path optional default asyncio reactor"
+ },
+ "Custom implementations of :setting:`ITEM_PROCESSOR` should now define ``process_item_async()``, ``open_spider_async()`` and ``close_spider_async()`` methods instead of, or in addition to, ``process_item()``, ``open_spider()`` and ``close_spider()``. (, )": {
+  "everyday": "What async methods does my custom replacement for the item pipeline manager need to have now?",
+  "assistant": "ItemPipelineManager replacement requires async methods open_spider_async close_spider_async process_item_async"
+ },
+ "Improved the performance of :ref:`feed exports <topics-feed-exports>`, especially for items with scalar field values. ()": {
+  "everyday": "Why is writing scraped items to output files so slow, even when the fields are just simple strings and numbers?",
+  "assistant": "feed export performance serialize_field / _serialize_value speed up for str int float in exporters"
+ },
+ ":class:`~scrapy.core.downloader.handlers.http11.HTTP11DownloadHandler` now raises an exception when a request has an ``https://`` destination and an ``https://`` proxy, which is not supported by this handler. Previously it tried to connect to the proxy via HTTP in this case. ()": {
+  "everyday": "Why does my request to an https site through an https proxy now raise an error when it used to try connecting to the proxy over plain HTTP?",
+  "assistant": "HTTPS proxy for https destination raises error instead of connecting to proxy over plain HTTP"
+ },
+ "The unused ``multiplier`` attribute of :class:`~scrapy.extensions.periodic_log.PeriodicLog` is deprecated. (, )": {
+  "everyday": "Why do I get a deprecation warning when I touch the multiplier value on the periodic stats logging extension?",
+  "assistant": "PeriodicLog multiplier attribute deprecation"
+ },
+ "Documented :ref:`job directory contents <job-dir-contents>`. (, )": {
+  "everyday": "What are all the files inside the folder used for pausing and resuming a crawl?",
+  "assistant": "scrapy/squeues.py scrapy/core/scheduler.py JOBDIR job directory files (persistence: requests.queue, requests.seen, spider.state)"
+ },
+ "CI and test improvements and fixes. (, , , , , , , , , , , , )": null,
+ "Documented that :class:`~scrapy.core.downloader.handlers.http11.HTTP11DownloadHandler` doesn't support HTTPS proxies for HTTPS destinations and that :class:`~scrapy.core.downloader.handlers.http2.H2DownloadHandler` doesn't support proxies at all. ()": {
+  "everyday": "Can I use an https proxy for https sites, or any proxy at all with HTTP/2?",
+  "assistant": "HTTPS proxy support for https sites and HTTP/2 downloader handler proxy not supported"
+ },
+ "Scrapy no longer calls the deprecated ``spider_opened()`` and ``spider_closed()`` methods of :class:`~scrapy.extensions.spiderstate.SpiderState`, so overriding them in a subclass has no effect. Handle the :signal:`spider_state_loaded` and :signal:`spider_state_saving` signals instead. (, , )": {
+  "everyday": "Why is my overridden open or close method on the spider state saver never called anymore?",
+  "assistant": "SpiderState open/close renamed to spider_opened/spider_closed, overridden methods no longer called"
+ },
+ "The :ref:`Google Cloud Storage feed storage <topics-feed-storage-gcs>` now supports the ``\"append\"`` :ref:`feed mode <feed-mode>`, instead of logging a warning and overwriting the feed. (, )": {
+  "everyday": "Why does appending to my output file in a Google Cloud Storage bucket overwrite it and log a warning instead?",
+  "assistant": "GCS feed storage append mode overwrite warning"
+ },
+ "``scrapy.core.downloader.contextfactory.BrowserLikeContextFactory`` is deprecated. You can set the new :setting:`DOWNLOAD_VERIFY_CERTIFICATES` setting to ``True`` instead. ()": {
+  "everyday": "What should I use instead of the browser-like TLS context factory if I want server certificates checked, now that it's marked deprecated?",
+  "assistant": "deprecate BrowserLikeContextFactory replacement DOWNLOAD_VERIFY_CERTIFICATES"
+ },
+ "The default value of the :setting:`SCHEDULER_PRIORITY_QUEUE` setting is now ``'scrapy.pqueues.DownloaderAwarePriorityQueue'``. (, )": {
+  "everyday": "Why are my requests being crawled in a different order across domains since I upgraded, even though I didn't change any scheduler settings?",
+  "assistant": "scheduler priority queue default change DownloaderAwarePriorityQueue request order across domains"
+ },
+ "The ``DOWNLOADER_CLIENT_TLS_METHOD`` setting is deprecated. You should use the :setting:`DOWNLOAD_TLS_MIN_VERSION` and/or :setting:`DOWNLOAD_TLS_MAX_VERSION` settings instead if you want to change the TLS method selection. (, )": {
+  "everyday": "Why am I getting a deprecation warning for the setting I use to force a particular TLS version on downloads?",
+  "assistant": "deprecate DOWNLOADER_CLIENT_TLS_METHOD setting DOWNLOAD_TLS_MIN_VERSION"
+ },
+ "The :setting:`DOWNLOAD_WARNSIZE` warning is no longer logged twice for a response whose ``Content-Length`` header already exceeded the limit. (, )": {
+  "everyday": "Why do I see the large response size warning twice for the same download?",
+  "assistant": "duplicate DOWNLOAD_WARNSIZE response size warning logged twice"
+ },
+ ":class:`~scrapy.core.downloader.handlers._aiohttp.AiohttpDownloadHandler` is now :ref:`lazy <lazy-download-handlers>`. ()": {
+  "everyday": "Does the aiohttp-based downloader still get loaded at startup even if I never make a request that needs it?",
+  "assistant": "lazy import aiohttp download handler loaded at startup"
+ },
+ ":class:`~scrapy.core.downloader.handlers.http11.HTTP11DownloadHandler` now supports ``https://`` proxy URLs for ``https://`` destination URLs. (, )": {
+  "everyday": "How do I send requests to https sites through a proxy whose own address starts with https?",
+  "assistant": "HTTPS proxy (https:// proxy URL) for https requests download handler TLS-in-TLS"
+ },
+ "Dropped support for PyPy. (, , , )": {
+  "everyday": "Can I still run this on PyPy?",
+  "assistant": "PyPy support dropped or deprecated"
+ },
+ "``scrapy.utils.response.get_base_url()`` and ``scrapy.utils.response.get_meta_refresh()`` are deprecated. Use the new :attr:`TextResponse.base_url <scrapy.http.TextResponse.base_url>` and :attr:`TextResponse.meta_refresh <scrapy.http.TextResponse.meta_refresh>` attributes instead. When there is no meta refresh, the latter is ``None`` instead of ``(None, None)``. ()": {
+  "everyday": "How do I get the base address or the page's auto-refresh target from a response now that the old helper functions warn that they're deprecated?",
+  "assistant": "deprecate get_base_url get_meta_refresh in scrapy.utils.response, replaced by TextResponse methods"
+ },
+ "The ``scrapy.twisted_version`` attribute, deprecated in Scrapy 2.12.0, is removed. You should instead use the :attr:`twisted.version` attribute directly. ()": {
+  "everyday": "Why do I get an AttributeError when my code reads the Twisted version from the top-level scrapy package after upgrading?",
+  "assistant": "remove twisted_version attribute from scrapy/__init__.py"
+ },
+ "The base URL of a response, used by :meth:`TextResponse.urljoin() <scrapy.http.TextResponse.urljoin>`, :ref:`selectors <topics-selectors>` and :ref:`link extractors <topics-link-extractors>`, and the meta refresh that :class:`~scrapy.downloadermiddlewares.redirect.MetaRefreshMiddleware` follows, are now found closer to the way web browsers find them. In particular, they are now found anywhere in the response body, instead of only in its first 4096 characters, the meta refresh with the shortest delay, and the last one among those with that delay, now wins over the first one, meta refreshes within ``<script>`` or ``<template>`` elements, or to the response URL itself, ignoring its fragment, are no longer followed, and the base URL is normalized like request URLs. ()": {
+  "everyday": "Why is my crawler now resolving relative links differently or following a different HTML refresh tag than it used to on the same page?",
+  "assistant": "response base URL and meta refresh parsing change: get_base_url, get_meta_refresh, urljoin, ignore_tags"
+ },
+ "``scrapy.utils.misc.md5sum()``, deprecated since Scrapy 2.12.0, is removed. (, )": {
+  "everyday": "Why does importing the helper that computes the MD5 checksum of a file object fail after I upgraded?",
+  "assistant": "md5sum function removed or moved from scrapy.utils.misc / scrapy.pipelines.files"
+ },
+ "Improved the performance of :class:`~scrapy.statscollectors.StatsCollector` method calls. ()": {
+  "everyday": "Is there any way to make updating crawl counters less slow when my spider does it a huge number of times?",
+  "assistant": "stats collector inc_value performance optimization"
+ },
+ ":meth:`TextResponse.json() <scrapy.http.TextResponse.json>` now decodes bodies that are not valid UTF-8, UTF-16 or UTF-32 using :attr:`TextResponse.encoding <scrapy.http.TextResponse.encoding>`, instead of raising :exc:`UnicodeDecodeError`. (, )": {
+  "everyday": "Why does parsing a JSON response in a non-UTF encoding such as Latin-1 crash with a UnicodeDecodeError?",
+  "assistant": "JsonResponse json() UnicodeDecodeError non-UTF-8 encoding, decode using response encoding"
+ },
+ "An exception raised in a spider callback that no :meth:`~scrapy.spidermiddlewares.SpiderMiddleware.process_spider_exception` method handles is now offered to each of those methods only once. (, )": {
+  "everyday": "Why does my middleware's exception hook get called more than once for the same error raised while parsing a page?",
+  "assistant": "process_spider_exception called multiple times for same exception in spidermw"
+ },
+ "Added :meth:`Headers.to_tuple_list() <scrapy.http.Headers.to_tuple_list>` that returns headers as a list of ``(key, value)`` tuples. ()": {
+  "everyday": "How can I get the response headers as a plain list of name and value pairs?",
+  "assistant": "Headers method to return list of (name, value) tuples"
+ },
+ "Reviewed the documentation of :class:`~scrapy.Spider`, which now covers all its attributes, including :attr:`~scrapy.Spider.state`. (, )": {
+  "everyday": "Where can I find documentation for all the attributes a spider has, including the one that keeps data between runs?",
+  "assistant": "docs spider attributes reference including spider.state persistence between batches"
+ },
+ "Added an *experimental* download handler that uses the httpx_ library and doesn't require a Twisted reactor: :class:`~scrapy.core.downloader.handlers._httpx.HttpxDownloadHandler`. As long as it's experimental, its behavior may change in future Scrapy releases in a breaking way. (, , , )": {
+  "everyday": "Can I download pages with httpx instead so that I don't need a Twisted reactor?",
+  "assistant": "httpx download handler without Twisted reactor"
+ },
+ ":func:`~scrapy.utils.response.open_in_browser` now also supports responses that are neither HTML nor plain text, picking a file extension based on the ``Content-Type`` header. (, )": {
+  "everyday": "Why can't I preview a JSON or PDF response in my web browser from my spider the way I can with an HTML page?",
+  "assistant": "open_in_browser support JsonResponse and PDF, non-HTML responses"
+ },
+ ":class:`~scrapy.downloadermiddlewares.redirect.MetaRefreshMiddleware` now uses the URL set in the ``<base>`` tag as the base URL when redirecting to a relative URL. (, )": {
+  "everyday": "Why does an HTML meta refresh with a relative address send my spider to the wrong URL when the page has a base tag?",
+  "assistant": "meta refresh relative URL resolved against base tag fix"
+ },
+ "``scrapy.FormRequest`` is deprecated. You can use the :doc:`form2request <form2request:index>` library instead, see :ref:`form`. ()": {
+  "everyday": "Why am I getting a deprecation warning when I create a request to submit a login form?",
+  "assistant": "deprecate FormRequest from_response login form, form2request warning"
+ },
+ "Clarified handling of the ``type`` argument of :class:`~scrapy.Selector`. ()": {
+  "everyday": "What values can I pass as the type when creating a selector, and what happens if I leave it out?",
+  "assistant": "Selector type argument values html xml json text, default when omitted"
+ },
+ "Added a page :ref:`about using Scrapy with coding agents <agents>`, covering the official agent plugin and the Scrapy MCP server. ()": {
+  "everyday": "Is there any guidance or plugin for using an AI coding assistant with Scrapy?",
+  "assistant": "docs AI coding assistant agent plugin skills"
+ },
+ "Added a :setting:`RESPONSE_ROUGH_SIZE` setting, the :attr:`ExecutionEngine.response_active_size <scrapy.core.engine.ExecutionEngine.response_active_size>` attribute, and the :stat:`request_backout_seconds/concurrency`, :stat:`request_backout_seconds/response_max_active_size` and :stat:`request_backout_seconds/total` stats. See :ref:`crawl-bottlenecks`. (, , )": {
+  "everyday": "How can I tell whether my crawl is being slowed down by concurrency limits or by too much response data waiting in memory, and control how that size is estimated?",
+  "assistant": "backoff concurrency vs response max active size bottleneck, response size estimation setting"
+ },
+ ":ref:`Feed exports <topics-feed-exports>` now start storing a :setting:`FEED_EXPORT_BATCH_ITEM_COUNT` batch as soon as it is complete, instead of waiting until the spider closes. (, )": {
+  "everyday": "Why don't my batched output files show up in remote storage until the whole crawl has finished?",
+  "assistant": "FEED_EXPORT_BATCH_ITEM_COUNT batch files uploaded to storage only when spider closes"
+ },
+ "Improved CodSpeed benchmarks. (, , )": null,
+ "Fixed merging ``*_BASE`` settings (e.g. merging :setting:`DOWNLOADER_MIDDLEWARES` with :setting:`DOWNLOADER_MIDDLEWARES_BASE`) when a component is referred to by a class object in one setting and by a string import path in the other one. (, )": {
+  "everyday": "Why does setting a middleware to None fail to disable it when I refer to it by the class itself and the defaults list it as a text path?",
+  "assistant": "component priority dict None does not disable when class object key and import path string in _BASE setting"
+ },
+ "Added an :setting:`HTTP2_MAX_FRAME_SIZE` setting, which allows raising the maximum HTTP/2 frame size that servers may send, previously fixed at 16384, above which connections failed. (, )": {
+  "everyday": "Why do my HTTP/2 requests fail when a server sends frames bigger than 16384 bytes?",
+  "assistant": "HTTP/2 max frame size 16384 FrameTooLargeError h2 protocol settings"
+ },
+ "Moved the release notes of Scrapy 2.13 and older into separate pages per major version. ()": {
+  "everyday": "Where did the release notes for older versions go?",
+  "assistant": "docs news.rst move older release notes to separate pages"
+ },
+ "Returning, from a :ref:`log formatter <custom-log-formats>` method, a ``msg`` with ``%(name)s`` placeholders and no ``args`` is deprecated. Those placeholders are still interpolated with the returned :class:`dict`, but in a future Scrapy version the message will be logged verbatim. Return those values under ``args`` instead. (, )": {
+  "everyday": "Why do I get a deprecation warning from my custom logging class when the message has named placeholders but I don't pass any arguments?",
+  "assistant": "LogFormatter deprecation warning named placeholders %(...)s without args"
+ },
+ "The ``item_scraped()`` method of ``scrapy.extensions.feedexport.FeedExporter``, and the ``start_exporting()`` and ``finish_exporting()`` methods of ``scrapy.extensions.feedexport.FeedSlot``, are now coroutine functions. (, , )": {
+  "everyday": "Why do I get a 'coroutine was never awaited' warning since upgrading when my custom export extension calls or overrides the built-in export methods?",
+  "assistant": "feed exporter export_item start_exporting became coroutine, never awaited in subclass"
+ },
+ "Fixed ``scrapy genspider --edit`` not working. (, )": {
+  "everyday": "Why doesn't the editor open when I generate a new spider with the edit option?",
+  "assistant": "genspider --edit option editor not opening"
+ },
+ "The ``STORE_SCHEMES`` attribute of :class:`~scrapy.pipelines.files.FilesPipeline` is deprecated. Use the new :setting:`MEDIA_STORAGES` setting instead. (, )": {
+  "everyday": "How do I add support for a custom storage backend for downloaded files now that changing the pipeline's list of URL schemes gives a deprecation warning?",
+  "assistant": "FilesPipeline STORE_SCHEMES deprecated, new way to register custom storage backend"
+ },
+ "Log formatters (:setting:`LOG_FORMATTER`), item processors (:setting:`ITEM_PROCESSOR`) and :ref:`robots.txt parsers <topics-dlmw-robots>` (:setting:`ROBOTSTXT_PARSER`) are now built as :ref:`components <topics-components>`, so they no longer need a ``from_crawler()`` method. ()": {
+  "everyday": "Why do I have to add that special class method that receives the crawler to my custom log formatter or item processor just so it gets created, when other extension pieces work without it?",
+  "assistant": "from_crawler required to instantiate component, object created without from_crawler for log formatter and item processor (build_from_crawler, load_object)"
+ },
+ "Improved the :ref:`item pipeline docs <topics-item-pipeline>`. (, )": null,
+ "Scrapy no longer passes a ``spider`` argument to any methods of the :setting:`stats collector <STATS_CLASS>`. It wasn't passed in many of the calls even in older Scrapy versions, so we don't expect existing custom stats collector implementations to require a ``spider`` argument. If your implementation needs a :class:`~scrapy.Spider` instance, you can get it from the :class:`~scrapy.crawler.Crawler` instance passed to the constructor. ()": {
+  "everyday": "Why does my custom stats class now fail with a missing argument error for the spider when counting values after upgrading?",
+  "assistant": "stats collector inc_value max_value set_value spider argument removed or deprecated, custom StatsCollector subclass missing spider"
+ },
+ "Commands that don't need a :class:`~scrapy.crawler.CrawlerProcess` instance no longer create it. ()": {
+  "everyday": "Why does running a simple command-line command that doesn't crawl anything still set up the whole crawling process?",
+  "assistant": "ScrapyCommand requires_crawler_process: command creates CrawlerProcess even when not crawling"
+ },
+ "``scrapy.downloadermiddlewares.ajaxcrawl.AjaxCrawlMiddleware`` and ``scrapy.utils.url.escape_ajax()``, deprecated in Scrapy 2.13.0, are removed. ()": {
+  "everyday": "Why do I get an import error for the AJAX crawling middleware or the helper that escapes AJAX-style URLs after upgrading?",
+  "assistant": "remove AjaxCrawlMiddleware and escape_ajax deprecation"
+ },
+ "Images downloaded by :class:`~scrapy.pipelines.images.ImagesPipeline` are now automatically transposed based on EXIF data. (, )": {
+  "everyday": "Why are some of the photos my spider downloads saved sideways or upside down when they look upright in my browser?",
+  "assistant": "ImagesPipeline EXIF orientation transpose image rotation"
+ },
+ "Added the docs about :ref:`security considerations <security>`. (, )": null,
+ "Fixed :func:`scrapy.utils.response.open_in_browser` not removing comments when looking for the ``<base>`` tag. ()": {
+  "everyday": "Why does opening a response in my browser use the wrong base address when the page has a commented-out base tag?",
+  "assistant": "open_in_browser base tag insertion ignores HTML comments"
+ },
+ "``scrapy.extensions.feedexport.IFeedStorage`` is deprecated. Custom feed storages only need to follow ``scrapy.extensions.feedexport.FeedStorageProtocol``. (, )": {
+  "everyday": "Do I still need to declare that my custom feed storage class implements that old storage interface, now that I'm seeing a deprecation warning?",
+  "assistant": "IFeedStorage zope interface implementer deprecated feed storage"
+ },
+ "Other code refactoring and improvements. (, , , , )": null,
+ "Added an :ref:`FTPS feed storage backend <feed-storage-ftps>`, i.e. support for the ``ftps`` URI scheme in :setting:`FEEDS`, which uploads the feed over a TLS connection, verifying the certificate of the server. (, )": {
+  "everyday": "Can I upload my scraped output straight to an FTP server over an encrypted TLS connection by using an ftps address?",
+  "assistant": "FTPFilesStore FTPFeedStorage ftps scheme FTP_TLS support"
+ },
+ "Other code refactoring and improvements. (, , , , , , , , , , )": null,
+ "Added the :class:`~scrapy.contracts.default.MethodContract` (``@method``), :class:`~scrapy.contracts.default.BodyContract` (``@body``), :class:`~scrapy.contracts.default.HeaderContract` (``@header``) and :class:`~scrapy.contracts.default.CookieContract` (``@cookie``) contracts, which set the corresponding attributes of the sample request, and an ``-a`` option for the :command:`check` command, to set spider arguments as in the :command:`crawl` command. (, )": {
+  "everyday": "How can I make my spider's docstring checks send a POST with a specific body, headers or cookies, and pass spider arguments when running them?",
+  "assistant": "spider contracts custom request method POST body headers cookies, scrapy check spider arguments -a"
+ },
+ "If you set the ``TWISTED_REACTOR`` setting to a non-asyncio value at the :ref:`spider level <spider-settings>`, you may now need to set the ``FORCE_CRAWLER_PROCESS`` setting to ``True`` when running Scrapy via :ref:`its command-line tool <topics-commands-crawlerprocess>` to avoid a reactor mismatch exception. ()": {
+  "everyday": "Why do I get a reactor mismatch error from the command line after setting a non-asyncio reactor only in my spider's own settings?",
+  "assistant": "reactor mismatch TWISTED_REACTOR in spider custom_settings, command installs reactor from project settings"
+ },
+ "The encoding of a response that doesn't declare one is now detected the way web browsers do: UTF-8 if the body is valid UTF-8, otherwise a guess based on the body and on the top-level domain of the response URL, as Firefox does. Encoding declarations in ``<meta>`` tags are also found the way web browsers find them, and declared encoding names are mapped to encodings the way web browsers map them, e.g. ``gb2312`` to GBK instead of GB18030. ()": {
+  "everyday": "Why is the text from a page that doesn't declare its character set coming out garbled in my spider when it looks fine in Firefox?",
+  "assistant": "response encoding detection when no charset declared, TextResponse default encoding fallback windows-1252"
+ },
+ "``XMLFeedSpider.parse_nodes()`` and ``CSVFeedSpider.parse_rows()`` are now asynchronous generators. Code that calls them must now iterate over their output with ``async for``. ()": {
+  "everyday": "Why do I get a TypeError saying an async generator isn't iterable when I loop over the rows or nodes parsed by my CSV or XML feed spider?",
+  "assistant": "XMLFeedSpider CSVFeedSpider parse_rows parse_nodes async generator not iterable"
+ },
+ "Added a :class:`~scrapy.extensions.remote_control.RemoteControl` extension, enabled by default, which allows connecting to crawl processes via HTTP and running code inside them. ()": {
+  "everyday": "Is there a way to connect to a crawl that's already running and execute some code inside it to see what it's doing?",
+  "assistant": "telnet console execute code in running crawl"
+ },
+ "CI and test improvements and fixes. (, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , )": null,
+ "Documented :ref:`how to write asyncio code that also supports older Scrapy versions <asyncio-old-versions>`, and the documentation now recommends :func:`asyncio.to_thread` to call blocking code from :ref:`coroutines <topics-coroutines>`. (, )": {
+  "everyday": "How do I call blocking code from an async callback without freezing the crawl, while still supporting older releases of the library?",
+  "assistant": "run blocking function in thread from coroutine, maybe_deferred_to_future deferToThread run_in_thread compatibility"
+ },
+ "Changing the header values in the output of :meth:`Request.to_dict() <scrapy.Request.to_dict>` or :meth:`Response.to_dict() <scrapy.http.Response.to_dict>` no longer changes the original request or response. ()": {
+  "everyday": "Why does editing a header in the dictionary I made from a request or response also change the original object?",
+  "assistant": "Headers to_unicode_dict or to_dict returns shared references, copying header value lists mutates original request response"
+ },
+ ":ref:`AutoThrottle <topics-autothrottle>` no longer sets the ``download_delay`` attribute of the running spider to define the starting delay of download slots. The starting delay is still applied, but code that reads that attribute at run time no longer sees it. (, , )": {
+  "everyday": "Why does reading the download delay attribute on my running spider no longer show the starting delay when automatic throttling is on?",
+  "assistant": "AutoThrottle start delay spider download_delay attribute no longer updated, download slot delay"
+ },
+ "The ``process_response()`` method of :class:`HttpCompressionMiddleware <scrapy.downloadermiddlewares.httpcompression.HttpCompressionMiddleware>` is now a coroutine function. Code that calls it must now await it, and subclasses that override it and call ``super().process_response()`` must now be ``async def``. (, )": {
+  "everyday": "Why do I get a 'coroutine was never awaited' error from my subclass of the decompression middleware after upgrading?",
+  "assistant": "HttpCompressionMiddleware process_response became coroutine async def, subclass not awaited"
+ },
+ "Added CPU benchmarks, tracked on CodSpeed, so that performance regressions are caught before they are merged and performance work can be measured. (, , , , , )": null,
+ ":class:`~scrapy.core.downloader.handlers.http11.HTTP11DownloadHandler` now sets :attr:`~scrapy.http.Response.certificate` and :attr:`~scrapy.http.Response.ip_address` attributes even for responses without a body. (, )": {
+  "everyday": "Why are the server's IP address and SSL certificate empty on responses that have no body?",
+  "assistant": "ip_address and certificate None for responses with empty body, HTTP11 download handler"
+ },
+ "Added a :ref:`page about getting help <getting-help>`. ()": {
+  "everyday": "Where can I go to get help when I'm stuck using Scrapy?",
+  "assistant": "getting help documentation: StackOverflow, Discord, Reddit, community support"
+ },
+ ":class:`~scrapy.statscollectors.StatsCollector` objects now implement ``__str__()``, which returns the pretty-printed stats. ()": {
+  "everyday": "Why does printing the crawler's stats object just show something like `<object at 0x...>` instead of the actual numbers?",
+  "assistant": "stats collector __repr__ __str__ StatsCollector"
+ },
+ "The :command:`crawl`, :command:`parse` and :command:`runspider` commands now warn when :setting:`FEEDS` is set, e.g. through ``-o`` or ``-O``, but the :class:`~scrapy.extensions.feedexport.FeedExporter` extension is disabled, so that no item is exported. (, , , )": {
+  "everyday": "I passed `-O items.json` to my crawl but no file was created and nothing told me why, so what's going on?",
+  "assistant": "-O output option feed export file not created silently ignored FEEDS overwrite command line"
+ },
+ "The ``scrapy.dupefilters.RFPDupeFilter.fingerprints`` attribute is deprecated. Overriding :meth:`scrapy.dupefilters.RFPDupeFilter.request_fingerprint` is deprecated as well; set the :setting:`REQUEST_FINGERPRINTER_CLASS` setting instead. (, )": {
+  "everyday": "How am I supposed to customize the way duplicate requests are detected now that my override of the filter's hashing method triggers a deprecation warning?",
+  "assistant": "RFPDupeFilter request_fingerprint override deprecation warning REQUEST_FINGERPRINTER_CLASS"
+ },
+ ":func:`copy.copy` on an :class:`~scrapy.Item` now returns a shallow copy, like :meth:`Item.copy() <scrapy.Item.copy>`. It used to return an item that shared its fields with the original, so that setting or deleting a field on one also did it on the other. ()": {
+  "everyday": "Why does changing a value on a `copy.copy()` of my scraped item also change the original?",
+  "assistant": "Item __copy__ shallow copy shares _values"
+ },
+ "The IPython :ref:`shell <topics-shell>` now works when an asyncio event loop is already running in the same thread, e.g. when calling ``scrapy.shell.inspect_response()`` from a callback while using the asyncio reactor. (, )": {
+  "everyday": "Why does opening the interactive shell from inside my spider callback crash with an error saying an event loop is already running?",
+  "assistant": "inspect_response shell from spider callback event loop already running asyncio"
+ },
+ "It's now possible to set :setting:`DOWNLOADER_CLIENT_TLS_CIPHERS` to ``None`` to use the default ciphers of the underlying TLS implementation. (, )": {
+  "everyday": "How do I tell the downloader to just use the default TLS ciphers, since setting the cipher option to `None` doesn't work?",
+  "assistant": "DOWNLOADER_CLIENT_TLS_CIPHERS None default ciphers"
+ },
+ "``Headers.get()`` now returns the given default value for a header set to ``None``. ()": {
+  "everyday": "Why does `response.headers.get('X-Foo', 'fallback')` not give me the fallback when I set that header to `None`?",
+  "assistant": "Headers get default value None normalize CaselessDict"
+ },
+ "Fixed :exc:`NameError` exceptions on Python 3.14, where :pep:`649` made annotation evaluation lazy, when inspecting the signature of a callable with annotations imported only for type checking. (, )": {
+  "everyday": "Why am I getting a `NameError` on Python 3.14 for a type that I only import under `if TYPE_CHECKING:`?",
+  "assistant": "NameError TYPE_CHECKING annotations Python 3.14 inspect signature annotationlib"
+ },
+ "The :command:`runspider` command now runs the given file even if its name matches that of an already imported module, e.g. :file:`json.py`. (, )": {
+  "everyday": "Why does running my spider file named `json.py` from the command line not actually run my file?",
+  "assistant": "runspider module name conflicts with stdlib json.py import_module sys.modules"
+ },
+ "Added :class:`~scrapy.spidermiddlewares.metacopy.MetaCopyDetectionMiddleware`, enabled by default, which warns once per crawl when a spider yields a request carrying internal :attr:`~scrapy.Request.meta` keys that were likely copied from ``response.meta``, and a :setting:`META_COPY_WARN_SKIP_KEYS` setting to exclude keys from that check. ()": {
+  "everyday": "Why am I now getting a warning about copied metadata when I pass `meta=response.meta` to a new request?",
+  "assistant": "meta=response.meta copied metadata warning Request meta"
+ },
+ "Replaced the broad crawls page with a new :ref:`optimization <optimize>` page, about finding the bottleneck of a crawl before changing any setting, which covers :ref:`broad crawls <broad-crawls>` as one of its sections. (, )": {
+  "everyday": "Where did the documentation page about crawling lots of different domains go, and how should I work out what's making my crawl slow?",
+  "assistant": "docs broad crawls page removed, optimization bottleneck slow crawl"
+ },
+ "The ``scrapy.commands.ScrapyCommand.help()`` method is deprecated. It was never called by Scrapy. (, )": {
+  "everyday": "Why do I get a deprecation warning for the help method on my custom command, and was it ever actually used?",
+  "assistant": "ScrapyCommand help() method deprecated"
+ },
+ ":class:`~scrapy.spiders.XMLFeedSpider` and :class:`~scrapy.spiders.CSVFeedSpider` no longer raise :exc:`~scrapy.exceptions.NotConfigured` when ``parse_node()`` or ``parse_row()`` is not defined; the resulting :exc:`AttributeError` is reported instead. ()": {
+  "everyday": "Why does my XML or CSV feed spider now fail with an `AttributeError` instead of a not-configured error when I forget to write the row-parsing method?",
+  "assistant": "XMLFeedSpider CSVFeedSpider parse_row parse_node NotConfigured AttributeError"
+ },
+ "Documented which stats are collected by :class:`~scrapy.extensions.corestats.CoreStats`. ()": {
+  "everyday": "Which of the numbers in the end-of-crawl stats come from the basic built-in collector, and what does each one mean?",
+  "assistant": "CoreStats StatsCollector stats keys documentation reference"
+ },
+ "``scrapy.utils.deprecate.create_deprecated_class()`` is deprecated, use ``formerly.deprecated_class()`` from formerly_ instead. ``scrapy.utils.decorators.deprecated()`` is deprecated, use :func:`warnings.deprecated` instead (or ``typing_extensions.deprecated()`` on Python 3.12 and lower). ()": {
+  "everyday": "What should I use instead of the library's own helpers for marking my functions and classes as deprecated, now that they warn?",
+  "assistant": "scrapy.utils.deprecate create_deprecated_class deprecated decorator warning typing_extensions.deprecated"
+ },
+ "The :command:`check`, :command:`fetch` and :command:`parse` commands now return the exit code 1 when a component fails to initialize, as :command:`crawl` and :command:`runspider` already did. (, )": {
+  "everyday": "Why does my CI job think the check or fetch command succeeded with exit code 0 when a component crashed during startup?",
+  "assistant": "check fetch command exit code 0 component error during crawler startup exitcode"
+ },
+ "charset-normalizer_ is no longer a dependency. ()": {
+  "everyday": "Why is charset-normalizer no longer installed along with Scrapy?",
+  "assistant": "charset-normalizer dependency removed"
+ },
+ "Instantiating :class:`~scrapy.spidermiddlewares.referer.RefererMiddleware` without a ``settings`` argument is deprecated. ()": {
+  "everyday": "Why am I getting a deprecation warning when I create the referer middleware myself without passing it any settings?",
+  "assistant": "RefererMiddleware instantiated without settings deprecation warning"
+ },
+ ":ref:`Item exporters <topics-exporters>` now export the fields of an item in declaration order, i.e. the order in which they are defined in the :ref:`item class <item-types>`, instead of the order in which they were populated, as :class:`~scrapy.exporters.CsvItemExporter` already did. :class:`dict` items, which have no declared fields, keep using the key order of each item. (, , )": {
+  "everyday": "Why are the fields in my JSON output in whatever order I filled them in rather than the order I declared them on the item?",
+  "assistant": "JSON exporter field order Item fields declaration order vs population order"
+ },
+ "Added the :reqmeta:`delay` request meta key, which holds a request for at least the given number of seconds before sending it, and the :reqmeta:`delayed` request meta key, which lists the delays that a request has been held for. (, , , , )": {
+  "everyday": "How can I make one particular request wait a few seconds before it's sent without slowing down the whole spider?",
+  "assistant": "per-request download delay meta key"
+ },
+ "The ``start_requests()`` method of :class:`~scrapy.Spider`, deprecated in 2.13.0, is removed and no longer called. Use :meth:`~scrapy.Spider.start` instead, or both to maintain support for lower Scrapy versions. ()": {
+  "everyday": "Why did my spider stop sending its initial requests after upgrading, as if my `def start_requests(self):` is never called?",
+  "assistant": "start_requests not called start() async method deprecation removed"
+ },
+ "The :command:`check` command now reports errors that prevent a spider from crawling, e.g. errors raised while creating the spider, instead of silently ignoring them. (, )": {
+  "everyday": "Why does the contract check report OK when my spider actually blows up while being created?",
+  "assistant": "contracts check reports OK when spider __init__ or from_crawler raises exception"
+ },
+ ":class:`~scrapy.core.downloader.handlers.http11.HTTP11DownloadHandler` now skips HTTPS proxy certificate verification when the :setting:`DOWNLOAD_VERIFY_CERTIFICATES` setting is set to ``False``. ()": {
+  "everyday": "Why do I still get certificate errors from my HTTPS proxy even though I turned certificate verification off?",
+  "assistant": "HTTPS proxy certificate verification disabled still fails DOWNLOAD_VERIFY_CERTIFICATES proxy TLS context"
+ },
+ "Improved :command:`shell` help formatting when using IPython 9+. (, )": {
+  "everyday": "Why does the help text in the interactive shell look badly formatted with IPython 9?",
+  "assistant": "IPython 9 shell banner help text formatting"
+ },
+ "Improved the performance of link extraction with :class:`~scrapy.linkextractors.lxmlhtml.LxmlLinkExtractor`. ()": {
+  "everyday": "Why is pulling links out of large pages so slow?",
+  "assistant": "LxmlLinkExtractor performance slow large pages extract_links deduplicate"
+ },
+ "The ``format`` key of :setting:`FEEDS` is now inferred from the file extension of the feed URI when not set, e.g. ``json`` for a URI ending in :file:`.json`. (, )": {
+  "everyday": "Do I have to specify the output format when exporting to a file like items.json, or can it be guessed from the file name?",
+  "assistant": "feed export infer output format from file extension when format not specified in FEEDS or -o"
+ },
+ "Added a ``scrapy.utils.reactorless.uninstall_reactor_import_hook()`` function, which :meth:`AsyncCrawlerProcess.start() <scrapy.crawler.AsyncCrawlerProcess.start>` now uses to uninstall the :mod:`twisted.internet.reactor` import hook when it exits. ()": {
+  "everyday": "After my script finishes running a crawl with the asyncio-only setup and no Twisted reactor, why does importing the reactor later in the same process still fail?",
+  "assistant": "AsyncCrawlerProcess without Twisted reactor, later import of twisted.internet.reactor fails, TWISTED_REACTOR_ENABLED import hook"
+ },
+ "Documented the request metadata keys that were missing from the :ref:`list of special keys <topics-request-meta>`, and documented that keys whose name starts with an underscore are internal. (, , )": {
+  "everyday": "Where can I find a list of all the special keys I can put in a request's meta, and are the ones starting with an underscore safe to use?",
+  "assistant": "docs list of Request.meta special keys, underscore-prefixed internal meta keys"
+ },
+ "Added :class:`~scrapy.downloadermiddlewares.uriuserinfo.UriUserInfoMiddleware`, enabled by default, which removes the credentials from request URLs like ``https://user:pass@example.com`` and sets them as :reqmeta:`http_user` and :reqmeta:`http_pass`, or as :reqmeta:`ftp_user` and :reqmeta:`ftp_password` for FTP URLs. As a result, :attr:`Request.url <scrapy.Request.url>` and :attr:`Response.url <scrapy.http.Response.url>` no longer include those credentials after that middleware. (, , , )": {
+  "everyday": "Why has the username and password disappeared from response.url when I request something like https://user:pass@example.com?",
+  "assistant": "strip username and password credentials from request URL, response.url userinfo, HttpAuthMiddleware"
+ },
+ "Added :class:`scrapy.crawler.AsyncCrawlerProcess` and :class:`scrapy.crawler.AsyncCrawlerRunner` as counterparts to :class:`~scrapy.crawler.CrawlerProcess` and :class:`~scrapy.crawler.CrawlerRunner` that offer coroutine-based APIs. (, , , , , )": {
+  "everyday": "Is there a way to start and run my spiders from a script using async/await?",
+  "assistant": "AsyncCrawlerProcess AsyncCrawlerRunner run spiders from script with async/await"
+ },
+ "The ``lastseen`` field of the representation of a downloader slot, e.g. in the :ref:`telnet console <topics-telnetconsole>`, now shows the monotonic timestamp of the last activity instead of a meaningless date. ()": {
+  "everyday": "Why does the last-seen value for a domain's download queue in the telnet console show a nonsense date?",
+  "assistant": "downloader Slot lastseen telnet console engine status wrong date, time monotonic"
+ },
+ "The ``scrapy.utils.decorators.defers()`` decorator is deprecated, you can use :func:`twisted.internet.defer.maybeDeferred` directly or reimplement this decorator in your code. ()": {
+  "everyday": "Why am I getting a deprecation warning on the decorator I use to make my ordinary function return a Deferred?",
+  "assistant": "deprecation warning inthread or inlineCallbacks-style decorator returning Deferred from ordinary function, scrapy.utils.decorators"
+ },
+ "Added a :reqmeta:`body_file` request meta key, which writes the response body into a file as it is downloaded, so that large responses can be downloaded without keeping them in memory, with :ref:`download handlers that support it <download-handlers-ref>`. Set it to a file path, or to ``True`` to write into a new temporary file. Those requests get a :class:`~scrapy.http.BodyFileResponse`, and neither they nor their responses count toward :setting:`RESPONSE_MAX_ACTIVE_SIZE`. (, , , , )": {
+  "everyday": "How can I download a really big file straight to disk without holding the whole response in memory?",
+  "assistant": "download large response directly to file without buffering in memory, bytes_received StopDownload, FilesPipeline streaming"
+ },
+ "``scrapy.utils.decorators.deprecated`` can now be used both as ``@deprecated`` and as ``@deprecated(...)`` without confusing type checkers. ()": {
+  "everyday": "Why does my type checker complain when I mark a function as deprecated with the decorator, with or without parentheses?",
+  "assistant": "scrapy.utils.decorators deprecated decorator typing overload, with or without parentheses"
+ },
+ "Keys of :ref:`component priority dictionaries <component-priority-dictionaries>`, such as :setting:`DOWNLOADER_MIDDLEWARES`, that cannot be resolved into a component, e.g. the import path of a component that no longer exists, now raise :exc:`ValueError`, even if their priority is ``None``. Some of them used to be silently ignored, and a missing module used to raise :exc:`ModuleNotFoundError` instead. Fix the import path or remove the entry. (, )": {
+  "everyday": "Why does my spider now crash with a ValueError about a middleware I had set to None whose module no longer exists?",
+  "assistant": "ValueError middleware set to None in settings but module does not exist, component priority dict import path"
+ },
+ ":class:`~scrapy.core.downloader.handlers.ftp.FTPDownloadHandler` now enforces :setting:`DOWNLOAD_MAXSIZE` and :setting:`DOWNLOAD_WARNSIZE`, also when using :reqmeta:`ftp_local_filename`, so downloads bigger than 1 GiB now fail by default. To download bigger files, raise the limit to a size that fits them, with :setting:`DOWNLOAD_MAXSIZE` or with the :reqmeta:`download_maxsize` request meta key for specific requests. You can also set the limit to ``0`` to lift it altogether. ()": {
+  "everyday": "Why are my FTP downloads over 1 GB suddenly failing?",
+  "assistant": "FTP download handler fails for files over 1 GB, DOWNLOAD_MAXSIZE applied to FTP"
+ },
+ "Defining :attr:`~scrapy.Spider.allowed_domains` as a property no longer breaks the commands that match a URL to a spider, i.e. :command:`shell`, :command:`fetch` and :command:`parse`. A property cannot be evaluated on a spider class, so it is now ignored, with a warning, instead of raising :exc:`TypeError`. (, )": {
+  "everyday": "Why does the shell or fetch command crash with a TypeError when my spider defines its allowed domains with @property?",
+  "assistant": "shell fetch TypeError allowed_domains defined as @property, spider_for request url_is_from_spider"
+ },
+ "``scrapy.utils.url.add_http_if_no_scheme()`` is deprecated. Use :func:`w3lib.url.add_http_if_no_scheme` instead. (, )": {
+  "everyday": "Why do I get a deprecation warning when I use the helper that puts http:// in front of a URL that lacks it?",
+  "assistant": "deprecation warning add_http_if_no_scheme helper in scrapy.utils.url"
+ },
+ "Added :setting:`HTTPAUTH_USER`, :setting:`HTTPAUTH_PASS` and :setting:`HTTPAUTH_DOMAIN` settings and :reqmeta:`http_user`, :reqmeta:`http_pass` and :reqmeta:`http_auth_domain` meta keys as more flexible ways to set HTTP authentication data. ()": {
+  "everyday": "How can I set the HTTP basic auth username and password for the whole project or for a single request, not just as attributes on the spider?",
+  "assistant": "HTTPAUTH_USER HTTPAUTH_PASS setting and http_user http_pass request meta in HttpAuthMiddleware"
+ },
+ "Added the :signal:`spider_state_loaded`, :signal:`spider_state_saving` and :signal:`feed_slots_initialized` signals. (, , )": {
+  "everyday": "Is there a way to run my own code when the spider's saved state is loaded or about to be saved, or when the export outputs have been set up?",
+  "assistant": "new signals for spider state loaded or before saving (SpiderState) and feed exporter slots initialized"
+ },
+ "The :ref:`telnet console <topics-telnetconsole>`, and any other caller of ``scrapy.utils.reactor.listen_tcp()``, now tries the next port when another process starts listening on the same port at the same time, instead of failing to start. ()": {
+  "everyday": "Why does my crawl sometimes fail to start with an address-already-in-use error on the telnet port when I launch several spiders at once?",
+  "assistant": "telnet console port address already in use, TELNETCONSOLE_PORT range when launching multiple spiders"
+ },
+ ":class:`~scrapy.pqueues.DownloaderAwarePriorityQueue` now removes the directory of a download slot from the :setting:`JOBDIR` directory once that slot is drained. (, )": {
+  "everyday": "Why does my job directory keep filling up with leftover empty folders for domains that have already been fully crawled?",
+  "assistant": "JOBDIR scheduler priority queue leaves empty per-domain directories after queue is closed, DownloaderAwarePriorityQueue"
+ },
+ ":class:`~scrapy.spiders.SitemapSpider` now only treats links with ``rel=\"alternate\"`` as alternate links, instead of any link, e.g. canonical ones, both when :attr:`~scrapy.spiders.SitemapSpider.sitemap_alternate_links` is enabled and in the entries passed to :meth:`~scrapy.spiders.SitemapSpider.sitemap_filter`. ()": {
+  "everyday": "Why is my sitemap spider following canonical links as if they were alternate-language versions of the page?",
+  "assistant": "SitemapSpider sitemap_alternate_links follows canonical link, xhtml:link rel=alternate"
+ },
+ "Passing a synchronous iterable to ``scrapy.core.scraper.Scraper.handle_spider_output_async()`` is deprecated, pass an asynchronous iterable instead. ()": {
+  "everyday": "Why am I seeing a deprecation warning about passing a regular iterable instead of an async one when handling spider output?",
+  "assistant": "deprecation warning passing Iterable instead of AsyncIterable to spider middleware process_spider_output"
+ },
+ "Added a :setting:`DOWNLOADER_MIDDLEWARE_RESPONSE_EXCEPTIONS` setting which, when ``True``, passes exceptions raised by the ``process_response()`` method of a downloader middleware to the ``process_exception()`` methods of the downloader middlewares that have not processed the response yet. This allows :class:`~scrapy.downloadermiddlewares.retry.RetryMiddleware` to retry responses that other middlewares reject, e.g. responses that cannot be decompressed, for which :exc:`~scrapy.exceptions.DecompressionError` is now part of :setting:`RETRY_EXCEPTIONS`. (, , , )": {
+  "everyday": "How can I get a request retried when a downloader middleware raises an error while processing the response, such as a broken gzip body?",
+  "assistant": "retry request when downloader middleware process_response raises exception, process_exception, HttpCompression BadGzipFile RetryMiddleware"
+ },
+ "Documented that the ``html`` iterator of :class:`~scrapy.spiders.XMLFeedSpider` can silently mangle tags that HTML treats as void elements, e.g. ``<link>``, dropping their content and closing tag. (, )": {
+  "everyday": "Why are the link tags in my RSS feed coming out empty when I parse it with the HTML iterator?",
+  "assistant": "xmliter HTML selector RSS link tags empty, iternodes 'html' parses link as void element"
+ },
+ "Exceptions raised while exporting an item to a :ref:`feed <topics-feed-exports>` now include the item in a note. (, )": {
+  "everyday": "When exporting to a file fails with a serialization error, how can I tell which scraped item caused it?",
+  "assistant": "feed export serialization error log which item failed, FeedExporter item_scraped exception"
+ },
+ "Added an ``item_processor`` :ref:`feed option <feed-options>` to :ref:`replace each item with any number of items <item-processor>` in a given feed, and a ``feedexport/item_count/<storage class>`` stat with the number of exported entries per storage class. (, )": {
+  "everyday": "Can I split each scraped item into several rows, or drop it, for just one of my output files?",
+  "assistant": "per-feed item processing to split item into multiple rows or filter, FEEDS item_filter item_classes custom exporter"
+ },
+ "The built-in HTTP download handlers now limit their open connections with the new :setting:`CONCURRENT_CONNECTIONS_PER_HANDLER` setting, whose default value is derived from the limit of open files of the process, or is 480 on Windows. :class:`~scrapy.core.downloader.handlers.http11.HTTP11DownloadHandler` and :class:`~scrapy.core.downloader.handlers.http2.H2DownloadHandler` had no such limit before, and :class:`~scrapy.core.downloader.handlers._aiohttp.AiohttpDownloadHandler` and :class:`~scrapy.core.downloader.handlers._httpx.HttpxDownloadHandler` used :setting:`CONCURRENT_REQUESTS` as their limit. If you set :setting:`CONCURRENT_REQUESTS` higher than that default, a warning is logged, and you need to set :setting:`CONCURRENT_CONNECTIONS_PER_HANDLER` or, on platforms other than Windows, raise the limit of open files of the process (see :ref:`faq-too-many-open-files`). (, , , )": {
+  "everyday": "Why am I getting a warning about the open connection limit after setting a very high number of concurrent requests?",
+  "assistant": "warning CONCURRENT_REQUESTS exceeds open file descriptor limit"
+ },
+ "Fixed an exception in :class:`scrapy.utils.sitemap.Sitemap` when parsing some malformed sitemaps. (, )": {
+  "everyday": "Why does my spider throw an exception while parsing a broken sitemap.xml?",
+  "assistant": "sitemap parsing exception on malformed or broken XML, scrapy.utils.sitemap Sitemap"
+ },
+ "Exceptions raised while handling the output of a spider callback, e.g. by a custom scheduler or log formatter, are now logged, and no longer interfere with the handling of the rest of that output. ()": {
+  "everyday": "Why does one error thrown from my own queueing or log-formatting code, while results from a parse function are being processed, seem to disrupt the handling of everything else that function returned?",
+  "assistant": "exception raised in scheduler enqueue_request or logformatter while processing spider callback output stops iteration of remaining items and requests (scraper handle_spider_output)"
+ },
+ "Added a :setting:`CONCURRENT_CONNECTIONS_PER_HANDLER` setting, which limits the number of connections, idle ones included, that each download handler keeps open. By default, the limit is derived from the maximum number of open files allowed for the process, or from the :func:`select.select` limit on Windows, to prevent ``Too many open files`` errors (see :ref:`faq-too-many-open-files`). (, , , )": {
+  "everyday": "Why does my crawl across thousands of different sites die with 'Too many open files'?",
+  "assistant": "Too many open files broad crawl many domains download handler persistent connections not closed, connection pool limit"
+ },
+ ":class:`~scrapy.core.downloader.handlers.http2.H2DownloadHandler` now sends the ``Content-Length`` request header that you set, instead of replacing it, with a warning, with one built from the request body. (, )": {
+  "everyday": "Why does the length header I put on my HTTP/2 request get overwritten, with a warning, by the size of the body?",
+  "assistant": "HTTP/2 request Content-Length header overwritten with body length warning"
+ },
+ "Updated the :ref:`installation guide <intro-install>`, and documented :ref:`what to do when installing a dependency fails <install-no-wheel>`. (, )": {
+  "everyday": "What am I supposed to do when installation blows up because one of the required packages won't build?",
+  "assistant": "installation guide dependency fails to build from source, troubleshooting pip install error"
+ },
+ "When a :class:`~scrapy.crawler.Crawler` instance is passed to :meth:`AsyncCrawlerRunner.create_crawler() <scrapy.crawler.AsyncCrawlerRunner.create_crawler>` or :meth:`CrawlerRunner.create_crawler() <scrapy.crawler.CrawlerRunner.create_crawler>`, settings from both classes are now merged, previously only the settings from the :class:`~scrapy.crawler.Crawler` instance were used. (, )": {
+  "everyday": "Why are the options I configured on my runner ignored when I hand it a crawler object I built myself?",
+  "assistant": "CrawlerRunner settings ignored when passing pre-built Crawler instance to crawl()"
+ },
+ "Documented :ref:`how to set up a development environment <dev-setup>` to contribute to Scrapy. (, )": {
+  "everyday": "How do I get my machine set up so I can work on the library's code and send a contribution?",
+  "assistant": "contributing guide development environment setup, running tests with tox, submitting pull request"
+ },
+ "The ``requests.seen`` file, written by :class:`~scrapy.dupefilters.RFPDupeFilter` when :ref:`job persistence <topics-jobs>` is enabled, now uses line buffering to reduce data loss in spider crashes. (, )": {
+  "everyday": "Why are some already-visited pages fetched again after my resumable crawl crashes and I restart it?",
+  "assistant": "JOBDIR resume after crash already seen requests refetched, requests.seen dupefilter file not flushed"
+ },
+ "The :command:`settings` command now takes the settings of enabled :ref:`add-ons <topics-addons>` into account, and has a new ``--spider`` option to take the settings of a spider into account as well. (, )": {
+  "everyday": "Why does checking a config value from the command line show something different from what my spider actually uses once plugins or per-spider overrides are involved?",
+  "assistant": "scrapy settings --get command ignores add-ons and spider custom_settings"
+ },
+ "``scrapy.spidermiddlewares.offsite.OffsiteMiddleware``, deprecated in Scrapy 2.11.2, is removed. :class:`scrapy.downloadermiddlewares.offsite.OffsiteMiddleware` should be used instead. ()": {
+  "everyday": "Why do I get an import error for the off-domain filtering middleware under the spider middlewares after upgrading?",
+  "assistant": "offsite middleware moved from spidermiddlewares to downloadermiddlewares, OffsiteMiddleware import removed"
+ },
+ "Fixed the ``spider`` variable in the :ref:`shell <topics-shell>`, which wasn't available since Scrapy 2.13.0. ()": {
+  "everyday": "Why does typing `spider` in the interactive console say the name isn't defined since I upgraded?",
+  "assistant": "scrapy shell `spider` variable removed or deprecated, NameError"
+ },
+ ":class:`~scrapy.downloadermiddlewares.redirect.RedirectMiddleware` no longer copies the fragment of the original URL into the redirect URL when the ``Location`` header ends with an empty fragment (``#``). ()": {
+  "everyday": "Why does the #section part of my original link get tacked onto the new address when the server redirects me to one ending in a bare '#'?",
+  "assistant": "redirect Location ending with empty fragment '#' keeps original URL fragment"
+ },
+ "A negative value of :setting:`FILES_EXPIRES` or :setting:`IMAGES_EXPIRES` now disables expiration, so that files are never downloaded again once fetched. Previously, it made files be downloaded again every time; set the setting to ``0`` for that. ()": {
+  "everyday": "Why are my files and images downloaded again on every run when I set the expiry to -1 hoping to keep them forever?",
+  "assistant": "FILES_EXPIRES IMAGES_EXPIRES -1 files downloaded again, never expire"
+ },
+ "Other documentation improvements and fixes. (, , , )": null,
+ "The engine status that the :ref:`telnet console <topics-telnetconsole>` reports now includes ``engine.response_active_size`` instead of ``engine.scraper.slot.active_size`` and ``engine.scraper.slot.needs_backout()``. ()": {
+  "everyday": "Why can't my monitoring script find the size of the responses being processed, or the back-off flag, in the status report from the live debugging console anymore?",
+  "assistant": "telnet console engine status est() report removed scraper slot active_size needs_backout"
+ },
+ "When resuming a crawl from a :ref:`job directory <job-dir>`, feeds whose URI uses ``%(batch_id)d`` now continue the batch numbering of the previous run, instead of starting from 1 again and overwriting the existing files. (, , )": {
+  "everyday": "Why does restarting a paused crawl overwrite my earlier numbered output files, starting again at 1?",
+  "assistant": "FEEDS batch_id restarts at 1 after resuming job, batch files overwritten %(batch_id)d"
+ },
+ "Documented how to subclass :class:`~scrapy.downloadermiddlewares.redirect.RedirectMiddleware` to allow or deny redirects based on the target URL, and how to set the priority of the requests that :class:`~scrapy.spiders.CrawlSpider` generates from its rules. (, , , )": {
+  "everyday": "How can I decide which redirects get followed based on where they point, and give a priority to the requests my link-following rules create?",
+  "assistant": "CrawlSpider Rule process_request filter redirects by target URL; RedirectMiddleware hook and request priority for rules"
+ },
+ "Replaced deprecated ``codecov/test-results-action@v1`` GitHub Action with ``codecov/codecov-action@v5``. (, )": {
+  "everyday": "Why is my CI pipeline warning that the action uploading test results is deprecated?",
+  "assistant": "GitHub Actions workflow codecov test-results-action deprecated"
+ },
+ "Improved the documentation build and the contributor tooling, including an ``AGENTS.md`` file for coding agents. (, , , , , , , , , , , , , )": {
+  "everyday": "Does the repository have any instructions for AI coding assistants helping with contributions?",
+  "assistant": "AGENTS.md CLAUDE.md instructions for AI coding assistants contributions"
+ },
+ "Setting ``request.meta[\"is_secure\"]`` to ``False`` to send an ``s3://`` request over plaintext HTTP is deprecated. The flag will be ignored in a future Scrapy version. ()": {
+  "everyday": "Why am I getting a deprecation warning when I turn off the secure flag to fetch from S3 over plain HTTP?",
+  "assistant": "S3 download handler is_secure meta False deprecation warning plain HTTP"
+ },
+ "The ``RANDOMIZE_DOWNLOAD_DELAY`` setting is deprecated. Use the new :setting:`DOWNLOAD_DELAY_JITTER` setting instead. Similarly, the ``randomize_delay`` key of the :setting:`DOWNLOAD_SLOTS` setting is deprecated in favor of a new ``jitter`` key, the ``randomize_delay`` attribute of :class:`scrapy.core.downloader.Slot` is deprecated in favor of its new ``jitter`` attribute, and the ``randomize_delay`` attribute of :class:`scrapy.core.downloader.Downloader` is deprecated in favor of the :setting:`DOWNLOAD_DELAY_JITTER` setting. ()": {
+  "everyday": "Why am I suddenly warned that my option for randomising the wait between requests is deprecated?",
+  "assistant": "RANDOMIZE_DOWNLOAD_DELAY setting deprecated"
+ },
+ "Added :attr:`TextResponse.base_url <scrapy.http.TextResponse.base_url>` and :attr:`TextResponse.meta_refresh <scrapy.http.TextResponse.meta_refresh>`, which return the base URL of a response and the :class:`~scrapy.http.response.text.MetaRefresh` that a web browser with JavaScript enabled would follow, and which you can set to override what the response body says. When :setting:`METAREFRESH_SCRIPTING` is ``False``, :class:`~scrapy.downloadermiddlewares.redirect.MetaRefreshMiddleware` ignores an overridden :attr:`~scrapy.http.TextResponse.meta_refresh`. ()": {
+  "everyday": "How can I get the address that relative links resolve against, or change where a page's HTML auto-refresh tag sends me?",
+  "assistant": "get_base_url and meta refresh redirect, MetaRefreshMiddleware process redirect URL override"
+ },
+ "Mentioned :doc:`scrapy-lint <scrapy-lint:index>` in the docs. (, )": {
+  "everyday": "Is there a linter that can catch mistakes specific to my crawler code?",
+  "assistant": "linter for Scrapy spiders, scrapy-lint flake8 plugin docs"
+ },
+ "The :ref:`memory usage extension <topics-extensions-ref-memusage>` now works on Windows, with the new ``memusage`` :ref:`extra <extras>`. (, )": {
+  "everyday": "Why doesn't the memory limit and monitoring feature do anything when I run my crawler on Windows?",
+  "assistant": "MemoryUsage extension disabled on Windows, resource module not available"
+ },
+ "Added a :setting:`DOWNLOAD_DELAY_JITTER` setting, and a ``jitter`` key for :setting:`DOWNLOAD_SLOTS`, which set the magnitude of the random variation applied to :setting:`DOWNLOAD_DELAY`. They replace the ``RANDOMIZE_DOWNLOAD_DELAY`` setting and the ``randomize_delay`` key, which could only toggle a fixed ±50%. ()": {
+  "everyday": "How can I make the random variation in the pause between requests smaller or larger than plus or minus 50%?",
+  "assistant": "download delay random jitter range setting, DOWNLOAD_DELAY randomization factor 0.5 1.5"
+ },
+ "Documented :ref:`how blocking code in callbacks and other components slows down downloads <optimize-blocking>` and inflates their :reqmeta:`download_latency`. (, )": {
+  "everyday": "Why are my downloads so slow, with huge reported latencies, when my parse function does a time.sleep or another slow synchronous call?",
+  "assistant": "docs blocking synchronous code time.sleep in callback stalls reactor, high download latency"
+ }
+}

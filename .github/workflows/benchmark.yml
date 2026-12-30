@@ -13,7 +13,7 @@ permissions:
 jobs:
   score:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 350
     env:
       REF: ${{ github.ref_name }}
       INPUT: ${{ inputs.step }}
@@ -28,12 +28,12 @@ jobs:
         run: |
           curl -fs http://localhost:11434/api/version || (nohup ollama serve > ollama.log 2>&1 &)
           curl -fs --retry 20 --retry-delay 2 --retry-all-errors http://localhost:11434/api/version
-          ollama pull all-minilm
-      - name: Get the projects and embed their messages
+          ollama pull "$(python -c 'import vectors; print(vectors.MODEL)')"
+      - name: Get the projects and embed their commits
         run: |
           STEP="${INPUT:-${REF#benchmark-}}"
           echo "STEP=$STEP" >> "$GITHUB_ENV"
-          if [ "$STEP" = tune ]; then P="flask requests coveragepy scrapy"; else P="aiohttp pip pytest"; fi
+          if [ "$STEP" = tune ]; then P="flask requests coveragepy scrapy"; else P="urllib3 ripgrep sidekiq prometheus"; fi
           python eval.py clone $P
           python -u eval.py embed $P
       - name: Score

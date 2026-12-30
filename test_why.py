@@ -148,9 +148,9 @@ def test_search_by_meaning(repo, monkeypatch):
     monkeypatch.setattr(vectors, "embed", lambda texts, timeout=0: np.array(
         [[1.0, 0.0] if "Wait" in t or "sluggish" in t else [0.0, 1.0] for t in texts], dtype=np.float32))
     assert why.search(repo, "sluggish") == []
-    commits = why.parse_log(why.git(repo, "log", f"--format={why.FIELDS}"))
-    assert vectors.build(why.vector_cache(repo), commits) == 4
-    assert vectors.build(why.vector_cache(repo), commits) == 0  # nothing new, nothing recomputed
+    texts = why.to_embed(repo)
+    assert vectors.build(why.vector_cache(repo), texts) == 4
+    assert vectors.build(why.vector_cache(repo), texts) == 0  # nothing new, nothing recomputed
     assert why.search(repo, "sluggish")[0].subject.startswith("Wait")
 
 
@@ -163,8 +163,13 @@ def test_search_works_when_ollama_is_down(repo, monkeypatch):
     assert why.search(repo, "bank")[0].subject.startswith("Wait")
 
 
-def test_fuse_rewards_agreement():
-    assert why.fuse(["a", "b"], ["b", "c"])[0] == "b"
+def test_fuse():
+    assert why.fuse([("a", 9), ("b", 8), ("x", 0)], [("b", 0.9), ("c", 0.1)])[0] == "b"  # found by both
+    # A clear winner by meaning must beat weak word matches. Joining by rank, with a low weight, used to bury it below all 50.
+    words = [("w0", 9.0), *((f"w{i}", 2.0) for i in range(1, 49)), ("w49", 1.0)]
+    assert why.fuse(words, [("m", 0.8), ("n", 0.2)])[:2] == ["w0", "m"]
+    assert why.fuse([("a", 3), ("b", 1)], []) == ["a", "b"]
+    assert why.fuse([], [("only", 0.5)]) == ["only"]
 
 
 @pytest.mark.parametrize("key, value", [
@@ -182,6 +187,8 @@ def test_warns_when_older_history_is_missing(repo, tmp_path_factory):
     for text in (why.explain(shallow, "app.py", 2), why.search_text(shallow, "docs"), why.show(shallow, sha)):
         assert text.startswith("Warning: ") and "--unshallow" in text
     assert "Warning: " not in why.explain(repo, "app.py", 2)
+    with pytest.raises(why.WhyError, match="unshallow"):
+        why.to_embed(shallow)
     # Here the oldest commit seems to have written every file, so its words must not outlive the shallow clone.
     subprocess.run(["git", "-C", str(shallow), "fetch", "-q", "--unshallow"], check=True)
     assert why.saved_code_words(shallow, [sha]) == {sha: ""}
@@ -199,8 +206,7 @@ def test_damaged_saved_files_do_not_stop_a_search(repo, monkeypatch):
     head = why.git(repo, "rev-parse", "HEAD").strip()
     why.saved_code_words(repo, [head])
     assert code.read_bytes().startswith(b"SQLite format 3")  # the damaged file was replaced
-    commits = why.parse_log(why.git(repo, "log", f"--format={why.FIELDS}"))
-    assert vectors.build(cache, commits) == 4
+    assert vectors.build(cache, why.to_embed(repo)) == 4
 
 
 def test_double_dash_comments_are_not_diff_headers(repo):

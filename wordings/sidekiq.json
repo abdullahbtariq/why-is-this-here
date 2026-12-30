@@ -1,0 +1,780 @@
+{
+ "Speed up WorkSet#each []": {
+  "everyday": "Why is it so slow to loop over the list of jobs my workers are currently running?",
+  "assistant": "Sidekiq::Workers / WorkSet each iteration over in-progress work: performance, slow Redis calls per process (hgetall, pipelined)"
+ },
+ "Dramatically speed up SortedSet#find\\_job(jid) by using Redis's ZSCAN support, approx 10x faster. [fatkodima, ] ``` zscan 0.179366 0.047727 0.227093 ( 1.161376) enum 8.522311 0.419826 8.942137 ( 9.785079) ```": {
+  "everyday": "Why does looking up a single scheduled or retrying job by its ID take several seconds when there are a lot of them queued up?",
+  "assistant": "ScheduledSet RetrySet find_job by jid slow, use zscan instead of iterating all entries"
+ },
+ "Fix breakage with non-Proc error handlers []": {
+  "everyday": "Why does my app break when I register an error handler that is an object with a `call` method instead of a lambda?",
+  "assistant": "error_handlers handler arity check for callable object with call method (handler.method(:call).arity / parameters)"
+ },
+ "`sidekiq_retry_in` may now return `:discard` or `:kill` to dynamically stop job retries []": {
+  "everyday": "Can I decide from inside my custom retry delay block that a failing job should stop retrying and be thrown away or moved to the dead list?",
+  "assistant": "sidekiq_retry_in block return :discard or :kill to stop retrying and move job to dead set"
+ },
+ "Allow for default number of retry attempts to be set for `Sidekiq::Middleware::Server::RetryJobs` middleware. [czarneckid] []": {
+  "everyday": "How can I change the default number of times failed jobs get retried for all my jobs at once, without setting it on each one?",
+  "assistant": "default_job_options retry max_retries global configuration for number of retry attempts"
+ },
+ "Upgrade to Celluloid 0.13. []": null,
+ "Remove fixed-width in Web UI []": {
+  "everyday": "Why is the dashboard stuck at a narrow set width instead of stretching to fill my browser window?",
+  "assistant": "dashboard CSS max-width fixed width layout, make Web UI full width responsive"
+ },
+ "Sharding support for `perform_bulk` []": {
+  "everyday": "How do I bulk-enqueue a large batch of jobs when my queues are split across several Redis servers?",
+  "assistant": "push_bulk with sharding: Sidekiq::Client pool, Sidekiq::Client.via for bulk enqueue across multiple Redis shards"
+ },
+ "Enable development-mode code reloading. **With Rails 5.0+, you don't need to restart Sidekiq to pick up your Sidekiq::Worker changes anymore!** []": {
+  "everyday": "Why do I have to restart the background worker process every time I edit my job code in development?",
+  "assistant": "development code reloading of job classes: Rails reloader in Sidekiq processor, enable_reloading"
+ },
+ "Fix race condition on startup with JRuby []": {
+  "everyday": "Why does my worker process sometimes crash or act strangely right as it boots on JRuby?",
+  "assistant": "JRuby boot crash thread safety fix: eager require / autoload race at startup"
+ },
+ "Remove usage of Google Fonts in Web UI so it loads in China []": {
+  "everyday": "Why does the monitoring dashboard hang or load really slowly for users in China?",
+  "assistant": "Web UI slow loading in China: external CDN assets such as Google Fonts in dashboard layout"
+ },
+ "Refuse to start with a shutdown timeout (`-t`) below 3 seconds: a job pushed back at hard shutdown could be lost []": {
+  "everyday": "Can I lose a job if I set the shutdown timeout to just a second or two, like `-t 1`?",
+  "assistant": "shutdown timeout hard_shutdown bulk_requeue of in-progress jobs, job lost with short -t timeout"
+ },
+ "Refactor historical stats to use TTL, not explicit cleanup. [grosser, ]": {
+  "everyday": "Why do old daily processed and failed counts pile up in Redis forever unless something cleans them out?",
+  "assistant": "stat:processed: stat:failed: daily keys expire TTL STATS_TTL"
+ },
+ "Rollback [] which broke Heroku Redis users []": {
+  "everyday": "Why did my Heroku app suddenly stop being able to talk to Redis after I upgraded?",
+  "assistant": "Heroku Redis TLS rediss SSL certificate verification error after upgrade, ssl_params verify_mode REDIS_URL"
+ },
+ "Add `cursor` reader to get the current cursor inside iterable jobs []": {
+  "everyday": "How can I check, from inside a long-running resumable job, what position it has currently reached?",
+  "assistant": "IterableJob resumable job current cursor accessor"
+ },
+ "Backport `url_params(key)` and `route_params(key)` for compatibility with 8.0 []": {
+  "everyday": "Why do I get an undefined method error when my dashboard extension uses `url_params(\"name\")` or `route_params(:id)` on a version older than 8.0?",
+  "assistant": "Web extension url_params route_params helper methods added in 8.0, compatibility with older versions"
+ },
+ "Fix `push_bulk` breakage []": {
+  "everyday": "Why did enqueuing many jobs in one bulk call suddenly start failing after upgrading?",
+  "assistant": "push_bulk argument validation change raising error: Job arguments must be Array of Arrays, strict_args native JSON types, batch_size"
+ },
+ "Print backtraces for all threads upon TTIN signal []": {
+  "everyday": "My worker process seems stuck, so how can I see what every thread is doing right now?",
+  "assistant": "TTIN signal handler dump backtraces of all threads"
+ },
+ "Tune `inspect` for internal S::Components to keep size managable []": {
+  "everyday": "Why does printing an internal object in the console or an error message dump a gigantic wall of text?",
+  "assistant": "override inspect on Config / Capsule to avoid huge output in console and error messages"
+ },
+ "Ensure `Rack::ContentLength` is loaded as middleware for correct Web UI responses []": {
+  "everyday": "Why are the dashboard pages coming back with a missing or wrong `Content-Length` header?",
+  "assistant": "Web response Content-Length header missing or wrong (bytesize) in Web application action response"
+ },
+ "Fix typo for generator test file name [dlackty, ]": {
+  "everyday": "Why does the job generator create a test file with a misspelled name?",
+  "assistant": "job generator test file template name typo (sidekiq:job generator spec/test filename)"
+ },
+ "Use `setTimeout` rather than `setInterval` to avoid thundering herd []": {
+  "everyday": "Why do all the dashboard's live-updating requests pile up and hit the server at once when it is slow to respond?",
+  "assistant": "dashboard live poll JavaScript setInterval overlapping requests, switch to setTimeout after response completes"
+ },
+ "Various fixes for UI filtering []": {
+  "everyday": "Why does filtering in the dashboard give wrong results or not work properly?",
+  "assistant": "Web UI filtering bug fix: substr filter param in search of retries, scheduled, dead sets"
+ },
+ "Add queue weights on Busy page []": {
+  "everyday": "Where can I see each queue's priority weight on the page that shows what's currently running?",
+  "assistant": "Busy page show queue weights in process capsule listing"
+ },
+ "Retain CurrentAttributeѕ after inline execution []": {
+  "everyday": "Why are my per-request current attributes wiped after a job runs inline, for example in my tests?",
+  "assistant": "CurrentAttributes reset after inline job execution in testing, Sidekiq::CurrentAttributes load middleware clears caller's attributes"
+ },
+ "Dumb down ActionMailer integration so it tries to deliver if possible []": {
+  "everyday": "Why aren't my emails being sent in the background the way I expected when something about my mail setup looks unusual, instead of just being silently skipped?",
+  "assistant": "mailer delay extension deliver skip message raise error unexpected mail object perform_async"
+ },
+ "Freshen up `Sidekiq::Web` to simplify the code and improve security [] The CSS has been rewritten from scratch to remove the Bootstrap framework.": null,
+ "Fix dead tag links []": {
+  "everyday": "Why do the tag links in the web dashboard lead nowhere when I click them?",
+  "assistant": "web dashboard tag links href broken in views tags"
+ },
+ "Migrate away from all deprecated Redis commands [] Sidekiq will now print a warning if you use one of those deprecated commands.": {
+  "everyday": "Why am I suddenly seeing warnings in my logs about using outdated Redis commands?",
+  "assistant": "Redis deprecated command warning redis-namespace / redis-client outdated commands"
+ },
+ "Polish the Dashboard graphs a bit, update Rickshaw [brandonhilkert, ]": null,
+ "**FIX MEMORY LEAK** Under rare conditions, threads may leak [, gazay]": {
+  "everyday": "Why does my worker process keep growing in memory and piling up threads after running for a long time?",
+  "assistant": "memory leak thread growth long-running process threads not cleaned up"
+ },
+ "Fix default usage of `config/sidekiq.yml` [, Tensho]": {
+  "everyday": "Why isn't my YAML config file in the config folder being picked up when I start the worker without pointing to it?",
+  "assistant": "default config file config/sidekiq.yml sidekiq.yml.erb auto-load in CLI when -C not given"
+ },
+ "Stringify Sidekiq.default\\_worker\\_options's keys []": {
+  "everyday": "Why are my global default job options ignored when I write them with symbol keys like `{ retry: false }`?",
+  "assistant": "default_job_options symbol keys stringify default_worker_options"
+ },
+ "Record the timestamp when jobs are enqueued. Add Sidekiq::Job#enqueued\\_at to query the time. [mariovisic, ]": {
+  "everyday": "How can I find out when a job was put on the queue?",
+  "assistant": "enqueued_at created_at timestamp job payload set on push"
+ },
+ "Fix delayed extensions in development mode [, DarthSim]": {
+  "everyday": "Why does calling `.delay` on my class fail or misbehave in development but work in production?",
+  "assistant": "delay extension class method development autoload reload constantize YAML load"
+ },
+ "Capistrano no longer uses daemonization in order to work with JRuby []": {
+  "everyday": "Why does my Capistrano deploy fail to start the background worker in the background when I'm running JRuby?",
+  "assistant": "capistrano start sidekiq JRuby daemonize background nohup"
+ },
+ "Add random integer to process identity [, michaeldiscala]": {
+  "everyday": "Why do two of my worker processes in separate containers show up as the same one, overwriting each other in the dashboard?",
+  "assistant": "process identity hostname pid nonce collision containers heartbeat"
+ },
+ "Only require activejob if necessary [] You might get `uninitialized constant Sidekiq::ActiveJob` if you `require 'sidekiq'` before `require 'rails'`.": {
+  "everyday": "Why do I get an uninitialized constant error when I require the job library before `require 'rails'`?",
+  "assistant": "uninitialized constant Rails require sidekiq before rails defined?(::Rails::Engine)"
+ },
+ "Fix so Web UI works without trailing slash [, timdorr]": {
+  "everyday": "Why is the web dashboard broken, with links or styles not loading, when I visit it without a slash at the end of the URL?",
+  "assistant": "web UI trailing slash redirect root_path relative links assets"
+ },
+ "Verify connection pool sizing upon startup []": {
+  "everyday": "Why do my workers hit connection timeouts under load because the Redis pool is smaller than the number of threads, with no warning at boot?",
+  "assistant": "Redis connection pool size smaller than concurrency warning or raise at startup"
+ },
+ "Fix race condition in defining Workers. [, mattbooks]": {
+  "everyday": "Why do I occasionally get strange errors when multiple threads load my job classes at the same time?",
+  "assistant": "thread-safe constantize job class loading race condition multiple threads"
+ },
+ "Freeze CurrentAttributes on a job once initially set []": {
+  "everyday": "Why do changes I make to my per-request current attributes inside a job get carried over or altered when the job is retried or enqueues another job?",
+  "assistant": "CurrentAttributes middleware dup job hash cattr mutated on retry or nested enqueue"
+ },
+ "Update how Sidekiq eager loads Rails application code [, jonleighton]": {
+  "everyday": "Why do I get missing constant or load errors for my app's classes only inside the background worker in production?",
+  "assistant": "eager_load production Rails boot server uninitialized constant autoload paths"
+ },
+ "Fix Web UI to work with country-specific locales []": {
+  "everyday": "Why does the web dashboard crash or show the wrong language when my browser is set to something like `pt-BR`?",
+  "assistant": "web locale Accept-Language parsing region code pt-BR available locales"
+ },
+ "Add `sidekiq_options retry_for: 48.hours` to allow time-based retry windows []": {
+  "everyday": "How do I make a failing job keep retrying for only two days instead of a fixed number of attempts?",
+  "assistant": "retry_for option retry job for duration instead of retry count"
+ },
+ "Add `discarded_at` attribute when discarding a job so death handlers can distinguish between a job which was killed and one that was discarded. [, gstokkink]": {
+  "everyday": "In my handler for dead jobs, how can I tell whether a job was thrown away on purpose or actually ran out of retries?",
+  "assistant": "death handler discarded job vs retries exhausted exception discarded_at"
+ },
+ "Fix Capistrano task for first deploys []": {
+  "everyday": "Why does my very first Capistrano deploy to a new server fail at the background worker step?",
+  "assistant": "capistrano first deploy sidekiq stop fails missing pidfile or current directory"
+ },
+ "Replace Sidekiq::Worker `app/workers` generator with Sidekiq::Job `app/sidekiq` generator [] ``` bin/rails generate sidekiq:job ProcessOrderJob ```": {
+  "everyday": "Why does the Rails generator put my new job in `app/sidekiq` instead of `app/workers`?",
+  "assistant": "Rails generator job path app/sidekiq instead of app/workers"
+ },
+ "Fix `size: X` for configuring the default Redis pool size []": {
+  "everyday": "Why is my `size: 25` setting for the Redis connection pool being ignored?",
+  "assistant": "Redis pool size option ignored config.redis size overwritten by concurrency"
+ },
+ "Adjust redis-client adapter to avoid `method_missing` [] This can result in app code breaking if your app's Redis API usage was depending on Sidekiq's adapter to correct invalid redis-client API usage. One example: ```ruby # bad, not redis-client native # Unsupported command argument type: TrueClass (TypeError) Sidekiq.redis { |c| c.set(\"key\", \"value\", nx: true, ex: 15) } # good Sidekiq.redis { |c| c.set(\"key\", \"value\", \"nx\", \"ex\", 15) } ```": {
+  "everyday": "Why does `Sidekiq.redis { |c| c.set(\"key\", \"value\", nx: true, ex: 15) }` raise `Unsupported command argument type: TrueClass`?",
+  "assistant": "Sidekiq.redis set nx ex keyword options Unsupported command argument type TrueClass redis-client adapter"
+ },
+ "Support old Sinatra syntax for setting config []": {
+  "everyday": "Why does my app blow up when I assign a setting with the square-bracket style I've always used in my Sinatra apps?",
+  "assistant": "Sidekiq config set option with square brackets []= NoMethodError, Sinatra-style `set` in Sidekiq::Web settings"
+ },
+ "`perform_bulk` now accepts an `:at` array of times to schedule each job at the corresponding time. `perform_bulk(args: [[1], [2]], at: [Time.now, Time.now + 1])` [, fatkodima]": {
+  "everyday": "Is there a way to push a whole batch of jobs at once where each one runs at its own scheduled time?",
+  "assistant": "push_bulk with per-job scheduled times, 'at' array"
+ },
+ "The exception triggering a retry is now passed into `sidekiq_retry_in`, allowing you to retry more frequently for certain types of errors. [, kreynolds] ```ruby sidekiq_retry_in do |count, ex| case ex when RuntimeError 5 * count else 10 * count end end ```": {
+  "everyday": "Can I make the delay before a failed job is retried depend on which error it raised?",
+  "assistant": "sidekiq_retry_in block receives exception to compute retry delay"
+ },
+ "Update RTT warning logic to handle transient RTT spikes []": {
+  "everyday": "Why am I getting warnings about slow Redis latency when it only spiked for a moment?",
+  "assistant": "Redis latency warning threshold, multiple samples before warning slow RTT"
+ },
+ "Upgrade to Celluloid 0.14, remove the use of Celluloid's thread pool. This should halve the number of threads in each Sidekiq process, thus requiring less resources. []": {
+  "everyday": "Why does each of my worker processes spin up so many threads and eat so much memory?",
+  "assistant": "default concurrency and thread count per process, RAILS_MAX_THREADS, memory usage"
+ },
+ "Fix \"check all\" JS logic in Web UI []": {
+  "everyday": "Why doesn't the checkbox for selecting everything in the dashboard tick all the rows properly?",
+  "assistant": "Web UI select all checkbox does not check all rows"
+ },
+ "Work around error running Web UI against Redis Cluster []": {
+  "everyday": "Why does the web dashboard throw an error when my Redis is a cluster?",
+  "assistant": "Web dashboard error with Redis Cluster"
+ },
+ "Retry Redis operation if we get an `UNBLOCKED` Redis error []": {
+  "everyday": "Why do my workers crash with an UNBLOCKED error from Redis, for example during a failover?",
+  "assistant": "UNBLOCKED error from Redis during failover, fetch retry"
+ },
+ "Support logging additional job attributes [, bschrag620]": {
+  "everyday": "How can I get extra fields from my job's data to show up in the log lines?",
+  "assistant": "log context include custom job hash attributes, logged_job_attributes"
+ },
+ "Add middleware chain APIs `insert_before` and `insert_after` for fine tuning the order of middleware. [jackrg, ]": {
+  "everyday": "How do I make my middleware run right before or right after another specific one instead of just at the end of the list?",
+  "assistant": "middleware chain insert_before insert_after"
+ },
+ "Add ability to customize sidekiq\\_options with delay calls []": {
+  "everyday": "Can I set things like the queue or retry count when I use the shortcut that runs a method call later in the background?",
+  "assistant": "delay extension set options queue retry, `set` with delay proxy"
+ },
+ "Fix JID support in inline testing,": {
+  "everyday": "Why is the job ID missing or wrong when my tests run jobs immediately instead of going through Redis?",
+  "assistant": "Sidekiq::Testing inline mode job jid missing"
+ },
+ "Add new integration testing to verify code loading and job execution in development and production modes with Rails 4 and 5 []": null,
+ "Sidekiq::Client.push now returns whether the actual Redis operation succeeded or not. []": {
+  "everyday": "How can I tell whether enqueuing a job actually made it into Redis?",
+  "assistant": "client push return value nil or jid, confirm job enqueued to Redis"
+ },
+ "Update APIs to use `UNLINK`, not `DEL`. []": {
+  "everyday": "Why does Redis stall for a while when I clear out a really large queue?",
+  "assistant": "Queue clear large queue blocks Redis, use UNLINK instead of DEL"
+ },
+ "Sinatra 1.4.x is now a required dependency, avoiding cryptic errors and old bugs due to people not upgrading Sinatra for years. []": {
+  "everyday": "Why am I now told to upgrade Sinatra before the web dashboard will work?",
+  "assistant": "Sidekiq::Web requires newer Sinatra version check upgrade message"
+ },
+ "Don't warn about memory policy on Redis Enterprise []": {
+  "everyday": "Why do I get a warning about my Redis eviction settings even though I'm on Redis Enterprise?",
+  "assistant": "maxmemory-policy noeviction warning Redis Enterprise"
+ },
+ "Fix very low priority CVE on unescaped queue name []": {
+  "everyday": "Can someone inject HTML or script into the dashboard through a maliciously named queue?",
+  "assistant": "XSS escape queue name in Web UI"
+ },
+ "Use new log broadcast API in Rails 7.1 []": {
+  "everyday": "Why are my worker's log messages duplicated or not reaching the console after upgrading to Rails 7.1?",
+  "assistant": "Rails 7.1 logger broadcast duplicate or missing console log output in server"
+ },
+ "Add support for custom tabs to Sidekiq::Web []": {
+  "everyday": "Can I add my own page with its own tab to the background job dashboard?",
+  "assistant": "Web UI register extension custom tab"
+ },
+ "Inject Sidekiq::LogContext module if user-supplied logger does not include it []": {
+  "everyday": "Why do I get an undefined method error about logging context after plugging in my own logger?",
+  "assistant": "undefined method with_context custom logger Sidekiq::Context"
+ },
+ "Support sidekiq_retry_in and sidekiq_retries_exhausted_block in ActiveJobs ()": {
+  "everyday": "Why are my custom retry delay and out-of-retries callback ignored when the job is written as a Rails Active Job?",
+  "assistant": "ActiveJob wrapper sidekiq_retry_in and sidekiq_retries_exhausted ignored"
+ },
+ "Fix fetch bug when using weighted queues which caused Sidekiq to stop processing queues randomly []": {
+  "everyday": "Why do my workers randomly stop picking up jobs when I give my queues different priority weights?",
+  "assistant": "weighted queues fetch stops processing jobs, queue weights shuffle uniq BRPOP"
+ },
+ "Remove `json` gem dependency from gemspec. []": {
+  "everyday": "Why does installing this library drag in the JSON gem and cause version conflicts in my bundle?",
+  "assistant": "remove json gem dependency from gemspec"
+ },
+ "`Sidekiq::Logging.with_context` is now a stack so you can set your own job context for logging purposes [grosser, ]": {
+  "everyday": "Why does my custom logging context get lost or overwritten when I add my own tags inside a job?",
+  "assistant": "Sidekiq::Context.with nested logging context overwritten or lost"
+ },
+ "Ensure Sidekiq.options[:environment] == RAILS_ENV []": {
+  "everyday": "Why does the environment my worker reports not match the RAILS_ENV I set?",
+  "assistant": "environment detection RAILS_ENV APP_ENV RACK_ENV precedence"
+ },
+ "Remove CSRF code, use `Sec-Fetch-Site` header [, deve1212]": {
+  "everyday": "Why is my form submission in the job dashboard being rejected as forbidden when the browser or proxy doesn't send the header saying which site the request came from?",
+  "assistant": "Sidekiq Web CSRF Sec-Fetch-Site header missing forbidden 403"
+ },
+ "Fix incorrect server identity when daemonizing [jwilm, ]": {
+  "everyday": "Why does my worker process report the wrong process ID or name after I start it in the background?",
+  "assistant": "daemonize fork process pid identity stale Process.pid $0 proctitle after fork"
+ },
+ "Handle circular error causes [, eugenk]": {
+  "everyday": "Why does my job process crash or loop forever when it tries to report an error whose underlying cause points back to itself?",
+  "assistant": "error handler exception cause chain circular reference infinite loop seen causes"
+ },
+ "Add -d daemonize flag, capistrano recipe has been updated to use it []": {
+  "everyday": "How do I run the job worker in the background as a daemon, especially when deploying with Capistrano?",
+  "assistant": "daemonize background worker removed Capistrano deploy systemd documentation"
+ },
+ "Fix `Sidekiq::Client.push_bulk` API which was erroneously putting invalid `at` values in the job payloads []": {
+  "everyday": "Why do my bulk-enqueued jobs end up with a bogus scheduled time in their data when I never meant to schedule them?",
+  "assistant": "push_bulk 'at' nil scheduled time added to job payload"
+ },
+ "Set a default Redis client identifier for debugging []": {
+  "everyday": "How can I tell which of the connections listed on my Redis server belong to my background job processes?",
+  "assistant": "Redis CLIENT SETNAME connection id name for Sidekiq processes"
+ },
+ "Require redis-rb 4.2 []": {
+  "everyday": "Why does installing the upgrade fail with a dependency conflict over my older Redis Ruby client gem?",
+  "assistant": "gemspec redis-client dependency minimum version conflict upgrade old redis gem"
+ },
+ "Fix for crash caused by empty config file. [jordan0day, ]": {
+  "everyday": "Why does my worker crash on startup when my config file is empty?",
+  "assistant": "config YAML file empty crash nil parse_config load options"
+ },
+ "Relax Redis requirement to 7.0 for compatibility with AWS and Ubuntu 24.04 LTS. []": {
+  "everyday": "Why can't I install this on AWS or Ubuntu 24.04 when it demands a newer Redis server than 7.0?",
+  "assistant": "minimum Redis server version check 7.0 7.2 boot requirement"
+ },
+ "Web UI - Dark Mode fixes [, natematykiewicz]": {
+  "everyday": "Why is some text or parts of the job dashboard hard to read in dark mode?",
+  "assistant": "web UI dark mode CSS text color contrast unreadable"
+ },
+ "Increase fetch timeout to minimize ReadTimeoutError []": {
+  "everyday": "Why do I keep getting read timeout errors from Redis while my workers are just waiting for new jobs?",
+  "assistant": "ReadTimeoutError blocking BRPOP fetch timeout read_timeout redis-client"
+ },
+ "Provide consistent interface to exception handlers, changing the structure of the context hash. []": {
+  "everyday": "Why is my custom error handler getting a differently shaped context hash depending on where the error came from?",
+  "assistant": "error_handlers context hash handle_exception inconsistent keys job context"
+ },
+ "Flush metrics at `:exit` []": {
+  "everyday": "Why are the last bits of my job metrics missing after I shut down or restart the worker process?",
+  "assistant": "metrics flush on shutdown lost data processor tracker quiet exit"
+ },
+ "Migrate CI from CircleCI to GitHub Actions []": null,
+ "Scheduler now uses Lua to reduce Redis load and network roundtrips []": {
+  "everyday": "Why are my scheduled jobs causing so much Redis load and so many network round trips when lots of them come due at once?",
+  "assistant": "scheduled poller enqueue due jobs batch Lua zpopbyscore pipeline round trips"
+ },
+ "Updated `Sidekiq::Process` API to provide capsule data. The `queues` and `weights` data will be removed from Redis in Sidekiq 8.1, as this data can now be found in the `capsules` element. []": {
+  "everyday": "How can I find out which queues and weights each group of threads in a running process is using through the Ruby API?",
+  "assistant": "capsule queues weights API per capsule ProcessSet Process capsules"
+ },
+ "Remove all table column width rules, hopefully get better column formatting []": {
+  "everyday": "Why do the columns in the dashboard tables look badly sized, with some squished and others far too wide?",
+  "assistant": "web UI table column width CSS layout squished wide columns"
+ },
+ "More robust latency calculation []": {
+  "everyday": "Why does the reported queue latency come out wrong or raise an error sometimes?",
+  "assistant": "Queue#latency enqueued_at milliseconds float nil error"
+ },
+ "**FEATURE**: Sidekiq.logger has been enhanced so any `Rails.logger` output in jobs now shows up in the Sidekiq console. Remove any logger hacks in your initializer and see if it Just Works™ now. []": {
+  "everyday": "Why doesn't anything I write with the Rails logger inside a background job show up in the worker's console output?",
+  "assistant": "Rails.logger output not shown in sidekiq console broadcast logger to stdout"
+ },
+ "Clone arguments when calling worker so modifications are discarded. (, hakanensari)": {
+  "everyday": "Why do changes my job makes to its arguments show up in the original objects I passed in when enqueuing it?",
+  "assistant": "push deep copy job args mutation client middleware testing inline original object modified"
+ },
+ "Add process tag (`-g tag`) to the Busy page so you can differentiate processes at a glance. [seuros, ]": {
+  "everyday": "How can I tell my worker processes apart at a glance on the dashboard page showing what's busy?",
+  "assistant": "process label tag shown on Busy page identity"
+ },
+ "Fix javascript error handler []": {
+  "everyday": "Why is my browser console showing a JavaScript error from the job dashboard's error handling?",
+  "assistant": "web UI application.js error handling JavaScript console error"
+ },
+ "Fix issue with the `batch_size` and `at` options in `S::Client.push_bulk` []": {
+  "everyday": "Why does bulk enqueuing break when I pass both a chunk size and a list of scheduled times?",
+  "assistant": "push_bulk batch_size with 'at' array of scheduled times slicing"
+ },
+ "Refactor internal fetch logic and API []": null,
+ "Fix invalid usage of handle\\_exception causing issues in Airbrake []": {
+  "everyday": "Why is my error tracking service choking or throwing its own error when a background job fails and the failure gets reported to it?",
+  "assistant": "error handler context job hash serialization error reporting to exception tracking service fails"
+ },
+ "Fix Web UI rendering with huge job arguments [jhass, ]": {
+  "everyday": "Why does the job dashboard page break or become unreadable when a job was queued with a really large payload as its arguments?",
+  "assistant": "Web UI truncate large job arguments display_args"
+ },
+ "The `SomeWorker.set(options)` API was re-written to avoid thread-local state. []": {
+  "everyday": "If I override the queue or retry options for just one enqueue call, can that setting leak into other jobs pushed from the same thread?",
+  "assistant": "Sidekiq::Client set options thread local leaking to other jobs"
+ },
+ "Better root URL handling for zany web servers []": {
+  "everyday": "Why are the links and asset paths on the job dashboard wrong when it runs behind my unusual web server?",
+  "assistant": "Web UI root_path SCRIPT_NAME asset and link URLs wrong behind proxy or web server"
+ },
+ "Add optional Worker#retries_exhausted hook after max retries failed. [jkassemi, ]": {
+  "everyday": "How can I run my own code once a job has failed for the very last time and won't be retried any more?",
+  "assistant": "sidekiq_retries_exhausted hook death handlers when job retries are exhausted"
+ },
+ "Reverse sorting of Dead tab so newer jobs are listed first []": {
+  "everyday": "Why do I have to page all the way to the end of the dead jobs list to find the ones that failed most recently?",
+  "assistant": "dead set page sort order newest failed jobs first in Web UI"
+ },
+ "Add \"Kill All\" button to the retries page []": {
+  "everyday": "Is there a way to permanently give up on every job waiting to be retried at once from the dashboard, without selecting them one by one?",
+  "assistant": "Web UI retries Kill All button move all retries to dead set"
+ },
+ "Add process RSS on the Busy page []": {
+  "everyday": "How can I see from the dashboard how much memory each of my worker processes is using?",
+  "assistant": "Web UI busy page process memory RSS in heartbeat"
+ },
+ "Strict argument checking now runs after client-side middleware []": {
+  "everyday": "Why does enqueueing with strict argument validation raise an error even though my client middleware converts the arguments into safe JSON types before they're pushed?",
+  "assistant": "strict args verify_json raised before client middleware runs"
+ },
+ "Overhaul retries Web UI with new index page and bulk operations []": {
+  "everyday": "How can I browse all the jobs waiting to be retried in the dashboard and retry or delete several of them at once?",
+  "assistant": "Web UI retries page select multiple jobs bulk retry delete"
+ },
+ "Make summary bar and graphs responsive [manishval, ]": {
+  "everyday": "Why do the stats bar and charts on the job dashboard overflow or look squished on my phone?",
+  "assistant": "Web UI mobile responsive CSS stats bar and charts overflow on small screens"
+ },
+ "Add support for TSTP signal, for Sidekiq 5.0 forward compatibility. []": {
+  "everyday": "Why does my worker process not stop picking up new jobs, or not react properly, when I send it the TSTP signal?",
+  "assistant": "TSTP signal quiet handler stop fetching new jobs"
+ },
+ "Improve compatibility with custom loggers []": {
+  "everyday": "Why does the job processor crash or misbehave when I plug in my own logger object instead of the standard one?",
+  "assistant": "custom logger crashes, missing method on Sidekiq.logger replacement"
+ },
+ "Upgrade to Celluloid 0.17. [, digitalextremist]": {
+  "everyday": "Why does Bundler report a version conflict between the job library and another gem that needs a newer release of the actor library?",
+  "assistant": "gemspec celluloid dependency version constraint bump"
+ },
+ "Fix concurrent modification error during heartbeat []": {
+  "everyday": "Why do I occasionally get an error about a collection being modified during iteration from the worker's periodic status ping?",
+  "assistant": "heartbeat \"can't add a new key into hash during iteration\" workers state"
+ },
+ "Fix unnecessary shutdown delay due to Retry Poller []": {
+  "everyday": "Why does my worker process take several extra seconds to exit when it has nothing left to do?",
+  "assistant": "slow shutdown when idle, fetch timeout and sleep delaying process exit"
+ },
+ "**BREAKING CHANGE** Increase default shutdown timeout from 8 seconds to 25 seconds. Both Heroku and ECS now use 30 second shutdown timeout by default and we want Sidekiq to take advantage of this time. If you have deployment scripts which depend on the old default timeout, use `-t 8` to get the old behavior. []": {
+  "everyday": "Why do my deploy scripts that expect workers to stop within about 8 seconds now time out after upgrading?",
+  "assistant": "default shutdown timeout changed from 8 to 25 seconds"
+ },
+ "Update Accept-Language parsing in Web UI []": {
+  "everyday": "Why does the job dashboard show up in the wrong language even though my browser sends its preferred languages?",
+  "assistant": "Web UI locale detection from Accept-Language header"
+ },
+ "Don't connect to Redis at process exit if not needed []": {
+  "everyday": "Why does my script or test run try to open a Redis connection when it exits, even though it never used the job queue?",
+  "assistant": "at_exit hook opens Redis connection on process exit when Sidekiq never used"
+ },
+ "Flush job stats at exit []": {
+  "everyday": "Why are the processed and failed counts lower than expected after my worker process shuts down?",
+  "assistant": "flush processed and failed stats to Redis on shutdown"
+ },
+ "Removed slim gem dependency, Web UI now uses ERB [Locke23rus, ]": {
+  "everyday": "Why do I have to install an extra templating gem just to mount the job dashboard?",
+  "assistant": "Web UI dependency on erubi templating gem required to mount dashboard"
+ },
+ "Add confirm dialog for Delete All buttons in Web UI []": {
+  "everyday": "Can I stop someone from accidentally wiping every job with a single click on the delete-everything button in the dashboard?",
+  "assistant": "Web UI Delete All button confirmation dialog"
+ },
+ "`config.redis=` now raises if the Redis connection pool was already created, instead of silently ignoring the new settings. The error names the code which created the pool. Apps which configure Sidekiq inside `Rails.application.reloader.to_prepare` should move that code out: `to_prepare` runs again on every code reload in development, and the second run will raise. `Sidekiq::CurrentAttributes.persist(\"Current\")` takes a String, so it does not need `to_prepare` either []": {
+  "everyday": "Why does my app now raise an error about the Redis pool already existing when I assign `config.redis = { url: ENV[\"REDIS_URL\"] }` in my initializer?",
+  "assistant": "config.redis= raises error Redis pool already created"
+ },
+ "Don't log timestamp on Heroku []": {
+  "everyday": "Why does every log line from my workers on Heroku show the time twice?",
+  "assistant": "Heroku DYNO log formatter without timestamp duplicate time"
+ },
+ "Web UI can now remove jobs from queue. [, dleung]": {
+  "everyday": "How can I delete a specific job that's still sitting in a queue using the dashboard?",
+  "assistant": "Web UI queue page delete individual job button"
+ },
+ "Dashboard now live updates summary stats also. [brandonhilkert, ]": {
+  "everyday": "Why do the total counts at the top of the dashboard stay frozen until I reload the page, when other parts update on their own?",
+  "assistant": "dashboard summary stats live polling update totals processed failed counts header JavaScript"
+ },
+ "Allow an optional global iteration max runtime. After executing for this length of time, Sidekiq will re-queue the job to continue execution at a later time [, fatkodima] ```ruby Sidekiq.configure_server do |cfg| cfg[:max_iteration_runtime] = 600 # ten minutes end ```": {
+  "everyday": "Can I set a limit on how long a long-running job that loops over lots of records runs before it pauses and gets put back in the queue to finish later?",
+  "assistant": "iterable job max_iteration_runtime interrupt and re-enqueue long-running iteration"
+ },
+ "Revert pidfile behavior from 2.17.5: Sidekiq will no longer remove its own pidfile as this is a race condition when restarting. [, ]": {
+  "everyday": "Why is the old process ID file still lying around after my worker process shuts down?",
+  "assistant": "remove pidfile on process shutdown"
+ },
+ "Automatically use the config file found at `config/sidekiq.yml`, if not passed `-C`. []": {
+  "everyday": "Do I really have to pass the config file path on the command line every time, or will it get picked up from the usual config folder?",
+  "assistant": "CLI default config file config/sidekiq.yml lookup when -C not given"
+ },
+ "Add random jitter to scheduler to spread polls across POLL\\_INTERVAL window. []": {
+  "everyday": "Why do all my worker processes check for scheduled jobs at the same moment and hit Redis in bursts?",
+  "assistant": "scheduled poller random initial wait jitter poll interval across processes"
+ },
+ "Fix display of Redis URL in web footer, broken in 5.0.3 []": {
+  "everyday": "Why is the Redis address at the bottom of the web dashboard showing up wrong since I upgraded?",
+  "assistant": "web dashboard footer Redis URL location display"
+ },
+ "Fix concurrency bug on JRuby [, mattbooks]": {
+  "everyday": "Why am I getting random thread-safety errors in my background workers only when running on JRuby?",
+  "assistant": "JRuby thread safety race condition fix"
+ },
+ "Adjust CurrentAttributes to work with the String class name so we aren't referencing the Class within a Rails initializer []": {
+  "everyday": "Why does Rails complain about referencing an app class inside an initializer when I set up per-request attributes to carry over into jobs?",
+  "assistant": "CurrentAttributes persist in initializer autoload constant string class name"
+ },
+ "Fix Ruby 3.3 warnings around `base64` gem [, earlopain]": {
+  "everyday": "Why does Ruby 3.3 print warnings about base64 no longer being a default gem when I boot my job processor?",
+  "assistant": "base64 default gem warning Ruby 3.3 gemspec dependency"
+ },
+ "Add Vietnamese locale (vi) []": {
+  "everyday": "Is there a way to show the web dashboard in Vietnamese?",
+  "assistant": "web locales Vietnamese vi.yml translation"
+ },
+ "Update to jquery 1.12.4 []": {
+  "everyday": "Which jQuery version does the web dashboard ship with, since my security scanner flags the old one?",
+  "assistant": "web assets jQuery upgrade or removal"
+ },
+ "Metrics page crashes with Rack 3.1+ []": {
+  "everyday": "Why does the metrics page in the web dashboard blow up after upgrading to Rack 3.1?",
+  "assistant": "Rack 3.1 metrics page error web"
+ },
+ "Move /dashboard/stats to /stats. Add /stats/queues. [moserke, ]": {
+  "everyday": "Where can I get the dashboard's numbers as JSON, including stats for each queue?",
+  "assistant": "web stats JSON endpoint /stats queues"
+ },
+ "[SECURITY] Remove as much YAML usage as possible. [] Localization files in `web/locales` are now manually parsed. Sidekiq::CLI will now only require YAML if you use a `-C` .yml file.": {
+  "everyday": "Is it safe that the job processor and its web dashboard load YAML, given the known deserialization vulnerabilities?",
+  "assistant": "YAML load unsafe_load safe_load deserialization"
+ },
+ "Users can limit data displayed on Busy page with the `only` parameter `/busy?only=(jobs|processes)` []": {
+  "everyday": "The page showing in-progress work is huge and slow, so can I load just the running jobs or just the processes?",
+  "assistant": "Busy page API filter only jobs or processes pagination performance"
+ },
+ "**Remove Sinatra dependency**. Sidekiq's Web UI now uses Rack directly. Thank you to Sidekiq's newest committer, **badosu**, for writing the code and doing a lot of testing to ensure compatibility with many different 3rd party plugins. If your Web UI works with 4.1.4 but fails with 4.2.0, please open an issue. []": {
+  "everyday": "Why do I have to pull in Sinatra just to mount the job dashboard in my app?",
+  "assistant": "remove Sinatra dependency web UI"
+ },
+ "Add `stopping?` method to AJ adapter for compatibility with the new AJ::Continuations feature []": {
+  "everyday": "Why do I get an undefined method error for `stopping?` when my Rails job uses the new resumable steps feature?",
+  "assistant": "undefined method stopping? ActiveJob adapter Continuable resumable steps"
+ },
+ "Escaping dynamic data like job args and error messages in Sidekiq Web UI. [, lian]": {
+  "everyday": "Could someone inject a script into the web dashboard through job arguments or an error message?",
+  "assistant": "XSS escape job args error message web views"
+ },
+ "Fix error unpacking some compressed error backtraces []": {
+  "everyday": "Why do I get an error when trying to view the stack trace of some failed jobs that was stored compressed?",
+  "assistant": "compressed error_backtrace decompress Web UI error viewing retries"
+ },
+ "Sort queues by name in Web UI []": {
+  "everyday": "Why are my queues listed in a seemingly random order in the web dashboard?",
+  "assistant": "web queues page sort order by name"
+ },
+ "Only activate the ActiveRecord middleware if ActiveRecord::Base is defined on boot. []": {
+  "everyday": "Why does my worker crash with an uninitialized constant ActiveRecord error when my app doesn't use a SQL database?",
+  "assistant": "uninitialized constant ActiveRecord NameError when ActiveRecord not loaded"
+ },
+ "Massive Web UI performance improvement, some pages up to 15x faster []": {
+  "everyday": "Why are some pages of the web dashboard so painfully slow to load?",
+  "assistant": "web dashboard slow page performance large sets pagination Redis calls"
+ },
+ "Use Worker's `retry` default if job payload does not have a retry attribute [, mlarraz]": {
+  "everyday": "Why isn't the retry setting on my job class respected when a job is pushed to Redis without a retry value?",
+  "assistant": "job pushed without retry key default sidekiq_options retry server side"
+ },
+ "Filtering in the Web UI now works via GET so you can bookmark a filtered view. []": {
+  "everyday": "How can I bookmark or share a link to a filtered list in the web dashboard?",
+  "assistant": "web filter search query parameter in URL bookmarkable GET"
+ },
+ "Fix sub-second precision when computing the `retry_for` deadline []": {
+  "everyday": "Why does my job stop retrying a fraction of a second earlier or later than the time window I gave it?",
+  "assistant": "retry_for time window elapsed check failed_at retry limit"
+ },
+ "Fix stale `enqueued_at` when retrying []": {
+  "everyday": "Why does a retried job still show the timestamp from the first time it was put on the queue?",
+  "assistant": "retry job enqueued_at not updated, preserves original timestamp"
+ },
+ "**FEATURE**: Job filtering within the Web UI. This feature has been open sourced from Sidekiq Pro. []": {
+  "everyday": "Is there a way to search or filter the list of jobs in the web dashboard without paying for the commercial version?",
+  "assistant": "web UI search filter jobs"
+ },
+ "Fix AS::Duration with `sidekiq_retry_in` []": {
+  "everyday": "Why does returning something like `10.minutes` as my custom retry delay not work?",
+  "assistant": "sidekiq_retry_in return value ActiveSupport::Duration Integer check"
+ },
+ "Handle edge case where YAML can't be decoded in dev mode []": {
+  "everyday": "Why does the app blow up in development when a stored piece of YAML fails to load?",
+  "assistant": "YAML load error rescue in development raises"
+ },
+ "Disconnect and retry Redis operations if we see a READONLY error []": {
+  "everyday": "Why do I keep getting \"READONLY You can't write against a read only replica\" errors from my background workers after a Redis failover?",
+  "assistant": "READONLY You can't write against a read only replica reconnect failover"
+ },
+ "Capistrano initial deploy fix []": {
+  "everyday": "Why does my very first Capistrano deploy to a fresh server fail at the background worker step?",
+  "assistant": "capistrano first deploy fails sidekiq start task fresh server missing directory"
+ },
+ "Adjust ActiveRecord batch iteration to restart an interrupted batch from the beginning. Each batch should be processed as a single transaction in order to be idempotent. []": {
+  "everyday": "If my batch loop over database records gets interrupted partway through a batch, why are some records skipped or processed inconsistently when the job resumes?",
+  "assistant": "ActiveJob iteration interrupted mid-batch cursor records skipped resume each_in_batches"
+ },
+ "Add splay to retry time so groups of failed jobs don't fire all at once. []": {
+  "everyday": "Why do all my jobs that failed together retry at exactly the same moment and overwhelm the server again?",
+  "assistant": "retry delay jitter to avoid thundering herd"
+ },
+ "capistrano recipe now uses `bundle_cmd` if set []": {
+  "everyday": "Why does my Capistrano deploy ignore the custom Bundler command I configured when starting the workers?",
+  "assistant": "capistrano sidekiq start ignores custom bundle command SSHKit command_map bundle_cmd"
+ },
+ "Add support for lazy load hooks []": {
+  "everyday": "How can I run my own setup code against the job library only once it has actually been loaded?",
+  "assistant": "on_load hook run code when Sidekiq is loaded ActiveSupport.run_load_hooks"
+ },
+ "Improve Web UI on mobile devices []": {
+  "everyday": "Why is the job dashboard so hard to use on my phone?",
+  "assistant": "web UI mobile responsive layout"
+ },
+ "Fix display of long job args []": {
+  "everyday": "Why do jobs with really long arguments mess up the layout of the dashboard table?",
+  "assistant": "web UI long job arguments break table layout wrap truncate"
+ },
+ "Smoother scheduling for large Sidekiq clusters []": {
+  "everyday": "Why do scheduled jobs get picked up unevenly or cause load spikes on Redis when I run lots of worker processes?",
+  "assistant": "scheduled poller interval randomization process count thundering herd Redis"
+ },
+ "Make `Sidekiq::Client.via` reentrant []": {
+  "everyday": "Why do I get an error when I nest one block that switches Redis connections for enqueuing inside another?",
+  "assistant": "nested Sidekiq::Client.via block raises error"
+ },
+ "Reduce retry jitter, add jitter to `sidekiq_retry_in` values []": {
+  "everyday": "Why are my retry delays so much more random than expected, while the fixed delays I return myself have no randomness at all?",
+  "assistant": "retry delay jitter rand applied to default delay but not sidekiq_retry_in"
+ },
+ "Sidekiq Pro users will now see a Pause button next to each queue in the Web UI, allowing them to pause queues manually [, shayonj]": {
+  "everyday": "Can I temporarily pause a single queue from the web dashboard?",
+  "assistant": "pause queue from web UI"
+ },
+ "**NEW FEATURE** Job Metrics now store up to 72 hours of data and the Web UI allows display of 24/48/72 hours. []": {
+  "everyday": "Can I see job performance graphs going back further than the last several hours, like two or three days?",
+  "assistant": "dashboard historical metrics graph time range 24h 48h 72h"
+ },
+ "Jobs are now sorted by age in the Busy Workers table. []": {
+  "everyday": "Why are the currently running jobs listed in a random order instead of by how long they've been running?",
+  "assistant": "Busy page workers list sort by run_at elapsed time"
+ },
+ "Fix an error on Ruby 2.7 because of usage of `Hash#except` []": {
+  "everyday": "Why am I getting `undefined method 'except' for Hash` on Ruby 2.7?",
+  "assistant": "undefined method except for Hash Ruby 2.7"
+ },
+ "Add Sidekiq::Process#dump\\_threads API to trigger TTIN output []": {
+  "everyday": "How can I get a stack dump of every thread in a running worker process from code instead of sending it a signal by hand?",
+  "assistant": "dump thread backtraces programmatically TTIN handler"
+ },
+ "I18n support! Sidekiq can optionally save and restore the Rails locale so it will be properly set when your jobs execute. Just include `require 'sidekiq/middleware/i18n'` in your sidekiq initializer. []": {
+  "everyday": "Why are emails sent from my background jobs in the default language instead of the locale the user had during the web request?",
+  "assistant": "I18n locale middleware persist locale in job for mailers"
+ },
+ "Add Rails Worker generator, `rails g sidekiq:worker User` will create `app/workers/user_worker.rb`. [seuros, ]": {
+  "everyday": "Is there a Rails generator that creates a new background job class file for me?",
+  "assistant": "rails generator sidekiq job template"
+ },
+ "Revert back to Celluloid's TaskFiber for job processing which has proven to be more stable than TaskThread. []": {
+  "everyday": "Why are my workers unstable or crashing when each job runs on its own native thread?",
+  "assistant": "one native thread per job fiber M:N thread crash unstable"
+ },
+ "Implement idle Redis connection reaping, will be activated in 8.1 []": {
+  "everyday": "Why do unused Redis connections stay open long after my app has gone quiet?",
+  "assistant": "connection pool reap idle Redis connections"
+ },
+ "Raise error for duplicate queue names in config to avoid unexpected fetch algorithm change []": {
+  "everyday": "Why does Sidekiq now refuse to start with an error when I've listed the same queue twice in my config?",
+  "assistant": "duplicate queue names in config raise error at startup"
+ },
+ "Fix issue which could cause Sidekiq workers to disappear from the Busy tab while still being active []": {
+  "everyday": "Why do some of my workers vanish from the Busy tab in the web dashboard even though they're still running jobs?",
+  "assistant": "Busy tab workers disappear while jobs still running, process heartbeat expiry of worker data"
+ },
+ "Change capistrano recipe to run 'quiet' before deploy:update\\_code so it is run upon both 'deploy' and 'deploy:migrations'. []": {
+  "everyday": "Why doesn't Sidekiq stop picking up new jobs before the code update when I run a Capistrano deploy with migrations?",
+  "assistant": "Capistrano deploy quiet Sidekiq before code update and migrations hook"
+ },
+ "Fix Ruby 2.7 warnings []": {
+  "everyday": "Why am I getting a bunch of warnings from Sidekiq after upgrading to Ruby 2.7?",
+  "assistant": "Ruby 2.7 keyword argument deprecation warnings"
+ },
+ "Fix edge case resulting in nil crash on /busy page []": {
+  "everyday": "Why does the /busy page sometimes crash with an undefined method error on nil?",
+  "assistant": "busy page undefined method for nil error"
+ },
+ "Reverse histogram tooltip ordering []": {
+  "everyday": "Why are the entries in the histogram's hover tooltip listed in the opposite order from what I'd expect?",
+  "assistant": "dashboard history chart hover tooltip legend order reversed"
+ },
+ "Change `Sidekiq::Client#push_bulk` to return an array of pushed `jid`s. [, barelyknown]": {
+  "everyday": "How can I get the IDs of all the jobs I just enqueued in one bulk push?",
+  "assistant": "push_bulk return job IDs"
+ },
+ "Add config option, `:skip_default_job_logging` to disable Sidekiq's default start/finish job logging. []": {
+  "everyday": "How do I stop Sidekiq from writing a log line every time a job starts and finishes?",
+  "assistant": "disable job start and done log lines in job logger"
+ },
+ "Don't allow Quiet/Stop on embedded Sidekiq instances []": {
+  "everyday": "Why can't I quiet or stop Sidekiq from the web dashboard when it's running inside my web server process?",
+  "assistant": "web UI quiet/stop buttons hidden for embedded process inside web server"
+ },
+ "Fix edge case leading to duplicate, concurrent execution [] If 2 Capsules process jobs from the same queue, long-running jobs could run in parallel during process shutdown.": {
+  "everyday": "Why did one of my long-running jobs run twice at the same time while Sidekiq was shutting down?",
+  "assistant": "long-running job executed twice during shutdown, requeue while thread still running"
+ },
+ "Integrate the StandardRB code formatter to ensure consistent code styling. [, gearnode]": {
+  "everyday": "Is there an automatic formatter or style guide I should run on my code before contributing to Sidekiq?",
+  "assistant": "code formatter style guide standardrb contributing"
+ },
+ "Unlock Sinatra so a Rails 5.0 compatible version may be used []": {
+  "everyday": "Why does Bundler report a Sinatra version conflict when I try to use Sidekiq with Rails 5.0?",
+  "assistant": "Sinatra version dependency conflict Rails 5.0"
+ },
+ "Fix \"Uninitialized constant\" errors on startup with the delayed extensions []": {
+  "everyday": "Why do I get \"uninitialized constant\" errors at boot when I've turned on the delayed method extensions?",
+  "assistant": "delayed extensions uninitialized constant error at boot"
+ },
+ "Greatly improve speed of Sidekiq::Stats [ismaelga, ]": {
+  "everyday": "Why is it so slow to fetch overall job and queue statistics from Sidekiq?",
+  "assistant": "slow Sidekiq::Stats fetch queue statistics performance pipelined"
+ },
+ "Add pagination to Busy page []": {
+  "everyday": "Why does the Busy page try to show every running job at once instead of splitting them into pages?",
+  "assistant": "Busy page pagination of running jobs"
+ },
+ "Fix error class name display on retry page []": {
+  "everyday": "Why is the exception class name shown wrong on the retries page?",
+  "assistant": "retries page wrong exception class name display"
+ },
+ "Implement \"safe shutdown\". The messages for any workers that are still busy when we hit the TERM timeout will be requeued in Redis so the messages are not lost when the Sidekiq process exits. []": {
+  "everyday": "What happens to jobs that are still running when Sidekiq hits its shutdown timeout, and are they lost?",
+  "assistant": "shutdown timeout hard kill in-progress jobs requeued"
+ },
+ "Add Lithuanian locale []": {
+  "everyday": "Can I view the Sidekiq web dashboard in Lithuanian?",
+  "assistant": "Lithuanian locale web UI translation"
+ },
+ "Use select via pipes instead of poll to catch signals [mrnugget, ]": {
+  "everyday": "Why does Sidekiq have trouble catching process signals because of the way it polls for them?",
+  "assistant": "signal handling polling loop trap signals self-pipe"
+ },
+ "Fix capistrano integration due to missing pidfile. []": {
+  "everyday": "Why does my Capistrano deploy fail because the Sidekiq pidfile doesn't exist?",
+  "assistant": "Capistrano deploy fails missing pidfile"
+ },
+ "Fix Sidekiq Enterprise's rolling restart functionality, broken by refactoring in 6.0.0. []": {
+  "everyday": "Why did rolling restarts in Sidekiq Enterprise stop working after I upgraded to 6.0.0?",
+  "assistant": "Enterprise rolling restart broken in 6.0.0"
+ },
+ "Fix issue preventing ActionMailer sends working in some cases with Rails 4. [pbhogan, ]": {
+  "everyday": "Why are some of my ActionMailer emails not getting sent through Sidekiq on Rails 4?",
+  "assistant": "ActionMailer deliver_later emails not processed by Sidekiq Rails 4 mailers queue"
+ },
+ "Exceptions during the :startup event will now kill the process []": {
+  "everyday": "Why does my Sidekiq process keep running even though my startup hook raised an exception?",
+  "assistant": "startup lifecycle event exception process keeps running instead of exiting"
+ },
+ "Fix hang with cap sidekiq:start []": {
+  "everyday": "Why does `cap sidekiq:start` just hang and never return?",
+  "assistant": "cap sidekiq:start hangs never returns daemonize pty nohup"
+ },
+ "Add Dashboard to Web UI with live and historical stat graphs [brandonhilkert, ]": {
+  "everyday": "Is there a way to see graphs of processed and failed jobs, both live and over time, in the web UI?",
+  "assistant": "web UI dashboard graphs processed and failed jobs realtime and history"
+ }
+}

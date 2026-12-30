@@ -1,0 +1,781 @@
+{
+ "Fix some bugs that occur when modules incautiously patch the queue module. (Pull )": {
+  "everyday": "Why does my app start throwing weird errors from the HTTP connection pool after another library monkey-patches Python's built-in queue?",
+  "assistant": "connection pool LifoQueue monkey-patched queue module"
+ },
+ "Fix ``util.selectors._fileobj_to_fd`` to accept ``long`` (Issue ).": {
+  "everyday": "Why do I get an error about an invalid file descriptor on Python 2 when the socket's descriptor number comes back as a long instead of an int?",
+  "assistant": "invalid file descriptor long int Python 2 socket fileno isinstance"
+ },
+ "Added hostname verification for ``VerifiedHTTPSConnection`` by vendoring in Py32's ``ssl_match_hostname``. (Issue )": {
+  "everyday": "Why does my HTTPS request succeed even when the server's certificate was issued for a completely different domain?",
+  "assistant": "certificate hostname verification not checked match_hostname assert_hostname"
+ },
+ "Fix PoolManager not obeying redirect retry settings. (Issue )": {
+  "everyday": "Why are redirects still followed differently from what I configured for retries when I send requests through the manager that handles multiple hosts?",
+  "assistant": "PoolManager redirect retries urlopen Retry redirect handling"
+ },
+ "Prefer user-supplied Host headers on chunked uploads. (Issue )": {
+  "everyday": "Why does my custom Host header get ignored or duplicated when I upload a body with chunked transfer encoding?",
+  "assistant": "chunked upload custom Host header skip_host duplicated request_chunked"
+ },
+ "Work on platforms without `ssl` module for plain HTTP requests. (Issue )": {
+  "everyday": "Why does the library crash on import with a missing ssl module when I only want to make plain HTTP requests?",
+  "assistant": "ImportError ssl module missing plain HTTP import optional"
+ },
+ "Added support for socks5h:// and socks4a:// schemes when working with SOCKS proxies, and controlled remote DNS appropriately. (Issue )": {
+  "everyday": "How can I make my SOCKS proxy resolve hostnames on the proxy side instead of doing DNS lookups on my own machine?",
+  "assistant": "SOCKS proxy remote DNS resolution socks5h socks4a"
+ },
+ "Treat \"content-encoding\" header value as case-insensitive, per RFC 2616 Section 3.5. (Issue )": {
+  "everyday": "Why isn't my response being decompressed when the server sends the content encoding as \"GZIP\" in capital letters?",
+  "assistant": "Content-Encoding case-insensitive gzip decoder lower()"
+ },
+ "Fixed regression in IPv6 + SSL for match_hostname. (Issue )": {
+  "everyday": "Why did HTTPS requests to an IPv6 address suddenly start failing with a certificate hostname mismatch after upgrading?",
+  "assistant": "IPv6 address certificate hostname mismatch brackets match_hostname ipaddress"
+ },
+ "Put the connection back in the pool when calling stream() or read_chunked() on a chunked HEAD response. (Issue )": {
+  "everyday": "Why does my pool run out of connections after I stream the response to a HEAD request that uses chunked encoding?",
+  "assistant": "HEAD response chunked stream release connection to pool read_chunked"
+ },
+ "Support for relative urls in ``Location: ...`` header. (Issue )": {
+  "everyday": "Why does following a redirect fail when the server sends back just a path like /login instead of a full URL?",
+  "assistant": "relative redirect Location path urljoin"
+ },
+ "Changed the PyOpenSSL contrib module to lazily load idna to avoid unnecessarily bloating the memory of programs that don't need it. (Pull )": {
+  "everyday": "Why does my process use so much extra memory just from enabling the pyOpenSSL backend, even though I never connect to international domain names?",
+  "assistant": "pyOpenSSL import idna lazy memory usage"
+ },
+ "Optimize _encode_invalid_chars (Pull )": {
+  "everyday": "Why is it so slow to make a request with a very long URL that has lots of characters needing escaping?",
+  "assistant": "slow percent-encoding long URL performance encode invalid chars"
+ },
+ "``PoolManager.connection_from_*`` methods now accept a new keyword argument, ``pool_kwargs``, which are merged with the existing ``connection_pool_kw``. (Pull )": {
+  "everyday": "How can I use different connection settings, such as certificates or timeouts, for one particular host without creating a whole separate manager?",
+  "assistant": "per-host pool_kwargs override connection_from_host PoolManager"
+ },
+ "Require and validate certificates by default when using HTTPS (Pull )": {
+  "everyday": "Why am I suddenly getting certificate verification errors on HTTPS requests to a server with a self-signed certificate when it worked before?",
+  "assistant": "certificate verification enabled by default cert_reqs CERT_REQUIRED self-signed"
+ },
+ "``pip install urllib3[secure]`` will install Certifi and PyOpenSSL as dependencies. (Issue )": {
+  "everyday": "Is there a single pip install option that pulls in everything needed for secure HTTPS connections?",
+  "assistant": "setup.py extras_require secure pyopenssl certifi"
+ },
+ "Apply socket arguments before binding. (Issue )": {
+  "everyday": "Why do the socket options I pass have no effect when I also bind to a specific source address?",
+  "assistant": "socket_options ignored when source_address set create_connection"
+ },
+ "Added support for Brotli content encoding. It is enabled automatically if ``brotlipy`` package is installed which can be requested with ``urllib3[brotli]`` extra. (Pull )": {
+  "everyday": "Why do I get unreadable bytes back when the server responds with br compression?",
+  "assistant": "brotli br Content-Encoding decoder support"
+ },
+ "Use ``backports.ssl_match_hostname`` if it's installed. (Issue )": {
+  "everyday": "Why is my installed backport package for certificate hostname checking being ignored on older Python?",
+  "assistant": "backports.ssl_match_hostname import fallback ignored"
+ },
+ "Add ``__repr__`` to ``Timeout`` (Pull )": {
+  "everyday": "Why does printing my timeout object just show a memory address instead of the actual values?",
+  "assistant": "Timeout __repr__ __str__"
+ },
+ "Requesting an empty host will raise ``urllib3.exceptions.LocationValueError``. (Issue )": {
+  "everyday": "Why do I get a confusing error when the URL I request accidentally has no hostname in it?",
+  "assistant": "URL missing host error LocationValueError no host specified"
+ },
+ "Improved IPv6 support. (Issue )": {
+  "everyday": "Why can't I connect when my URL uses an IPv6 address in square brackets?",
+  "assistant": "IPv6 literal square brackets host strip connect"
+ },
+ "All raised exceptions should now wrapped in a ``urllib3.exceptions.HTTPException``-extending exception. (Issue )": {
+  "everyday": "Why are raw socket or SSL errors leaking through even though I'm catching the library's base HTTP exception?",
+  "assistant": "SocketError SSLError not wrapped in HTTPError exception urlopen"
+ },
+ "Fixed handling of HTTP 303 redirects for requests with chunked or file-like bodies. (` <>`__)": {
+  "everyday": "Why does my upload with a file or generator body break when the server answers with a 303 redirect?",
+  "assistant": "303 redirect drop body file generator method change to GET"
+ },
+ "Prevent retries from occurring on read timeouts for which the request method was not in the method whitelist. (Issue )": {
+  "everyday": "Why is my POST request being sent again after a read timeout when only safe methods should be retried?",
+  "assistant": "read timeout retry POST non-idempotent method_whitelist Retry _is_method_retryable"
+ },
+ "Provide ``key_fn_by_scheme`` pool keying mechanism that can be overridden. (Issue )": {
+  "everyday": "Can I change how the connection manager decides which requests get to share a pool, for example differently for http and https?",
+  "assistant": "PoolManager pool key function per scheme, key_fn_by_scheme PoolKey customization"
+ },
+ "Don't fail when gzip decoding an empty stream. (Issue )": {
+  "everyday": "Why do I get a decompression error when the server says the response is gzipped but the body is completely empty?",
+  "assistant": "gzip decompression error on empty response body with content-encoding gzip"
+ },
+ "Substantially refactored documentation. (Issue )": null,
+ "Fixed bug where responses with header Content-Type: message/* erroneously raised HeaderParsingError, resulting in a warning being logged. (Pull )": {
+  "everyday": "Why am I seeing a header parsing warning in my logs when the server returns a response with a content type like message/rfc822?",
+  "assistant": "HeaderParsingError warning assert_header_parsing message/rfc822 multipart defects"
+ },
+ "Fixed ``PoolManager`` redirects between schemes (such as HTTP -> HTTPS) not completing properly. (Issue , uncovered by Issue in v1.1)": {
+  "everyday": "Why does my request fail to follow a redirect from http:// to https:// properly?",
+  "assistant": "redirect from http to https not followed correctly, cross-scheme redirect in PoolManager urlopen"
+ },
+ "Fix issue where an empty query section in a URL would fail to parse. (Pull )": {
+  "everyday": "Why does parsing a URL that ends in a bare question mark, like http://example.com/path?, blow up?",
+  "assistant": "parse_url empty query trailing question mark error"
+ },
+ "Wrap ``socket.timeout`` exception with ``urllib3.exceptions.ReadTimeoutError``. (Issue )": {
+  "everyday": "Why am I getting a raw socket timeout when reading a slow response instead of the library's own timeout error that I'm catching?",
+  "assistant": "socket timeout not wrapped in ReadTimeoutError when reading response body"
+ },
+ "Removed support for end-of-life Python 3.9. (` <>`__)": {
+  "everyday": "Why can't I install the latest version on Python 3.9 anymore?",
+  "assistant": "drop Python 3.9 support requires-python"
+ },
+ "Added guidance on streaming file uploads and tuning ``blocksize`` for upload performance. (` <>`__)": {
+  "everyday": "Why are my large file uploads so slow, and how do I stream them and adjust the size of the chunks being sent?",
+  "assistant": "blocksize parameter for streaming request body upload chunk size"
+ },
+ "Change ambiguous description of backoff_factor (Pull )": {
+  "everyday": "How exactly is the wait time between retries calculated from the backoff factor, because the explanation is confusing?",
+  "assistant": "Retry get_backoff_time backoff_factor formula documentation"
+ },
+ "Add a server_hostname parameter to HTTPSConnection which allows for overriding the SNI hostname sent in the handshake. (Pull )": {
+  "everyday": "How can I connect to a server by IP address over HTTPS but send a different hostname for SNI during the TLS handshake?",
+  "assistant": "server_hostname SNI override when connecting to IP address over HTTPS"
+ },
+ "Removed support for the end-of-life Python 3.7. (` <>`__)": {
+  "everyday": "Why does pip no longer give me the newest release on Python 3.7?",
+  "assistant": "drop Python 3.7 support python_requires"
+ },
+ "Fixed installing ``urllib3[socks]`` extra. (Issue )": {
+  "everyday": "Why does installing the package with the socks extra fail?",
+  "assistant": "socks extra dependency PySocks install failure setup.py extras_require"
+ },
+ "Stop relying on the stdlib's default cipher list. (Issue )": {
+  "everyday": "Why are the TLS ciphers offered by my HTTPS requests different from the ones Python's ssl module uses by default?",
+  "assistant": "default TLS cipher list removed or changed in create_urllib3_context"
+ },
+ "Emit ``SecurityWarning`` if system clock is waaay off. (Issue )": {
+  "everyday": "Why am I getting certificate verification errors with no hint that my machine's clock is set to a completely wrong date?",
+  "assistant": "SystemTimeWarning system clock date wrong certificate verification"
+ },
+ "Added optional ``backoff_jitter`` parameter to ``Retry``. (` <>`__)": {
+  "everyday": "How can I add some randomness to retry delays so all my clients don't retry at the same moment?",
+  "assistant": "Retry backoff_jitter random delay"
+ },
+ "Fixed SecureTransport issue that would cause long delays in response body delivery. (Pull )": {
+  "everyday": "Why does it take so long to receive the response body over HTTPS on my Mac when using the native Apple TLS backend?",
+  "assistant": "SecureTransport slow read performance on macOS recv_into"
+ },
+ "Fixed mypy error when adding to ``HTTPConnection.default_socket_options``. (` <>`__)": {
+  "everyday": "Why does mypy complain when I do `HTTPConnection.default_socket_options + [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]`?",
+  "assistant": "default_socket_options type annotation mypy HTTPConnection"
+ },
+ "Improved performance of ``parse_url()`` for URLs with an ASCII host and no dot segments in the path. (` <>`__)": {
+  "everyday": "Why is URL parsing taking up so much time when I make lots of requests to ordinary ASCII URLs?",
+  "assistant": "parse_url performance percent-encoding fast path for ASCII URLs"
+ },
+ "Fixed ``urllib3.contrib.pyopenssl`` to use cryptography APIs when reading a certificate subject and loading encrypted private keys, avoiding ``DeprecationWarning`` raised by pyOpenSSL 26.3.0+. (` <>`__)": {
+  "everyday": "Why am I suddenly getting deprecation warnings from pyOpenSSL about reading the certificate subject or loading my password-protected private key after upgrading to 26.3.0?",
+  "assistant": "pyOpenSSL deprecation warnings get_subject load_privatekey passphrase 26.3.0"
+ },
+ "Fixed a regression where unbracketed scoped IPv6 addresses passed to ``HTTPConnectionPool`` or ``HTTPSConnectionPool`` were rejected or incorrectly normalized. Preserved the case of IPv6 zone identifiers so distinct interface names use distinct connection pools and are compared as different hosts. Fixed a regression where repeated normalization of IPv6 zone identifiers in ``ProxyManager`` caused the forwarded request target to disagree with the ``Host`` header. Fixed repeated normalization of IPv6 zone identifiers when retrying requests after connection errors or retryable responses. (` <>`__)": {
+  "everyday": "Why did connecting to a link-local IPv6 address with an interface name like fe80::1%eth0, without square brackets, stop working after I upgraded?",
+  "assistant": "parse_url IPv6 zone identifier without square brackets link-local fe80 %eth0"
+ },
+ "IPv6 url parsing enforces brackets around the hostname. (Issue )": {
+  "everyday": "Why is my URL with an IPv6 address as the host rejected or parsed wrong when I leave out the square brackets?",
+  "assistant": "IPv6 address host without square brackets in URL parsing"
+ },
+ "Switched the default multipart header encoder from RFC 2231 to HTML 5 working draft. (Issue , Pull )": {
+  "everyday": "Why does my server see non-ASCII filenames in file uploads differently now, without the `filename*=utf-8''` style encoding?",
+  "assistant": "multipart filename encoding non-ASCII format_multipart_header_param HTML5 filename*"
+ },
+ "Fixed loading of SecureTransport libraries on macOS Big Sur due to the new dynamic linker cache (Pull )": {
+  "everyday": "Why does importing the Apple TLS support fail on macOS Big Sur saying it can't find the system security libraries?",
+  "assistant": "SecureTransport import fails macOS Big Sur unable to find Security or CoreFoundation library"
+ },
+ "``Response.stream()`` returns a generator for chunked responses. (Issue )": {
+  "everyday": "Why can't I iterate over a chunked response piece by piece using the streaming method?",
+  "assistant": "HTTPResponse stream chunked transfer encoding read_chunked iteration"
+ },
+ "Fixed response header values keeping a raw CR or LF when a server uses bare-LF line endings. Such a line break is not an obsolete line fold, so each CR, LF or NUL left in a value is now replaced with a space and leading and trailing whitespace is trimmed, as required by RFC 9110. (` <>`__)": {
+  "everyday": "Why do some header values I get back from an old server still have stray newline characters stuck in them?",
+  "assistant": "header value obs-fold continuation lines strip newlines from folded headers"
+ },
+ "Resolved issue where the PyOpenSSL backend would not wrap SysCallError exceptions appropriately when sending data. (Pull )": {
+  "everyday": "Why does a dropped connection during an upload over HTTPS throw a weird low-level OpenSSL error at me instead of the library's usual exception?",
+  "assistant": "HTTPS upload broken pipe OpenSSL SysCallError EPIPE during send not wrapped in ProtocolError"
+ },
+ "Change ``HTTPSConnection`` to load system CA certificates when ``ca_certs``, ``ca_cert_dir``, and ``ssl_context`` are unspecified. (Pull , Issue )": {
+  "everyday": "Why does certificate verification fail on my HTTPS connection when I don't point it at any CA file, even though my operating system trusts the site?",
+  "assistant": "load default system certs when no ca_certs specified ssl_wrap_socket load_default_certs"
+ },
+ "Fixed SSL-related timeouts not being detected as timeouts. (Issue )": {
+  "everyday": "Why does a slow HTTPS server give me a generic SSL error instead of a timeout I can catch?",
+  "assistant": "SSL read timed out raised as SSLError instead of ReadTimeoutError"
+ },
+ "Percent-encode invalid characters in URL for ``HTTPConnectionPool.request()`` (Pull )": {
+  "everyday": "Why does my request break when the URL has spaces or other odd characters in it?",
+  "assistant": "percent-encode spaces and invalid characters in request URL"
+ },
+ "Added `urllib3.contrib.appengine <https://urllib3.readthedocs.io/en/latest/contrib.html#google-app-engine>`_ which has an ``AppEngineManager`` for using ``URLFetch`` in a Google AppEngine environment. (Issue )": {
+  "everyday": "How can I make HTTP requests with this library from inside Google App Engine?",
+  "assistant": "Google App Engine URLFetch AppEngineManager contrib"
+ },
+ "Emit ``InsecureRequestWarning`` for *every* insecure HTTPS request. (Issue )": {
+  "everyday": "Why do I only get warned the first time about unverified HTTPS when I'm making lots of these calls?",
+  "assistant": "InsecureRequestWarning shown only once warnings filter for unverified HTTPS"
+ },
+ "Adjusted ``read_chunked`` to handle gzipped, chunk-encoded bodies without repeatedly flushing the decoder, to function better on Jython. (Issue )": {
+  "everyday": "Why is reading a compressed response that arrives in pieces acting up when I run my code on Jython?",
+  "assistant": "Jython decompress chunked gzip response decoder partial data"
+ },
+ "Built-in redirect will switch method to 'GET' if status code is 303. (Issue )": {
+  "everyday": "Why is my POST being sent again as a POST after the server answers with a 303 redirect?",
+  "assistant": "303 See Other redirect change method to GET drop body"
+ },
+ "Removed the ``HTTPResponse.getheaders()`` method in favor of ``HTTPResponse.headers``. Removed the ``HTTPResponse.getheader(name, default)`` method in favor of ``HTTPResponse.headers.get(name, default)``. (` <>`__)": {
+  "everyday": "Why am I suddenly getting an AttributeError when I try to read a single header from a response after upgrading?",
+  "assistant": "HTTPResponse getheader AttributeError headers getheader removed"
+ },
+ "Separate warning type SubjectAltNameWarning, now issued once per host. (Issue )": {
+  "everyday": "Why am I flooded with repeated warnings about a certificate missing its alternative names, and how can I silence just those?",
+  "assistant": "SubjectAltNameWarning repeated warnings filter missing subjectAltName"
+ },
+ "Added support for auth info in url for SOCKS proxy (Pull )": {
+  "everyday": "Why is the username and password I put in my SOCKS proxy address being ignored?",
+  "assistant": "SOCKS proxy URL username password auth parsed from url SOCKSProxyManager"
+ },
+ "Add TLSv1.3 support to CPython, pyOpenSSL, and SecureTransport ``SSLContext`` implementations. (Pull )": {
+  "everyday": "Why can't my client connect using TLS 1.3?",
+  "assistant": "TLS 1.3 support ssl_version options ciphers PROTOCOL_TLS"
+ },
+ "Fix pool-default headers not applying for url-encoded requests like GET. (Issue )": {
+  "everyday": "Why are the default headers I set for my proxy or connection manager missing on GET requests but sent on others?",
+  "assistant": "default headers of PoolManager ProxyManager not applied to GET request_encode_url"
+ },
+ "pyopenssl: Support for TLSv1.1 and TLSv1.2. (Issue )": {
+  "everyday": "Why can't I connect to a server that only accepts TLS 1.1 or 1.2 when I'm using pyOpenSSL?",
+  "assistant": "pyOpenSSL PROTOCOL_SSLv23 negotiate TLS 1.1 1.2 instead of TLSv1 only"
+ },
+ "Added support for HTTPS proxies contacting HTTPS servers (Pull , Pull )": {
+  "everyday": "Can I reach an HTTPS website through a proxy that I also talk to over HTTPS?",
+  "assistant": "HTTPS proxy TLS-in-TLS tunnel to HTTPS destination"
+ },
+ "Removed RC4 from default cipher list. (Issue )": {
+  "everyday": "Why can't I connect anymore to an old server that only offers RC4 encryption?",
+  "assistant": "remove RC4 from DEFAULT_CIPHERS"
+ },
+ "Emit ``SecurityWarning`` when certificate has no ``subjectAltName``. (Issue )": {
+  "everyday": "Why am I now seeing a security warning about my server's certificate only having a common name?",
+  "assistant": "SubjectAltNameWarning certificate has only commonName no subjectAltName"
+ },
+ "Fixed ``urllib3.poolmanager.ProxyManager`` not retrying on connect errors. (Issue )": {
+  "everyday": "Why does my request fail immediately without any retries when the proxy can't be reached?",
+  "assistant": "proxy connection failure ProxyError not retried Retry connect errors"
+ },
+ "Fix host parsing for IPv6 proxies. (Issue )": {
+  "everyday": "Why does it fail to work out the hostname when my proxy address is an IPv6 one in square brackets?",
+  "assistant": "parse_url IPv6 proxy host square brackets hostname resolution"
+ },
+ "Fixed an issue where ``headers`` passed in a request with ``json=`` would be mutated (` <>`__)": {
+  "everyday": "Why does the headers dictionary I passed in have a content type added to it after I send a JSON request?",
+  "assistant": "request json body sets Content-Type header mutates caller's headers dict"
+ },
+ "Added a ``test`` dependency group containing the minimum dependencies needed to run the test suite, intended for downstream packagers. The ``dev-base`` and ``mypy`` groups now include this new group via ``include-group``, removing duplication. (` <>`__)": {
+  "everyday": "Which packages do I minimally need to install to run the tests when I'm packaging this library for a Linux distro?",
+  "assistant": "test requirements dev-requirements minimal dependencies for distro packagers running tests"
+ },
+ "Fix edge case where Retry-After header was still respected even when explicitly opted out of. (Pull )": {
+  "everyday": "Why is my client still waiting as long as the server asks before retrying when I told it to ignore that?",
+  "assistant": "Retry respect_retry_after_header False still sleeps Retry-After"
+ },
+ "Fixed compatibility for cookiejar. (Issue )": {
+  "everyday": "Why do I get an error when I try to use Python's standard cookie jar with responses and requests from this library?",
+  "assistant": "cookielib CookieJar compatibility response info() geturl extract_cookies"
+ },
+ "Change ``parse_url`` to percent-encode invalid characters within the path, query, and target components. (Pull )": {
+  "everyday": "Why are unusual characters in my path or query string being left unescaped when I parse a URL?",
+  "assistant": "parse_url percent-encoding unreserved characters path query not escaped"
+ },
+ "Fixed URL parsing to more strictly enforce RFC 3986 host syntax, rejecting invalid host input such as raw spaces and control characters, malformed percent-encodings, and percent-encoded control characters in HTTP(S) hosts and IPv6 zone identifiers, including proxy CONNECT tunnel targets. Host normalization now also follows RFC 3986 normalization rules for percent-encoded octets by decoding percent-encoded unreserved characters and uppercasing the hexadecimal digits of retained percent-encoded octets. (` <>`__)": {
+  "everyday": "Why does my request now fail with an invalid URL error when the hostname has a space or a weird percent-encoded character in it, when it used to get through?",
+  "assistant": "URL parsing reject invalid characters in host, percent-encoding normalization, raise LocationParseError / InvalidURL"
+ },
+ "``urllib3.response.HTTPResponse`` now inherits from ``io.IOBase`` for bonus file-like functionality. (Issue )": {
+  "everyday": "Can I wrap the response from a request in something like a text reader and treat it like a regular open file?",
+  "assistant": "HTTPResponse io.IOBase file-like support for io.TextIOWrapper: readable, closed, read1, auto_close"
+ },
+ "Disable Nagle's Algorithm on the socket for non-proxies. A subset of requests will send the entire HTTP request ~200 milliseconds faster; however, some of the resulting TCP packets will be smaller. (Issue )": {
+  "everyday": "Why are some of my requests going out as several small TCP packets right away instead of being held back and combined?",
+  "assistant": "TCP_NODELAY default socket_options disable Nagle's algorithm on connection"
+ },
+ "Apply socket arguments before connecting. (Issue )": {
+  "everyday": "Why do the socket options I pass in not take effect until after the connection is already established?",
+  "assistant": "socket_options set with setsockopt before connect in create_connection"
+ },
+ "Drop ciphers using DSS key exchange from default TLS cipher suites. Improve default ciphers when using SecureTransport. (Pull )": {
+  "everyday": "Why can't I connect over HTTPS anymore to an old server that only offers DSS ciphers?",
+  "assistant": "remove DSS ciphers from DEFAULT_CIPHERS (!DSS)"
+ },
+ "Handle unicode headers in Py2. (Issue )": {
+  "everyday": "Why do I get an encoding error on Python 2 when one of my header values is a unicode string?",
+  "assistant": "Python 2 unicode header value encoding error in putheader / request headers"
+ },
+ "Fixed flaky tests. (` <>`__, ` <>`__, ` <>`__, ` <>`__, ` <>`__)": null,
+ "Raise ``ValueError`` if method contains control characters (Pull )": {
+  "everyday": "Why am I getting a ValueError when the HTTP method I send has a newline or other odd character in it?",
+  "assistant": "validate HTTP method, raise ValueError for control characters or invalid token in putrequest"
+ },
+ "Errors during response read (such as IncompleteRead) are now wrapped in ``urllib3.exceptions.ProtocolError``. (Issue )": {
+  "everyday": "Why is the error I catch when a download gets cut off partway now a generic protocol error instead of the incomplete-read one?",
+  "assistant": "ProtocolError wrapping IncompleteRead in HTTPResponse _error_catcher when connection broken mid-read"
+ },
+ "``urllib3.exceptions.MaxRetryError`` contains a ``reason`` property holding the exception that prompted the final retry. If ``reason is None`` then it was due to a redirect. (Issue , )": {
+  "everyday": "After all my retries are used up, how can I find out what actually caused the last failure?",
+  "assistant": "MaxRetryError reason attribute set when Retry is exhausted"
+ },
+ "Added support for ``key_password`` for ``HTTPSConnectionPool`` to use encrypted ``key_file`` without creating your own ``SSLContext`` object. (Pull )": {
+  "everyday": "How do I use a client certificate whose private key is password protected without building my own SSL context?",
+  "assistant": "key_password parameter for encrypted client private key, load_cert_chain password"
+ },
+ "Bumped the minimum supported pyOpenSSL version to 19.0.0. (` <>`__)": {
+  "everyday": "Why does installing or upgrading complain that my version of pyOpenSSL is too old?",
+  "assistant": "minimum pyOpenSSL version requirement bump, 'pyOpenSSL is too old' check"
+ },
+ "Allow the CA certificate data to be passed as a string (Pull )": {
+  "everyday": "Can I give the trusted CA certificate as a string held in memory instead of a path to a file on disk?",
+  "assistant": "ca_cert_data parameter load_verify_locations cadata from in-memory string"
+ },
+ "Fix streaming decoding regression. (Issue )": {
+  "everyday": "Why did reading a compressed response in chunks suddenly stop working properly after I upgraded?",
+  "assistant": "HTTPResponse chunked read of compressed content: decoder buffering, decode_content read(amt) / stream changes"
+ },
+ "Fixed open socket leak with SSL-related failures. (Issue , )": {
+  "everyday": "Why do open sockets keep piling up in my process when HTTPS connections fail with certificate or handshake errors?",
+  "assistant": "close socket when SSL handshake or certificate verification fails (socket leak in ssl_wrap_socket / connect)"
+ },
+ "Headers are now passed and stored as a custom ``urllib3.collections_.HTTPHeaderDict`` object rather than a plain ``dict``. (Issue , )": {
+  "everyday": "Why are the response headers no longer a plain dictionary when I check their type?",
+  "assistant": "response headers return HTTPHeaderDict instead of dict"
+ },
+ "Removed the cipher suite fallback to allow HIGH ciphers. (Pull )": {
+  "everyday": "Why does the handshake now fail with a server that only supports older ciphers that used to be accepted as a last resort?",
+  "assistant": "remove 3DES / weak fallback ciphers from default cipher list"
+ },
+ "Removed support for end-of-life PyPy3.10. (` <>`__)": {
+  "everyday": "Why can't I install the latest version on PyPy 3.10 anymore?",
+  "assistant": "requires-python / PyPy 3.10 support dropped in pyproject.toml"
+ },
+ "pyopenssl: Fixed SSL3_WRITE_PENDING error. (Issue )": {
+  "everyday": "Why do I get an SSL write pending error when uploading data over HTTPS with pyOpenSSL?",
+  "assistant": "pyOpenSSL WantWriteError 'SSL write pending' bad write retry in WrappedSocket sendall"
+ },
+ "Fixed incorrect message for IncompleteRead exception. (Pull )": {
+  "everyday": "Why does the error message about a response being cut short show the wrong byte counts?",
+  "assistant": "IncompleteRead error message wrong bytes read and expected length_remaining"
+ },
+ "Upgrade bundled rfc3986 to v1.3.1 (Pull )": null,
+ "Added host and port information to string representations of ``HTTPConnection``. (` <>`__)": {
+  "everyday": "How can I tell which host and port a connection object is for when I print it in my logs?",
+  "assistant": "add __repr__ / __str__ to HTTPConnection and connection pool showing host and port"
+ },
+ "Added support for waiting for I/O using selectors other than select, improving urllib3's behaviour with large numbers of concurrent connections. (Pull )": {
+  "everyday": "Why does my program crash with a file descriptor out of range error from select when I have lots of connections open at once?",
+  "assistant": "select() filedescriptor out of range, use poll in wait_for_read / is_connection_dropped"
+ },
+ "Several ``urllib3.util.Timeout``-related fixes. Also changed constructor signature to a more sensible order. [Backwards incompatible] (Issues , , )": {
+  "everyday": "Why are my timeout values being applied to the wrong phase when I pass them by position after upgrading?",
+  "assistant": "Timeout constructor argument order changed: total, connect, read positional parameters"
+ },
+ "Note for downstream distributors: To run integration tests, you now need to run the tests a second time with the ``--integration`` pytest flag. (` <>`__)": {
+  "everyday": "Why are the integration tests being skipped when I run the test suite while packaging the library?",
+  "assistant": "integration tests skipped during downstream packaging: skip conditions for network tests, test dependencies such as hypercorn/trustme in conftest"
+ },
+ "Fixed ``ImportError`` during install when ``ssl`` module is not available. (Issue )": {
+  "everyday": "Why does installing the package blow up with an import error on a Python build that was compiled without SSL?",
+  "assistant": "import error when Python compiled without SSL: optional ssl import, BaseSSLError, HTTPSConnection fallback to None or DummyConnection"
+ },
+ "Fix issue where tilde (``~``) characters were incorrectly percent-encoded in the path. (Pull )": {
+  "everyday": "Why is the `~` in my URL path being turned into `%7E` when I send a request?",
+  "assistant": "tilde percent-encoded as %7E in URL path: unreserved characters in parse_url / url encoding"
+ },
+ "Streaming decompression support. (Issue )": {
+  "everyday": "Can I decompress a gzipped response piece by piece as it downloads instead of loading the whole thing into memory?",
+  "assistant": "stream gzip decompression in chunks: HTTPResponse stream read amt, GzipDecoder decompressobj"
+ },
+ "Fixed ``HTTPResponse.drain_conn()`` to discard unread response data in 64 KiB chunks (same as the default ``amt`` when doing ``HTTPResponse.stream(...)``). (` <>`__)": {
+  "everyday": "Why does my memory spike when I throw away the unread rest of a huge response so the connection can be reused?",
+  "assistant": "drain_conn reads entire remaining response body into memory before releasing connection"
+ },
+ "``HTTPResponse`` contains the last ``Retry`` object, which now also contains retries history. (Issue )": {
+  "everyday": "After a request finally succeeds, how can I see the history of the earlier attempts that were retried?",
+  "assistant": "Retry history attribute recording previous attempts, RequestHistory on response.retries"
+ },
+ "Allow unset ``SERVER_SOFTWARE`` in App Engine (Pull , Issue )": {
+  "everyday": "Why does my app crash on Google App Engine when the `SERVER_SOFTWARE` environment variable isn't set?",
+  "assistant": "Google App Engine detection SERVER_SOFTWARE environment variable KeyError"
+ },
+ "\"Connection Refused\" SocketErrors will get retried rather than raised. (Issue )": {
+  "everyday": "Why does a \"connection refused\" socket error get raised immediately instead of being retried?",
+  "assistant": "connection refused ECONNREFUSED not retried: Retry _is_connection_error, ConnectTimeoutError, NewConnectionError, ProtocolError"
+ },
+ "Fixed ``HTTPConnectionPool`` when used in Emscripten with no explicit port. (` <>`__)": {
+  "everyday": "Why do my requests fail when running Python in the browser through Pyodide if the URL doesn't include a port number?",
+  "assistant": "Pyodide emscripten fetch request fails when URL has no explicit port"
+ },
+ "Dev: Added test suite for AppEngine. (Issue )": null,
+ "Started treating ``Retry-After`` times greater than 6 hours as 6 hours by default. (` <>`__)": {
+  "everyday": "The server told my client to wait a full day before retrying, so why did it only wait six hours?",
+  "assistant": "Retry-After header capped at 6 hours, maximum retry-after wait time"
+ },
+ "Changed internal implementation of ``HTTPHeaderDict`` to use ``dict`` instead of ``collections.OrderedDict`` for better performance (` <>`__).": {
+  "everyday": "Why is working with HTTP headers so slow, and could the case-insensitive header container be made faster?",
+  "assistant": "HTTPHeaderDict performance optimization of case-insensitive lookup"
+ },
+ "Expand default-port comparison in ``HTTPConnectionPool.is_same_host`` to allow a pool with no specified port to be considered equal to to an HTTP/HTTPS url with port 80/443 explicitly provided. (Issue )": {
+  "everyday": "Why does my connection pool say `https://example.com:443/` is a different host when I created the pool without a port?",
+  "assistant": "is_same_host default port None vs 443 in connectionpool HostChangedError"
+ },
+ "Fixed regression in 1.21 that threw exceptions when users passed the ``assert_hostname`` or ``assert_fingerprint`` flag to the ``PoolManager``. (Pull )": {
+  "everyday": "Why did upgrading to 1.21 make my code throw an exception when I pass a certificate fingerprint or expected hostname to the manager that handles all my pools?",
+  "assistant": "PoolManager assert_hostname assert_fingerprint TypeError unexpected keyword in PoolKey, 1.21"
+ },
+ "Remove TLS 1.3 support in SecureTransport due to Apple removing support (Pull )": {
+  "everyday": "Why can't I negotiate TLS 1.3 anymore when using Apple's native TLS library on macOS?",
+  "assistant": "SecureTransport TLS 1.3 support removed on macOS"
+ },
+ "Set upper-bound timeout when waiting for a socket in PyOpenSSL. (Issue )": {
+  "everyday": "Why does my HTTPS request hang forever waiting on the socket when I'm using pyOpenSSL?",
+  "assistant": "pyOpenSSL recv WantReadError loop ignores socket timeout, hangs forever"
+ },
+ "Fixed ``PoolManager.urlopen()`` using the proxy's origin to decide when to apply ``remove_headers_on_redirect``. The ``Host`` header is now updated on cross-origin redirects. (` <>`__)": {
+  "everyday": "When I go through a proxy and get redirected to a different domain, why are my sensitive headers and the old `Host` header handled wrongly?",
+  "assistant": "proxy redirect to different host: strip sensitive headers and Host header, remove_headers_on_redirect with ProxyManager"
+ },
+ "Respect timeout with HTTPS proxy. (Issue )": {
+  "everyday": "Why is my timeout ignored when I connect through an HTTPS proxy?",
+  "assistant": "timeout not applied to HTTPS proxy CONNECT tunnel or TLS handshake with proxy"
+ },
+ "Log certificate when there is a hostname mismatch. (Issue )": {
+  "everyday": "When I get a hostname mismatch error, how can I see which certificate the server actually sent?",
+  "assistant": "hostname mismatch CertificateError attach peer certificate to exception"
+ },
+ "Retain ``release_conn`` state across retries. (Issues , )": {
+  "everyday": "Why does my connection go back to the pool after a retry even though I asked to keep hold of it?",
+  "assistant": "release_conn not preserved on retry in urlopen recursive call"
+ },
+ "Dropped Python 3.3 support. (Pull )": {
+  "everyday": "Why can't I install the latest version on Python 3.3 anymore?",
+  "assistant": "drop Python 3.3 support python_requires setup.py"
+ },
+ "Ensure ``load_verify_locations`` raises ``SSLError`` for all backends (Pull )": {
+  "everyday": "Why do I get a different exception type for a bad CA bundle path depending on which TLS backend I'm using, when I expected an SSL error?",
+  "assistant": "invalid ca_certs path raises different exception OSError vs SSLError in pyOpenSSL, SecureTransport, ssl_wrap_socket load_verify_locations"
+ },
+ "Automatically attempt to rewind a file-like body object when a request is retried or redirected. (Pull )": {
+  "everyday": "Why is the body of my file upload empty when the request gets retried or redirected?",
+  "assistant": "file-like body not rewound on retry or redirect: body_pos, rewind_body, set_file_position"
+ },
+ "Increased maximum number of SubjectAltNames in ``urllib3.contrib.pyopenssl`` from the default 64 to 1024 in a single certificate. (Issue )": {
+  "everyday": "Why does hostname verification fail with pyOpenSSL for a certificate that lists more than 64 alternative names?",
+  "assistant": "pyOpenSSL subjectAltName more than 64 entries truncated, get_subj_alt_name"
+ },
+ "Fixed a crash where certain standard library hash functions were absent in FIPS-compliant environments. (` <>`__)": {
+  "everyday": "Why does importing or using the library crash on a FIPS-enabled server with a missing hash function error?",
+  "assistant": "FIPS mode missing md5 hash function import error in assert_fingerprint HASHFUNC_MAP"
+ },
+ "Improved performance of certain selector system calls on Python 3.5 and later. (Pull )": {
+  "everyday": "Why is waiting on sockets slower than it should be on Python 3.5 and newer?",
+  "assistant": "wait_for_read selectors replaced with poll/select for performance on Python 3.5+"
+ },
+ "Add ``Url.url`` property to return the composed url string. (Issue )": {
+  "everyday": "How can I get the whole address back as a single string after I've parsed it into its pieces?",
+  "assistant": "Url object reassemble parsed URL components back into a single string url property"
+ },
+ "When ``ca_certs`` is given, ``cert_reqs`` defaults to ``'CERT_REQUIRED'``. (Issue )": {
+  "everyday": "Why am I suddenly getting certificate verification errors when all I did was point it at my CA bundle file, without saying it should verify anything?",
+  "assistant": "ssl_context ca_certs provided without cert_reqs default to CERT_REQUIRED verification"
+ },
+ "Fixed ``urllib3.connection.VerifiedHTTPSConnection`` on Emscripten. (` <>`__)": {
+  "everyday": "Why do HTTPS requests with certificate checking break when I run my Python code in the browser through WebAssembly?",
+  "assistant": "emscripten WebAssembly HTTPS request cert_reqs is_verified connection error"
+ },
+ "Corrected the custom JSON request example to set the ``Content-Type`` header. (` <>`__)": {
+  "everyday": "I copied the docs example for sending JSON with a hand-built body, so why does the server not recognise it as JSON?",
+  "assistant": "docs example JSON request body encode Content-Type application/json header"
+ },
+ "Adjust tolerance for floating-point comparison on Windows to avoid flakiness in CI (` <>`__)": null,
+ "Preserve order of request/response headers. (Issue )": {
+  "everyday": "Why do my headers come out in a different order from the one I set them in or the server sent them in?",
+  "assistant": "HTTPHeaderDict preserve header insertion order"
+ },
+ "Add the port to the connectionpool connect print (Pull )": {
+  "everyday": "Why doesn't the log line about opening a new connection tell me which port it's connecting to?",
+  "assistant": "log 'Starting new HTTP connection' message include port"
+ },
+ "More exceptions are now pickle-able, with tests. (Issue )": {
+  "everyday": "Why does passing an error from a failed request back from a multiprocessing worker blow up with a pickling error?",
+  "assistant": "pickle exception multiprocessing MaxRetryError PoolError __reduce__"
+ },
+ "Disabled SSLv3. (Issue )": {
+  "everyday": "Why can't I connect to an old server that only speaks SSLv3?",
+  "assistant": "disable SSLv3 ssl_version OP_NO_SSLv3"
+ },
+ "Contrib: Optional SNI support for Py2 using PyOpenSSL. (Issue )": {
+  "everyday": "How can I talk to a server on Python 2 that hosts several HTTPS sites on one IP and keeps handing me the wrong certificate?",
+  "assistant": "SNI support Python 2 pyopenssl server_hostname contrib"
+ },
+ "Updated cipher suite list to allow ChaCha20+Poly1305. AES-GCM is preferred to ChaCha20, but ChaCha20 is then preferred to everything else. (Pull )": {
+  "everyday": "Why is my HTTPS connection negotiating ChaCha20 or AES-GCM, and can the client even offer ChaCha20?",
+  "assistant": "default cipher suite list ChaCha20 AES-GCM DEFAULT_CIPHERS"
+ },
+ "Removed ``HTTPConnection.tcp_nodelay`` in favor of ``HTTPConnection.default_socket_options``. (Issue )": {
+  "everyday": "conn.tcp_nodelay = 0",
+  "assistant": "TCP_NODELAY socket_options default disable Nagle HTTPConnection"
+ },
+ "Improved performance of single-value header handling in ``HTTPConnection.putheader()``. (` <>`__)": {
+  "everyday": "Why is so much time spent just adding headers to a request when each header only has one value?",
+  "assistant": "HTTPHeaderDict add performance single value header"
+ },
+ "Fixed pyOpenSSL-specific ssl client authentication issue when clients attempted to auth via certificate + chain (Issue )": {
+  "everyday": "Why does the server reject my client certificate when my cert file includes the intermediate chain and I'm using the OpenSSL-based Python backend?",
+  "assistant": "pyopenssl load client cert_file intermediate chain use_certificate_chain_file"
+ },
+ "Pass `strict` param down to ``httplib.HTTPConnection``. (Issue )": {
+  "everyday": "I turned on strict parsing of the server's status line, so why does it seem to be ignored by the underlying connection?",
+  "assistant": "strict parameter status line passed to HTTPConnection"
+ },
+ "Accept ``iPAddress`` subject alternative name fields in TLS certificates. (Issue )": {
+  "everyday": "Why do I get a hostname mismatch when connecting by IP address even though the certificate lists that IP?",
+  "assistant": "match_hostname IP address subjectAltName 'IP Address'"
+ },
+ "Catch read timeouts over SSL connections as ``urllib3.exceptions.ReadTimeoutError``. (Issue )": {
+  "everyday": "Why does a slow HTTPS response raise a raw SSL error saying the read timed out instead of the usual timeout exception?",
+  "assistant": "SSLError 'read operation timed out' raise ReadTimeoutError"
+ },
+ "Improved url parsing. (Issue )": null,
+ "Propagate Retry-After header settings to subsequent retries. (Pull )": {
+  "everyday": "Why is my choice to ignore the server's Retry-After header only respected on the first retry and forgotten after that?",
+  "assistant": "Retry respect_retry_after_header not copied in Retry.new"
+ },
+ "Rename ``VerifiedHTTPSConnection`` to ``HTTPSConnection`` (Pull )": {
+  "everyday": "from urllib3.connection import VerifiedHTTPSConnection",
+  "assistant": "VerifiedHTTPSConnection alias urllib3.connection"
+ },
+ "Emit ``InsecurePlatformWarning`` when SSLContext object is missing. (Issue )": {
+  "everyday": "Why do I get no warning that my old Python lacks a proper SSL context object, when HTTPS may not be set up securely?",
+  "assistant": "InsecurePlatformWarning missing SSLContext warning not emitted"
+ },
+ "log.warning in Python 3 when headers are skipped due to parsing errors. (Issue )": {
+  "everyday": "Why do some response headers silently go missing on Python 3 when the server sends malformed ones?",
+  "assistant": "Python 3 malformed response headers missing HeaderParsingError assert_header_parsing"
+ },
+ "Ensure the connection is closed if no data is received, fixes connection leak on some platforms. (Issue )": {
+  "everyday": "Why do sockets pile up and leak on some operating systems when the server closes without sending any data?",
+  "assistant": "socket leak server closes connection without sending data BadStatusLine close connection"
+ },
+ "More careful checks if fp-like object is closed. (Issue )": {
+  "everyday": "Why do I get an attribute error when it checks whether my file-like response object is already closed?",
+  "assistant": "is_fp_closed AttributeError file-like object closed check"
+ },
+ "Chunked transfer encoding when requesting with ``chunked=True``. (Issue )": {
+  "everyday": "How do I upload a body in pieces when I don't know its total length up front?",
+  "assistant": "chunked request body unknown content length Transfer-Encoding urlopen chunked=True"
+ },
+ "Test against Python 3.7 on AppVeyor. (Pull )": {
+  "everyday": "Is this library actually tested against Python 3.7 on Windows CI?",
+  "assistant": "CI workflow tox/nox matrix Windows Python 3.7"
+ },
+ "Outdated versions of PyOpenSSL now cause the PyOpenSSL contrib module to fail when it is injected, rather than at first use. (Pull )": {
+  "everyday": "Why does my app now blow up as soon as I switch on the pyOpenSSL backend with an old pyOpenSSL installed, instead of only when I make the first request?",
+  "assistant": "pyOpenSSL inject_into_urllib3 check minimum version raise ImportError on injection"
+ },
+ "Normalize the scheme and host in the URL parser (Issue )": {
+  "everyday": "Why are URLs like HTTP://Example.COM and http://example.com treated as different hosts?",
+  "assistant": "normalize scheme and host to lowercase in parse_url and connection pool key"
+ },
+ "Fixed multipart encoding to support list-of-tuples for keys with multiple values. (Issue )": {
+  "everyday": "How do I send the same form field several times in a file upload request when passing a list of pairs?",
+  "assistant": "encode_multipart_formdata fields list of tuples repeated field name"
+ },
+ "Fixed a crash where certain standard library hash functions were absent in restricted environments. (` <>`__)": {
+  "everyday": "Why does importing the library crash on my locked-down system where some hashing algorithms like md5 aren't available?",
+  "assistant": "import fails md5 unavailable FIPS hashlib fingerprint HASHFUNC_MAP"
+ },
+ "Fixed ``PoolManager.urlopen()`` from not redirecting more than once. (Issue )": {
+  "everyday": "Why does my request stop following redirects after the first hop when I go through the connection pool manager?",
+  "assistant": "PoolManager urlopen redirect retries not passed to subsequent redirect"
+ },
+ "Disable IPv6 DNS when IPv6 connections are not possible. (Issue )": {
+  "everyday": "Why do my requests try IPv6 addresses and hang or fail on a machine that has no working IPv6?",
+  "assistant": "HAS_IPV6 detection allowed_gai_family getaddrinfo AF_INET6"
+ },
+ "Fixed PyOpenSSL compatibility with PyPy. (Issue )": {
+  "everyday": "Why does HTTPS through pyOpenSSL break when I run my code on PyPy?",
+  "assistant": "pyopenssl PyPy memoryview recv_into sendall fix"
+ },
+ "Added pickling support to ``NewConnectionError`` and ``NameResolutionError``. (` <>`__)": {
+  "everyday": "Why do I get a pickling error when a connection or DNS lookup failure is raised inside a multiprocessing worker?",
+  "assistant": "pickle NewConnectionError NameResolutionError __reduce__"
+ },
+ "Fixed an ``OverflowError`` in retry backoff after many consecutive failures, including when exponential backoff was disabled. (` <>`__)": {
+  "everyday": "Why does my script crash with a number-too-large error after a request has been retried over and over?",
+  "assistant": "Retry get_backoff_time OverflowError many consecutive errors exponential backoff"
+ },
+ "``ProxyManager`` requests now include non-default port in ``Host: ...`` header. (Issue )": {
+  "everyday": "Why does the server get a Host header without my custom port when I send requests through a proxy?",
+  "assistant": "proxy Host header drops non-default port absolute URL _proxy_headers"
+ },
+ "``MaxRetryError.reason`` will always be an exception, not string. (Issue )": {
+  "everyday": "Why is the reason attached to my max-retries error sometimes a plain string instead of an exception I can check the type of?",
+  "assistant": "MaxRetryError reason string instead of exception Retry increment ResponseError"
+ },
+ "Fixed ``pip install urllib3[secure]`` on modern pip. (Issue )": {
+  "everyday": "Why does installing the library with the secure extra fail on a recent version of pip?",
+  "assistant": "secure extra removed or deprecated pyOpenSSL install pip extras"
+ },
+ "Upgrade bundled rfc3986 to v1.3.2. (Pull , Issue )": null,
+ "Added safeguards to the proxy tunneling code to prevent potential security issues when handling invalid characters in the proxy host and HTTP headers. This change affects users of Python 3.10, Python 3.11, and Python 3.12 when the standard library does not contain the fix; those on newer Python versions should upgrade to 3.13.14+ or 3.14.5+ to get the same security fixes. (` <>`__)": {
+  "everyday": "Can someone sneak extra headers into my HTTPS proxy CONNECT request by putting newlines or other bad characters in the proxy host or header values?",
+  "assistant": "CONNECT tunnel validate proxy headers host CRLF injection _tunnel"
+ },
+ "Fixed thread race condition in ``urllib3.poolmanager.PoolManager.connection_from_host(...)`` (Issue )": {
+  "everyday": "Why do I occasionally get errors or the wrong pool when many threads ask for a connection to the same host at once?",
+  "assistant": "PoolManager connection_from_pool_key thread safety lock race RecentlyUsedContainer"
+ },
+ "Enabled JSPI tests with Firefox in the Emscripten test suite. (` <>`__)": {
+  "everyday": "Are the browser WebAssembly tests for async stack switching also run in Firefox?",
+  "assistant": "emscripten tests JSPI stack switching Firefox skip"
+ },
+ "``urllib3.exceptions.ConnectionError`` renamed to ``urllib3.exceptions.ProtocolError``. (Issue )": {
+  "everyday": "Why does catching the library's ConnectionError no longer work after upgrading, when the connection drops mid-request?",
+  "assistant": "ProtocolError ConnectionError exception wrapping changed connection dropped during request"
+ },
+ "Fixed packaging bug of not shipping ``test-requirements.txt``. (Issue )": {
+  "everyday": "Why is the file listing test dependencies missing from the source download, so I can't run the tests from it?",
+  "assistant": "MANIFEST.in sdist include dev-requirements.txt"
+ },
+ "Accept ``ca_cert_dir`` for SSL-related PoolManager configuration. (Issue )": {
+  "everyday": "How can I point my pool manager at a folder of CA certificates for HTTPS verification?",
+  "assistant": "PoolManager ca_cert_dir load_verify_locations capath"
+ },
+ "Fixed signature of ``ConnectionPool.close`` so it can actually safely be called by subclasses. (Issue )": {
+  "everyday": "Why does my custom connection pool subclass get an argument error when it calls the parent's close method?",
+  "assistant": "HTTPConnectionPool close method signature subclass TypeError _close_pool_connections"
+ },
+ "Passing ``assert_hostname=False`` when creating a HTTPSConnectionPool will skip hostname verification for SSL connections. (Issue )": {
+  "everyday": "How do I stop HTTPS requests from failing because the certificate's hostname doesn't match, when setting that option to False seems to do nothing?",
+  "assistant": "assert_hostname False ignored ssl context check_hostname match_hostname"
+ },
+ "Fixed ``Retry.parse_retry_after()`` raising ``ValueError`` or ``OverflowError`` for a ``Retry-After`` date outside the supported range. It now raises ``InvalidHeader`` like other invalid values. (` <>`__)": {
+  "everyday": "Why does my client crash with a ValueError or OverflowError when a server sends a Retry-After header with an absurd date?",
+  "assistant": "Retry-After parse HTTP date ValueError OverflowError InvalidHeader"
+ },
+ "Added ``basic_auth_encoding`` and ``proxy_basic_auth_encoding`` parameters to ``urllib3.util.make_headers()``. (` <>`__)": {
+  "everyday": "How can I send a username or password with non-ASCII characters in basic auth for a server or proxy?",
+  "assistant": "make_headers basic_auth proxy_basic_auth non-ASCII encoding latin-1 utf-8"
+ },
+ "Fixed ``TypeError`` bug in Python 2.6.4. (Issue )": {
+  "everyday": "Why am I getting a TypeError from the library on Python 2.6.4?",
+  "assistant": "Python 2.6.4 TypeError compatibility keyword argument workaround"
+ },
+ "Added ``contrib`` module for using SecureTransport on macOS: ``urllib3.contrib.securetransport``. (Pull )": {
+  "everyday": "Is there a way to make HTTPS requests on a Mac using Apple's built-in TLS instead of OpenSSL?",
+  "assistant": "SecureTransport macOS TLS backend contrib"
+ },
+ "Removed pyasn1 and ndg-httpsclient from dependencies used for PyOpenSSL. We now use cryptography and idna, both of which are already dependencies of PyOpenSSL. (Pull )": {
+  "everyday": "Do I still need to install pyasn1 and ndg-httpsclient to get the PyOpenSSL support working?",
+  "assistant": "PyOpenSSL dependencies pyasn1 ndg-httpsclient removed cryptography"
+ },
+ "Fixed AppEngine import that didn't function on Python 3.5. (Pull )": {
+  "everyday": "Why does importing the Google App Engine support blow up on Python 3.5?",
+  "assistant": "contrib appengine import error Python 3.5"
+ },
+ "Improved performance of the common single-output gzip decompression path. (` <>`__)": {
+  "everyday": "Why is decompressing an ordinary gzip response so slow?",
+  "assistant": "gzip decompression performance slow GzipDecoder response.py"
+ },
+ "Fixed AppEngine handling of transfer-encoding header and bug in Timeout defaults checking. (Issue )": {
+  "everyday": "Why are my requests on App Engine mishandling the transfer-encoding header and tripping over the default timeout?",
+  "assistant": "AppEngineManager transfer-encoding header default timeout"
+ },
+ "Add customizable ``HTTPConnectionPool.ResponseCls``, which defaults to ``HTTPResponse`` but can be replaced with a subclass. (Issue )": {
+  "everyday": "How can I make the connection pool hand me back my own response subclass?",
+  "assistant": "connection pool ResponseCls custom response class"
+ },
+ "Fixed default headers not getting passed in some cases. (Issue )": {
+  "everyday": "Why are my default headers sometimes not being sent with the request?",
+  "assistant": "default headers not sent merged with request headers PoolManager ProxyManager"
+ },
+ "Fixed an ``AttributeError`` on Python built with OpenSSL 4+, where ``ssl.PROTOCOL_TLSv1`` no longer exists. (` <>`__)": {
+  "everyday": "Why do I get an AttributeError saying the ssl module has no PROTOCOL_TLSv1 after moving to OpenSSL 4?",
+  "assistant": "PROTOCOL_TLSv1 AttributeError ssl module OpenSSL 4"
+ },
+ "Enabled parallel execution of the test suite with ``pytest-xdist``. (` <>`__)": {
+  "everyday": "Can I run the project's tests in parallel to speed them up?",
+  "assistant": "pytest-xdist run tests in parallel"
+ },
+ "Early-out ipv6 checks when running on App Engine. (Pull )": {
+  "everyday": "Why is time being wasted on IPv6 checks when my code runs on App Engine?",
+  "assistant": "HAS_IPV6 detection check skip on App Engine"
+ },
+ "Rely on ``six`` for importing ``httplib`` to work around conflicts with other Python 3 shims. (Issue )": {
+  "everyday": "Why does importing the HTTP client library break on Python 2 when I have another package installed that imitates Python 3 modules?",
+  "assistant": "six http_client import fails Python 2 python-future package http module"
+ },
+ "Added support for Python 3.14 free-threading builds explicitly. (` <>`__)": {
+  "everyday": "Is it safe to use this on the free-threaded, no-GIL build of Python 3.14?",
+  "assistant": "free-threaded Python 3.14 no-GIL thread safety support"
+ },
+ "Change ``is_ipaddress`` to not detect IPvFuture addresses. (Pull )": {
+  "everyday": "Why is a hostname in the future-version IP literal format being treated as an IP address?",
+  "assistant": "IPvFuture hostname treated as IP address regex url.py"
+ },
+ "Added support for ``HTTPResponse.read1()`` method. (` <>`__)": {
+  "everyday": "How do I read whatever data is already available from a streaming response with read1(), without waiting for the full amount?",
+  "assistant": "HTTPResponse read1 return available data streaming"
+ },
+ "Py3: Use ``ssl.create_default_context()`` when available. (Issue )": {
+  "everyday": "Why aren't my HTTPS connections on Python 3 using the standard library's recommended secure SSL defaults?",
+  "assistant": "create_urllib3_context Python 3 ssl create_default_context secure defaults"
+ },
+ "Made ``HTTPHeaderDict`` usable as a ``headers`` input value (Issues , )": {
+  "everyday": "Why can't I pass the headers object I got from one response straight in as the headers of my next request?",
+  "assistant": "HTTPHeaderDict from response headers passed as request headers"
+ },
+ "Added default ``User-Agent`` header to every request (Pull )": {
+  "everyday": "Why are my requests going out without any User-Agent header?",
+  "assistant": "User-Agent header missing default request"
+ },
+ "contrib: SOCKS proxy support! (Issue )": {
+  "everyday": "How do I send my requests through a SOCKS proxy?",
+  "assistant": "SOCKS proxy support SOCKSProxyManager contrib/socks"
+ },
+ "Fixed ``SSLTransport.recv()`` and ``SSLTransport.read()`` returning the integer ``0`` instead of an empty ``bytes`` object when a TLS-in-TLS connection was closed without a ``close_notify`` alert and ``suppress_ragged_eofs`` was enabled. (` <>`__)": {
+  "everyday": "Why does reading from an HTTPS-through-HTTPS-proxy connection give me 0 instead of empty bytes when the server closes it abruptly?",
+  "assistant": "SSLTransport recv returns 0 instead of empty bytes unexpected EOF HTTPS proxy"
+ },
+ "Removed the ``strict`` parameter/attribute from ``HTTPConnection``, ``HTTPSConnection``, ``HTTPConnectionPool``, ``HTTPSConnectionPool``, and ``HTTPResponse`` (` <>`__).": {
+  "everyday": "Why am I getting an unexpected keyword argument error for 'strict' when creating a connection pool after upgrading?",
+  "assistant": "remove strict parameter connection pool unexpected keyword argument"
+ },
+ "Unverified HTTPS requests will trigger a warning on the first request. See our new `security documentation <https://urllib3.readthedocs.io/en/latest/security.html>`_ for details. (Issue )": {
+  "everyday": "Why am I suddenly getting a warning when I make an HTTPS request with certificate checking turned off?",
+  "assistant": "InsecureRequestWarning unverified HTTPS request cert_reqs CERT_NONE"
+ },
+ "Fix issue where URL fragment was sent within the request target. (Pull )": {
+  "everyday": "Why is the part of my URL after the # being sent to the server?",
+  "assistant": "strip URL fragment from request target"
+ },
+ "Raise ``urllib3.exceptions.ProxyError`` when connecting to proxy fails. (Issue )": {
+  "everyday": "How can I tell that a request failed because it couldn't connect to the proxy rather than to the target server?",
+  "assistant": "ProxyError failed to connect to proxy vs target server"
+ },
+ "Fixed PyOpenSSL + gevent ``WantWriteError``. (Issue )": {
+  "everyday": "Why do I get a WantWriteError when sending over HTTPS with PyOpenSSL under gevent?",
+  "assistant": "PyOpenSSL WantWriteError sendall gevent retry"
+ },
+ "``urllib3.contrib.pyopenssl`` now uses the operating system's default CA certificates on inject. (Issue )": {
+  "everyday": "Why does certificate verification fail after switching to PyOpenSSL, even though the certificate is trusted by my operating system?",
+  "assistant": "PyOpenSSL load default system certificates verify failed set_default_verify_paths"
+ }
+}

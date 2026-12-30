@@ -1,4 +1,4 @@
-"""Embedding search over commit messages, using a small model in Ollama.
+"""Embedding search over commits, using a small model in Ollama.
 
 Vectors are only computed by `python why.py embed`, so a search never starts minutes of CPU work.
 """
@@ -14,8 +14,6 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     import numpy as np
-
-    from why import Commit
 
 MODEL = os.environ.get("WHY_MODEL", "all-minilm")
 # Not "localhost": on Windows that can try IPv6 first and add two seconds to every request.
@@ -56,17 +54,17 @@ def load(cache: Path) -> dict[str, np.ndarray]:
         return {}
 
 
-def build(cache: Path, commits: list[Commit]) -> int:
-    """Embed commits that have no vector yet. Saves as it goes, so it can be stopped and resumed."""
+def build(cache: Path, texts: dict[str, str]) -> int:
+    """Embed the text of commits that have no vector yet. Saves as it goes, so it can be stopped and resumed."""
     import numpy as np
 
     have = load(cache)
-    todo = [c for c in commits if c.sha not in have]
+    todo = [sha for sha in texts if sha not in have]
     cache.parent.mkdir(parents=True, exist_ok=True)
     for start in range(0, len(todo), BATCH):
         batch = todo[start:start + BATCH]
-        found = embed([prefix(1) + f"{c.subject}\n{c.body}"[:800] for c in batch]).astype(np.float16)
-        have.update(zip((c.sha for c in batch), found))
+        found = embed([prefix(1) + texts[sha] for sha in batch]).astype(np.float16)
+        have.update(zip(batch, found))
         done = start + len(batch)
         if done == len(todo) or start // BATCH % 10 == 9:
             partial = cache.with_suffix(".tmp.npz")
@@ -87,8 +85,8 @@ def matrix(cache: Path, changed: int) -> tuple[list[str], np.ndarray]:
     return list(have), np.stack(list(have.values())).astype(np.float32)
 
 
-def rank(cache: Path, query: str, limit: int) -> list[str]:
-    """Commit ids closest in meaning to the query. Empty if there are no vectors or Ollama isn't running."""
+def rank(cache: Path, query: str, limit: int) -> list[tuple[str, float]]:
+    """The commits closest in meaning to the query, and their cosine similarity. Empty if there are no vectors or Ollama isn't running."""
     if not cache.exists():
         return []
     try:
@@ -98,10 +96,11 @@ def rank(cache: Path, query: str, limit: int) -> list[str]:
     return nearest(cache, question, limit)
 
 
-def nearest(cache: Path, question: np.ndarray, limit: int) -> list[str]:
+def nearest(cache: Path, question: np.ndarray, limit: int) -> list[tuple[str, float]]:
     import numpy as np
 
     shas, vectors = matrix(cache, cache.stat().st_mtime_ns)
     if not shas:
         return []
-    return [shas[i] for i in np.argsort(-(vectors @ question))[:limit]]
+    scores = vectors @ question
+    return [(shas[i], float(scores[i])) for i in np.argsort(-scores)[:limit]]
