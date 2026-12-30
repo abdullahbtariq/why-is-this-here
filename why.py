@@ -1,10 +1,14 @@
 """Why Is This Here? Ask a codebase why a line exists and get the commits that explain it.
 
   python why.py path/to/file.py:42        history of one line, formatting-only commits flagged
-  python why.py search "retry on timeout" search messages and changed code; also by meaning after `embed`
+  python why.py check main                what the changes since a commit would remove, and why it was there
+  python why.py search "retry on timeout" search messages and changed code, by words and by meaning
   python why.py discuss COMMIT            the GitHub pull request and issues behind a commit
-  python why.py embed                     compute embeddings for this repo once (needs Ollama)
-  python why.py mcp [repo]                MCP server, so Claude Code can do both
+  python why.py install                   set up Claude Code: these tools, and a warning before it removes a fix
+  python why.py uninstall                 take that out again
+  python why.py mcp [repo]                the MCP server that `install` registers
+  python why.py hook                      the check that `install` runs before each edit
+  python why.py embed                     only with WHY_MODEL: compute embeddings with a larger model in Ollama
 """
 from __future__ import annotations
 
@@ -21,15 +25,19 @@ from contextlib import closing, contextmanager, suppress
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import vectors
+
+if TYPE_CHECKING:
+    import numpy as np
 
 FIELDS = "%x00%H%x00%as%x00%an%x00%s%x00%b%x00"  # NUL can't appear in a commit message
 MAX_DIFF = 1500
 CODE_FILES = ["*.py", "*.pyi", "*.pyx", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp", "*.cs", "*.go", "*.java", "*.js", "*.jsx", "*.kt",
               "*.php", "*.rb", "*.rs", "*.scala", "*.sh", "*.sql", "*.swift", "*.ts", "*.tsx"]
 CODE_WORDS = 300  # per commit, most frequent first, so that huge commits don't match everything
-MEANING_WEIGHT = 0.5  # the rest goes to words. Chosen with `python eval.py tune`
+MEANING_WEIGHT = 0.5 if vectors.MODEL else 0.4  # the rest goes to words. Chosen with `python eval.py tune`
 CANDIDATES = 200  # results taken from each kind of search before joining them
 CODE_COMMITS = 50_000  # only the newest ones, so that a first search can't run for many minutes
 
@@ -146,10 +154,14 @@ def listed_clean_ups(repo: Path) -> frozenset[str]:
 
 
 @lru_cache(maxsize=1024)
+def changed_files(repo: Path, sha: str) -> list[str]:
+    return git(repo, "show", "--format=", "--name-only", sha).splitlines()
+
+
+@lru_cache(maxsize=1024)
 def automated(repo: Path, sha: str, subject: str) -> bool:
     """True if a commit looks like the work of a formatter or rewriter, which can change more than layout."""
-    return bool(CLEAN_UP.search(subject)) and len(
-        git(repo, "show", "--format=", "--name-only", sha).splitlines()) >= CLEAN_UP_FILES
+    return bool(CLEAN_UP.search(subject)) and len(changed_files(repo, sha)) >= CLEAN_UP_FILES
 
 
 def cosmetic(repo: Path, c: Commit) -> str:
@@ -162,12 +174,12 @@ def cosmetic(repo: Path, c: Commit) -> str:
     return "looks like an automated clean-up" if automated(repo, c.sha, c.subject) else ""
 
 
-def why_line(repo: Path, file: str, line: int, limit: int = 10) -> list[Commit]:
-    """Every commit that shaped this line, newest first."""
+def why_line(repo: Path, file: str, line: int, limit: int = 10, rev: str = "") -> list[Commit]:
+    """Every commit that shaped this line, newest first. The line is counted in the working copy, or in `rev`."""
     if line < 1:
         raise WhyError("line numbers start at 1")
     # Blame first: it maps a line in the working copy, which may have unsaved-to-git edits, to a commit.
-    blame = git(repo, *BLAME, "-L", f"{line},{line}", "--", file).splitlines()
+    blame = git(repo, *BLAME, "-L", f"{line},{line}", *([rev] if rev else []), "--", file).splitlines()
     sha, old_line = blame[0].split()[:2]
     if set(sha) == {"0"}:
         raise WhyError(f"{file}:{line} is not committed yet, so it has no history")
@@ -333,13 +345,11 @@ def vector_cache(repo: Path) -> Path:
     return git_path(repo, f"why/{name}-code.npz")  # "code", because older versions saved vectors of the messages only
 
 
-def to_embed(repo: Path) -> dict[str, str]:
+def to_embed(repo: Path, head: str) -> dict[str, str]:
     """For each commit, the text its vector is made from: the message, some file paths and the commonest code words."""
-    if is_shallow(repo):  # the oldest commit's changes are wrong here, and its vector would stay saved after a full fetch
-        raise WhyError("this is a shallow clone. Run `git fetch --unshallow` before `embed`")
     texts = {}
-    for sha, subject, body, files, code in index(repo, git(repo, "rev-parse", "HEAD").strip()).execute(
-            "SELECT sha, subject, body, files, code FROM commits"):
+    for sha, subject, body, files, code in index(repo, head).execute(
+            "SELECT sha, subject, body, files, code FROM commits LIMIT ?", (CODE_COMMITS,)):
         names = re.sub(r"_+|(?<=[a-z0-9])(?=[A-Z])", " ", " ".join(code.split()[:80]))  # a model reads words better than names
         texts[sha] = f"{subject}\n{body[:300]}\n{' '.join(files.split()[:5])}\n{names}"
     return texts
@@ -352,6 +362,23 @@ def by_words(db: sqlite3.Connection, query: str, limit: int, title_weight: int =
         raise WhyError("the search needs at least one word")
     return db.execute("SELECT sha, -bm25(commits, 0, 0, 0, ?) AS score FROM commits WHERE commits MATCH ? "
                       "ORDER BY score DESC LIMIT ?", (title_weight, " OR ".join(f'"{w}"' for w in words), limit)).fetchall()
+
+
+@lru_cache(maxsize=4)
+def meanings(repo: Path, head: str) -> tuple[list[str], np.ndarray]:
+    """A vector for each commit from the built-in model. Fast enough to make when needed, so it isn't saved."""
+    texts = to_embed(repo, head)
+    return list(texts), vectors.average(list(texts.values()))
+
+
+def by_meaning(repo: Path, head: str, query: str, limit: int) -> list[tuple[str, float]]:
+    """Commits close to the query in meaning, and how close. Empty if there is no model to use."""
+    if vectors.MODEL:
+        return vectors.rank(vector_cache(repo), query, limit)
+    try:
+        return vectors.nearest(*meanings(repo, head), vectors.average([query])[0], limit) if vectors.installed() else []
+    except (ImportError, OSError, ValueError, KeyError):  # no numpy, or a damaged model file: words still work
+        return []
 
 
 def fuse(words: list[tuple[str, float]], meaning: list[tuple[str, float]], meaning_weight: float = MEANING_WEIGHT) -> list[str]:
@@ -368,9 +395,10 @@ def fuse(words: list[tuple[str, float]], meaning: list[tuple[str, float]], meani
 
 
 def search(repo: Path, query: str, limit: int = 20) -> list[Commit]:
-    """Search by words, joined with search by meaning if `embed` has been run."""
-    db = index(repo, git(repo, "rev-parse", "HEAD").strip())
-    shas = fuse(by_words(db, query, CANDIDATES), vectors.rank(vector_cache(repo), query, CANDIDATES))
+    """Search by words and by meaning."""
+    head = git(repo, "rev-parse", "HEAD").strip()
+    db = index(repo, head)
+    shas = fuse(by_words(db, query, CANDIDATES), by_meaning(repo, head, query, CANDIDATES))
     marks = ",".join("?" * len(shas))
     rows = {r[0]: r for r in db.execute(f"SELECT * FROM commits WHERE sha IN ({marks})", shas)}
     # Vectors can include commits from other branches; those have no row here.
@@ -477,11 +505,21 @@ def serve(repo: Path) -> None:
 def main(argv: list[str]) -> None:
     match argv:
         case ["mcp", *rest] if len(rest) < 2:
-            serve(repo_root(Path(rest[0] if rest else ".")))
+            folder = Path(rest[0] if rest else ".").resolve()
+            with suppress(WhyError):  # `install` starts this server everywhere. Outside a repo, each tool says what is wrong
+                folder = repo_root(folder)
+            serve(folder)
+        case ["install" | "uninstall" as step]:
+            import installer
+            installer.install() if step == "install" else installer.uninstall()
         case ["embed"]:
             root = repo_root(Path("."))
+            if not vectors.MODEL:
+                raise WhyError("the built-in model doesn't need this. To use one in Ollama, set WHY_MODEL to its name")
+            if is_shallow(root):  # the oldest commit's changes are wrong here, and its vector would stay saved after a full fetch
+                raise WhyError("this is a shallow clone. Run `git fetch --unshallow` before `embed`")
             try:
-                count = vectors.build(vector_cache(root), to_embed(root))
+                count = vectors.build(vector_cache(root), to_embed(root, git(root, "rev-parse", "HEAD").strip()))
             except ImportError as e:
                 raise WhyError("embeddings need numpy: pip install -r requirements.txt") from e
             except OSError as e:
@@ -490,6 +528,12 @@ def main(argv: list[str]) -> None:
             print(f"{count} new commits embedded with {vectors.MODEL}")
         case ["search", *words] if words:
             print(visible(search_text(repo_root(Path(".")), " ".join(words))))
+        case ["hook"]:
+            import guard
+            guard.main()
+        case ["check", *base] if len(base) < 2:
+            import guard
+            print(visible(guard.report(repo_root(Path(".")), *(base or ["HEAD"]))))
         case ["discuss", sha]:
             import discussion
             print(visible(discussion.read(repo_root(Path(".")), sha)))

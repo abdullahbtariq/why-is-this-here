@@ -260,19 +260,15 @@ def rankings(project: Project, half: int | None, wording: str) -> Iterator[tuple
     wiped = sqlite3.connect(":memory:")  # the same project, if nobody had written a single useful commit message
     db.backup(wiped)
     wiped.execute("UPDATE commits SET subject = '', body = ''")
-    cache = why.vector_cache(repo)
-    if not cache.exists():
-        print(f"\nNo {vectors.MODEL} embeddings for {project.name}. Run `python eval.py embed {project.name}`.")
-    for start in range(0, len(cases), 32):
-        batch = cases[start:start + 32]
-        asked = vectors.embed([vectors.prefix(0) + q for q, _ in batch]) if cache.exists() else [None] * len(batch)
-        for (query, answers), question in zip(batch, asked):
-            found = {"messages": why.by_words(messages_only, query, why.CANDIDATES, title_weight=1),
-                     "messages + code": why.by_words(db, query, why.CANDIDATES),
-                     "code, messages wiped": why.by_words(wiped, query, why.CANDIDATES)}
-            if question is not None:
-                found["meaning"] = vectors.nearest(cache, question, why.CANDIDATES)
-            yield answers, found
+    if not (vectors.installed() or vectors.MODEL and why.vector_cache(repo).exists()):
+        print("\nNo search by meaning: run `python why.py install`, or set WHY_MODEL and run `python eval.py embed`.")
+    for query, answers in cases:
+        found = {"messages": why.by_words(messages_only, query, why.CANDIDATES, title_weight=1),
+                 "messages + code": why.by_words(db, query, why.CANDIDATES),
+                 "code, messages wiped": why.by_words(wiped, query, why.CANDIDATES)}
+        if close := why.by_meaning(repo, head, query, why.CANDIDATES):
+            found["meaning"] = close
+        yield answers, found
 
 
 def first_hit(found: list[str], answers: set[str]) -> int | None:
@@ -305,7 +301,7 @@ def tune(projects: list[Project]) -> None:
 
 
 def searches(ranks: dict[str, list[int | None]], wording: str = "changelog") -> dict[str, float]:
-    print(f"\nSearch, {len(ranks['messages'])} questions, {wording} wording, embeddings from {vectors.MODEL}")
+    print(f"\nSearch, {len(ranks['messages'])} questions, {wording} wording, embeddings from {vectors.MODEL or 'the built-in model'}")
     print("| Search by | Top 1 | Top 5 | Top 10 | Top 20 | MRR@10 |\n|---|---|---|---|---|---|")
     scores = {}
     for name, found in ranks.items():
@@ -375,7 +371,7 @@ def clone(projects: list[Project]) -> None:
 def embed(projects: list[Project]) -> None:
     for p in projects:
         print(p.name, flush=True)
-        vectors.build(why.vector_cache(p.repo), why.to_embed(p.repo))
+        vectors.build(why.vector_cache(p.repo), why.to_embed(p.repo, why.git(p.repo, "rev-parse", "HEAD").strip()))
 
 
 def main(argv: list[str]) -> None:

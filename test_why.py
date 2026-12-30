@@ -1,4 +1,5 @@
 import asyncio
+import json
 import subprocess
 import sys
 
@@ -6,6 +7,14 @@ import pytest
 
 import vectors
 import why
+
+
+@pytest.fixture(autouse=True)
+def no_model(tmp_path_factory, monkeypatch):
+    """Whether this computer has the built-in model must not change a result."""
+    monkeypatch.setattr(vectors, "HOME", tmp_path_factory.mktemp("no-model"))
+    monkeypatch.setattr(vectors, "MODEL", "")
+    why.meanings.cache_clear()
 
 
 @pytest.fixture
@@ -147,8 +156,9 @@ def test_search_by_meaning(repo, monkeypatch):
     # Stand-in for a model: "sluggish" and "Wait" point the same way although they share no words.
     monkeypatch.setattr(vectors, "embed", lambda texts, timeout=0: np.array(
         [[1.0, 0.0] if "Wait" in t or "sluggish" in t else [0.0, 1.0] for t in texts], dtype=np.float32))
+    monkeypatch.setattr(vectors, "MODEL", "some-model")
     assert why.search(repo, "sluggish") == []
-    texts = why.to_embed(repo)
+    texts = why.to_embed(repo, why.git(repo, "rev-parse", "HEAD").strip())
     assert vectors.build(why.vector_cache(repo), texts) == 4
     assert vectors.build(why.vector_cache(repo), texts) == 0  # nothing new, nothing recomputed
     assert why.search(repo, "sluggish")[0].subject.startswith("Wait")
@@ -159,8 +169,43 @@ def test_search_works_when_ollama_is_down(repo, monkeypatch):
     cache = why.vector_cache(repo)
     cache.parent.mkdir(parents=True)
     np.savez(cache, shas=np.array(["0" * 40]), vectors=np.ones((1, 2)))
+    monkeypatch.setattr(vectors, "MODEL", "some-model")
     monkeypatch.setattr(vectors, "URL", "http://127.0.0.1:9")
     assert why.search(repo, "bank")[0].subject.startswith("Wait")
+
+
+@pytest.fixture
+def small_model(tmp_path_factory, monkeypatch):
+    """A built-in model with six words. "slow" and "sluggish" mean the same to it, and the last part of "bank##s" is a piece."""
+    np = pytest.importorskip("numpy")
+    home = tmp_path_factory.mktemp("model")
+    vocab = ["slow", "sluggish", "bank", "##s", "wait", "docs"]
+    vectors_ = np.array([[1, 0, 0], [1, 0, 0], [0, 1, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1]], dtype=np.float16)
+    head = json.dumps({"embeddings": {"dtype": "F16", "shape": [6, 3], "data_offsets": [0, 36]}}).encode()
+    (home / "model.safetensors").write_bytes(len(head).to_bytes(8, "little") + head + vectors_.tobytes())
+    (home / "tokenizer.json").write_text(json.dumps({"model": {"vocab": {w: i for i, w in enumerate(vocab)}}}))
+    monkeypatch.setattr(vectors, "HOME", home)
+    for cached in (vectors.table, vectors.pieces, why.meanings):
+        cached.cache_clear()
+    yield
+    for cached in (vectors.table, vectors.pieces, why.meanings):
+        cached.cache_clear()
+
+
+def test_built_in_model(repo, small_model):
+    assert vectors.pieces("banks") == (2, 3) and vectors.pieces("banker") == ()
+    same, other = vectors.average(["Sluggish!", "slow"]) @ vectors.average(["SLOW", "docs"]).T
+    assert list(same) == list(other) == [1, 0]
+    assert why.search(repo, "sluggish")[-1].subject == "Unrelated docs"  # found without a word in common, best first
+
+
+def test_a_changed_download_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(vectors, "HOME", tmp_path / "new")
+    (tmp_path / "tokenizer.json").write_text("not the model")
+    monkeypatch.setattr(vectors, "SOURCE", tmp_path.as_uri() + "/")
+    with pytest.raises(OSError, match="not the expected file"):
+        vectors.download()
+    assert not vectors.installed()
 
 
 def test_fuse():
@@ -180,15 +225,17 @@ def test_personal_git_settings_do_not_matter(repo, key, value):
     test_line_history_flags_formatting(repo)
 
 
-def test_warns_when_older_history_is_missing(repo, tmp_path_factory):
+def test_warns_when_older_history_is_missing(repo, tmp_path_factory, monkeypatch):
     shallow = tmp_path_factory.mktemp("shallow") / "copy"
     subprocess.run(["git", "clone", "-q", "--depth", "1", repo.as_uri(), str(shallow)], check=True)
     sha = why.git(shallow, "rev-parse", "HEAD").strip()
     for text in (why.explain(shallow, "app.py", 2), why.search_text(shallow, "docs"), why.show(shallow, sha)):
         assert text.startswith("Warning: ") and "--unshallow" in text
     assert "Warning: " not in why.explain(repo, "app.py", 2)
+    monkeypatch.chdir(shallow)
+    monkeypatch.setattr(vectors, "MODEL", "some-model")
     with pytest.raises(why.WhyError, match="unshallow"):
-        why.to_embed(shallow)
+        why.main(["embed"])
     # Here the oldest commit seems to have written every file, so its words must not outlive the shallow clone.
     subprocess.run(["git", "-C", str(shallow), "fetch", "-q", "--unshallow"], check=True)
     assert why.saved_code_words(shallow, [sha]) == {sha: ""}
@@ -196,6 +243,7 @@ def test_warns_when_older_history_is_missing(repo, tmp_path_factory):
 
 def test_damaged_saved_files_do_not_stop_a_search(repo, monkeypatch):
     np = pytest.importorskip("numpy")
+    monkeypatch.setattr(vectors, "MODEL", "some-model")
     monkeypatch.setattr(vectors, "embed", lambda texts, timeout=0: np.ones((len(texts), 2), dtype=np.float32))
     code = why.git_path(repo, "why/code.sqlite")
     cache = why.vector_cache(repo)
@@ -206,7 +254,7 @@ def test_damaged_saved_files_do_not_stop_a_search(repo, monkeypatch):
     head = why.git(repo, "rev-parse", "HEAD").strip()
     why.saved_code_words(repo, [head])
     assert code.read_bytes().startswith(b"SQLite format 3")  # the damaged file was replaced
-    assert vectors.build(cache, why.to_embed(repo)) == 4
+    assert vectors.build(cache, why.to_embed(repo, head)) == 4
 
 
 def test_double_dash_comments_are_not_diff_headers(repo):

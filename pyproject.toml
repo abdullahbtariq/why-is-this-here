@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "why-is-this-here"
+version = "2.0.0"
+description = "Find out why a line of code exists, and stop AI agents from removing old bug fixes"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["mcp>=2,<3", "numpy"]
+
+[project.scripts]
+why-is-this-here = "why:run"
+
+[project.urls]
+Homepage = "https://github.com/abdullahbtariq/why-is-this-here"
+
+[tool.setuptools]
+py-modules = ["why", "vectors", "discussion", "guard", "installer"]
