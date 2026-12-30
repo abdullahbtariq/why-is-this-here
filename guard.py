@@ -1,7 +1,7 @@
 """Speak up when an edit is about to remove code that was added for a recorded reason.
 
-`hook` is called by Claude Code before each edit. If the edit deletes lines that came from a fix, the edit is held back once and
-Claude is told what the lines were for. Making the same edit again goes through: the point is that nobody removes them unknowingly.
+`hook` is called by Claude Code before each edit. If the edit deletes lines that came from a fix, or only deletes and the lines came
+with their own tests, the edit is held back once and Claude is told what the lines were for. Making the same edit again goes through: the point is that nobody removes them unknowingly.
 If a fix is only rewritten, or the deleted lines came from a commit that explains itself without being a fix, Claude is told but
 not held back. Rewriting anything else is ordinary work and passes in silence.
 `check` does the same for a whole diff, so it also works before a commit, in CI, and without any AI.
@@ -25,7 +25,7 @@ import why
 FIX = re.compile(r"\b(fix(e[sd])?|bugs?|bugfix|hotfix|regress\w*|secur\w*|vulnerab\w*|cve-\d+\S*|crash\w*|race|races|leak\w*|deadlock\w*"
                  r"|hangs?|infinite|corrupt\w*|workaround|work around|prevent\w*|broken?|breaks|incorrect\w*|wrong\w*)\b", re.IGNORECASE)
 # Fixes of these are about the text, not about what the code does.
-TRIVIAL = re.compile(r"\b(typos?|spelling|grammar|wording|docs?|docstrings?|documentation|lint\w*|flake8|mypy|typing|type (hints?|annotations?)"
+TRIVIAL = re.compile(r"\b(typos?|spelling|grammar|wording|docs?|docstrings?|documentation|lint\w*|flake8|mypy|typing|type (hint\w*|annotat\w*)"
                      r"|whitespace|indent\w*|pep ?-?8|changelog|formatting|style|tests?|testsuite|refactor\w*|rename\w*|merge|fixup)\b", re.IGNORECASE)
 COMMENT = re.compile(r"\s*(#(?!include|if|define|pragma)|//|/?\*)")
 TEST_FILE = re.compile(r"(^|/)(tests?|testing|specs?|__tests__)/|(^|/)test_|[_.](test|spec)\.\w+$", re.IGNORECASE)
@@ -33,6 +33,7 @@ TEST_START = re.compile(r"\s*((async )?def test|func Test|(it|test|describe)\b|f
 COMMITS = re.compile(r"\bgit\b[^|;&\n]*\scommit\b")
 CLOSES = re.compile(r"\b(fix(e[sd])?|close[sd]?|resolve[sd]?):? (issue )?#\d+", re.IGNORECASE)
 FOCUSED = 6  # files. In a bigger commit, most lines have nothing to do with the fix
+SMALL = 15  # the same limit for a commit that came with tests: it does one thing, and its tests say what
 MAX_COMMITS = 4  # looked up and shown per edit: a big rewrite needs a hint, not a history book
 # Words that explain. Only believed in the body of a message, because a title is too short to give a reason.
 REASON = re.compile(r"\b(because|so that|in order to|otherwise|to avoid|to prevent|instead of|must|needs? to|to ensure|make sure|allows?|since)\b",
@@ -77,8 +78,23 @@ def weight(repo: Path, c: why.Commit) -> int:
     return int(bool(CLOSES.search(body) or len(body) >= 40 and (REASON.search(body) or FIX.search(body))))
 
 
-def reasons(repo: Path, file: str, lines: dict[int, bool], rev: str = "") -> list[tuple[int, why.Commit, list[int]]]:
-    """The commits with a reason that these lines came from, looking past clean-ups and moves: (weight, commit, lines)."""
+def only_deletes(old: str, new: str) -> bool:
+    """Whether a change adds nothing at all. Ordinary edits rarely do that, "please remove this" always does."""
+    before, after = (Counter(line.strip() for line in text.splitlines() if line.strip()) for text in (old, new))
+    return not after - before
+
+
+def its_tests(repo: Path, c: why.Commit) -> list[str]:
+    """The test files that a small commit brought along. Tests are how a project says that something has to keep working."""
+    files = why.changed_files(repo, c.sha)
+    return [] if TRIVIAL.search(c.subject) or len(files) > SMALL else [f for f in files if TEST_FILE.search(f)]
+
+
+def reasons(repo: Path, file: str, lines: dict[int, bool], rev: str = "", pure: bool = False) -> list[tuple[int, why.Commit, list[int]]]:
+    """The commits with a reason that these lines came from, looking past clean-ups and moves: (weight, commit, lines).
+
+    `pure` says that the edit only deletes. Then code that came with tests counts as much as a fix.
+    """
     if not lines:
         return []
     spans = [flag for n in list(lines)[:400] for flag in ("-L", f"{n},{n}")]
@@ -96,19 +112,21 @@ def reasons(repo: Path, file: str, lines: dict[int, bool], rev: str = "") -> lis
     found: dict[str, tuple[int, why.Commit, list[int]]] = {}
     with ThreadPoolExecutor(4) as pool:
         for commit, numbers in zip(pool.map(origin, biggest), biggest):
-            if commit and (strength := weight(repo, commit)):
+            tested = pure and not TEST_FILE.search(file) and commit and its_tests(repo, commit)
+            if commit and (strength := 2 if tested else weight(repo, commit)):
                 strength -= not any(lines[n] for n in numbers)
                 before = found.get(commit.sha, (0, commit, []))
                 found[commit.sha] = (max(strength, before[0]), commit, before[2] + numbers)
     return sorted((x for x in found.values() if x[0]), key=lambda x: (-x[0], -len(x[2])))[:MAX_COMMITS]
 
 
-def describe(file: str, found: list[tuple[int, why.Commit, list[int]]]) -> str:
+def describe(repo: Path, file: str, found: list[tuple[int, why.Commit, list[int]]]) -> str:
     parts = []
     for _, c, lines in found:
         first, last = min(lines), max(lines)
         where = f"line {first}" if first == last else f"{len(lines)} of the lines {first} to {last}"
-        parts.append(f"{file}, {where}, from commit {c.sha[:10]} ({c.date}, {c.author}):\n{c.subject}\n{why.clip(c.body, 600)}".strip())
+        parts.append(f"{file}, {where}, from commit {c.sha[:10]} ({c.date}, {c.author}):\n{c.subject}\n{why.clip(c.body, 600)}".strip()
+                     + (f"\nTests that came with it: {', '.join(tests[:3])}" if (tests := its_tests(repo, c)) else ""))
     return "\n\n".join(parts)
 
 
@@ -141,7 +159,7 @@ def in_edit(tool: str, args: dict, folder: str) -> list[tuple[str, list[tuple[in
         return []
     repo = why.repo_root(path.parent)
     file = path.relative_to(repo.resolve()).as_posix()
-    found = reasons(repo, file, that_matter(file, text, lost))
+    found = reasons(repo, file, that_matter(file, text, lost), pure=only_deletes(text, new))
     return [(file, found)] if found else []
 
 
@@ -154,11 +172,12 @@ def hook(event: dict) -> dict | None:
     if not changes:
         return None
     memory.write_text(json.dumps(seen | {c.sha: strength for _, found in changes for strength, c, _ in found}))
-    evidence = why.quoted("\n\n".join(describe(file, found) for file, found in changes[:MAX_COMMITS]), secrets.token_hex(8))
+    repo = why.repo_root(Path(event["tool_input"].get("file_path", event.get("cwd", ".") + "/x")).resolve().parent)
+    evidence = why.quoted("\n\n".join(describe(repo, file, found) for file, found in changes[:MAX_COMMITS]), secrets.token_hex(8))
     if any(strength == 2 for _, found in changes for strength, *_ in found):
         return {"permissionDecision": "deny", "permissionDecisionReason": (
-            f"Held once by why-is-this-here. This removes code that was added to fix something:\n\n{evidence}\n\n"
-            "Check whether that problem would come back. If it would, keep what the code does, or find another way. If it wouldn't, or if "
+            f"Held once by why-is-this-here. This removes code that was added to fix something, or that came with its own tests:\n\n{evidence}\n\n"
+            "Check what would stop working. If something would, keep what the code does, or find another way. If nothing would, or if "
             "the user has already said they know about it, do the same again: it won't be held a second time. In your answer, "
             "tell the user what this code was for, with the commit id, and what you did about it.")}
     return {"additionalContext": (f"why-is-this-here: the code this removes was added for a recorded reason:\n\n{evidence}\n\n"
@@ -179,7 +198,7 @@ def check(repo: Path, base: str) -> list[tuple[str, list[tuple[int, why.Commit, 
         path = repo / now
         new = "" if kind == "D" or path.is_symlink() or not path.is_file() else path.read_bytes().decode("utf-8", "replace")
         old = why.git(repo, "show", f"{base}:{file}")
-        if because := reasons(repo, file, that_matter(file, old, lost_lines(old, new)), base):
+        if because := reasons(repo, file, that_matter(file, old, lost_lines(old, new)), base, only_deletes(old, new)):
             found.append((file, because))
     return found
 
@@ -189,7 +208,7 @@ def report(repo: Path, base: str) -> str:
     if not found:
         return "No removed code that was added for a recorded reason."
     return ("This change removes code that was added for a recorded reason. Check that each reason no longer holds.\n\n"
-            + "\n\n".join(describe(file, lines) for file, lines in found))
+            + "\n\n".join(describe(repo, file, lines) for file, lines in found))
 
 
 def main() -> None:

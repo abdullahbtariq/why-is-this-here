@@ -108,6 +108,26 @@ def test_a_reason_without_a_fix_is_told_but_not_held(repo):
     assert "mail server is slow" in answer["additionalContext"] and "permissionDecision" not in answer
 
 
+def test_deleting_code_that_came_with_tests_is_held_without_the_word_fix(repo):
+    limited = FIXED.replace("    send", "    if order.total > 100:\n        ask(order)\n    send")
+    commit(repo, "Ask about large orders", {"pay.py": limited, "tests/test_large.py": "def test_large():\n    assert asked(200)\n"})
+    lines = "    if order.total > 100:\n        ask(order)\n"
+    assert edit(repo, lines, "    ask_always(order)\n") is None  # replaced by something else: ordinary work
+    held = edit(repo, lines, "")
+    assert held["permissionDecision"] == "deny"
+    assert "Ask about large orders\nTests that came with it: tests/test_large.py" in held["permissionDecisionReason"]
+    assert edit(repo, lines, "") is None
+
+
+def test_a_big_or_cosmetic_commit_with_tests_is_not_held(repo):
+    lines = "    log(order)\n"
+    many = {f"part{n}.py": "x = 1\n" for n in range(guard.SMALL)}
+    commit(repo, "Add logging everywhere", {"pay.py": FIXED + lines, "tests/test_log.py": "def test_log():\n    pass\n", **many})
+    assert edit(repo, lines, "") is None
+    commit(repo, "Add type annotations", {"pay.py": FIXED + lines + "    note: str = order.id\n", "tests/test_log.py": "x: int = 1\n"})
+    assert edit(repo, "    note: str = order.id\n", "") is None
+
+
 def test_rewriting_a_fix_is_told_and_deleting_it_later_is_still_held(repo):
     told = edit(repo, "    if order.paid:\n", "    if cache.lookup(order):\n")
     assert "Fix double charge" in told["additionalContext"] and "permissionDecision" not in told
