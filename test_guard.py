@@ -84,6 +84,13 @@ def test_looks_past_a_clean_up_and_windows_line_ends(repo):
     assert "Fix double charge" in held["permissionDecisionReason"]
 
 
+def test_a_file_committed_with_windows_line_ends(repo):
+    (repo / "bank.py").write_bytes(FIXED.replace("\n", "\r\n").encode())
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "Fix crash in bank")
+    assert "Fix crash in bank" in edit(repo, CHECK, "    send", file="bank.py")["permissionDecisionReason"]
+
+
 def test_lines_not_committed_yet_are_free_to_go(repo):
     (repo / "pay.py").write_text(FIXED + "\n\ndef draft():\n    return 12345\n", encoding="utf-8", newline="\n")
     assert edit(repo, "def draft():\n    return 12345\n", "") is None

@@ -50,7 +50,8 @@ CODE_COMMITS = 50_000  # only the newest ones, so that a first search can't run 
 # Without these, personal git settings could change the output parsed here.
 SETTINGS = ["-c", "core.quotePath=false", "-c", "color.ui=false", "-c", "color.diff=false"]
 # A list of commits to skip, set for all repos, stops git blame in any repo that doesn't have that file.
-BLAME = ["blame", "--no-ignore-revs-file", "--porcelain"]
+# And a file saved with Windows line ends would look rewritten from top to bottom, except where git is set up for Windows.
+BLAME = ["-c", "core.autocrlf=input", "blame", "--no-ignore-revs-file", "--porcelain"]
 # How commits made by formatters and automatic rewriters are usually titled. Only believed if the commit touches many files.
 CLEAN_UP = re.compile(r"\b(black|blacken-docs|ruff|isort|yapf|autopep8|autoflake|pyupgrade|flynt|prettier|eslint|gofmt|rustfmt"
                       r"|clang-format|pre-commit)\b|\bre-?format|\b(auto\w*|code) ?-?format|^style\b", re.IGNORECASE)

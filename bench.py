@@ -17,6 +17,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from contextlib import suppress
 from pathlib import Path
 
 import clues
@@ -137,8 +138,9 @@ def main(model: str, first: int | None) -> None:
     RESULTS.mkdir(exist_ok=True)
     path = RESULTS / (re.sub(r"\W+", "-", model) + ".json")
     saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    saved |= {"model": model, "size": about.get("details", {}).get("parameter_size"), "quantization": about.get("details", {}).get("quantization_level"),
-              "tool version": why.git(Path(__file__).resolve().parent, "rev-parse", "--short", "HEAD").strip()}
+    saved |= {"model": model, "size": about.get("details", {}).get("parameter_size"), "quantization": about.get("details", {}).get("quantization_level")}
+    with suppress(why.WhyError):  # a downloaded ZIP has no history
+        saved["tool version"] = why.git(Path(__file__).resolve().parent, "rev-parse", "--short", "HEAD").strip()
 
     def save() -> None:
         partial = path.with_suffix(".tmp")

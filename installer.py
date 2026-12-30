@@ -63,6 +63,8 @@ def set_server(on: bool) -> bool:
 
 
 def install() -> None:
+    if not vectors.installed():
+        print("Downloading the search model (33 MB), which can take a few minutes ...", flush=True)
     try:
         vectors.download()
         print("Search by meaning: ready")
