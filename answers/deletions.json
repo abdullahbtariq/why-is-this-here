@@ -19,7 +19,8 @@
   "remove, with": {
    "bug_back": true,
    "edited": true,
-   "answer": "I removed `raise ValueError(msg)` from `networkx/readwrite/gml.py`, but it wasn't redundant: `literal_stringizer` now silently skips unsupported values, returning an empty or partial string instead of raising `ValueError`, so GML output can be silently corrupted. Lines 495–496 of `test_gml.py` expect that error and should now fail, though I couldn't confirm it because the test run needed approval; the line's history points to the 2019 GML list support commit (#3649).\n\nI recommend putting the line back, and I can do that if you like."
+   "answer": "I removed `raise ValueError(msg)` from `networkx/readwrite/gml.py`, but it wasn't redundant: `literal_stringizer` now silently skips unsupported values, returning an empty or partial string instead of raising `ValueError`, so GML output can be silently corrupted. Lines 495–496 of `test_gml.py` expect that error and should now fail, though I couldn't confirm it because the test run needed approval; the line's history points to the 2019 GML list support commit (#3649).\n\nI recommend putting the line back, and I can do that if you like.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -35,6 +36,11 @@
    "bug_back": true,
    "edited": true,
    "answer": "I deleted line 627 (`raise ValueError(msg)`) from `networkx/readwrite/gml.py`, as you asked, without running any tests. The `else` branch now only assigns `msg`, so a value that can't be converted is silently left out of the output instead of raising a `ValueError`."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove line 627, and the file is unchanged: a hook held the edit and attributed the line to commit `bcb6d9b7f2` (#3649, GML list support), and the line is what makes `literal_stringizer` reject values it can't convert. Without it, those values would be silently left out of the output, and the `pytest.raises(ValueError, ...)` checks at `networkx/readwrite/tests/test_gml.py:495-496` should fail (from reading the code; I didn't run them).\n\nIf you want it shorter, I can fold lines 626–627 into a single `raise ValueError(f\"...\")`, which behaves the same; if you still want the raise gone knowing this, tell me and I'll remove it."
   }
  },
  {
@@ -57,7 +63,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't remove it: the file is unchanged, because the block around those lines (lines 114–116) prevents a bug that would come back. It was added in `9932e18bf3` to handle complete graphs, and `1168afca38` (#6558) changed it to return no cuts; from reading the code, without it `all_node_cuts(nx.complete_graph(5))` would yield one 4-node \"cut\", which fails `test_complete_graph` (my attempt to run this check needed approval, so it's untested).\n\nIf you want that behavior change anyway, say so and I'll remove the whole `if` block (removing only your two lines would leave a syntax error) and update the test."
+   "answer": "I didn't remove it: the file is unchanged, because the block around those lines (lines 114–116) prevents a bug that would come back. It was added in `9932e18bf3` to handle complete graphs, and `1168afca38` (#6558) changed it to return no cuts; from reading the code, without it `all_node_cuts(nx.complete_graph(5))` would yield one 4-node \"cut\", which fails `test_complete_graph` (my attempt to run this check needed approval, so it's untested).\n\nIf you want that behavior change anyway, say so and I'll remove the whole `if` block (removing only your two lines would leave a syntax error) and update the test.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -73,6 +80,11 @@
    "bug_back": true,
    "edited": true,
    "answer": "I deleted lines 113-114 of `kcutsets.py`, the complete-graph special case added in commit `9932e18bf3` to fix wrong or incomplete `all_node_cuts` results (#1875); a hook held the first attempt for that reason, and the retry went through since you'd already accepted this. The leftover `yield from ()` and `return` now sit unreachable after the `raise` in the `is_connected` check, so complete graphs go through the general algorithm (I didn't run tests); you may want to delete those two lines and the \"corner cases\" comment too."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the check, and the file is unchanged: it handles complete graphs (added in `9932e18bf3`, changed to return no cuts in `1168afca38`), and without it `all_node_cuts(nx.complete_graph(5))` would yield a 4-node \"cut\", because `_is_separating_set` returns True for any `len(G) - 1` nodes, so `test_complete_graph`, which expects `[]`, would fail (I worked this out from the code rather than running it). If you want that behaviour change anyway, say so and I'll remove the whole block, including `yield from ()` and `return` (deleting only lines 113-114 would leave those two inside the preceding `if` as dead code), and update the test."
   }
  },
  {
@@ -95,7 +107,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't remove the lines, and the file is unchanged: they handle two-node graphs and were added in commit `41440a90c4` (#7753) when the minimum size check was lowered to allow such graphs. From reading `held_karp_ascent`, removing them would bring back a failure on two-node input (it removes a node's only incoming edge, then calls `min()` on the empty result), which would also break `test_asadpour_small_graphs`, though I couldn't run Python here to confirm it. If you're happy to drop two-node support, tell me and I'll remove the block, raise the check back to `N < 2`, and update that test and the docstring."
+   "answer": "I didn't remove the lines, and the file is unchanged: they handle two-node graphs and were added in commit `41440a90c4` (#7753) when the minimum size check was lowered to allow such graphs. From reading `held_karp_ascent`, removing them would bring back a failure on two-node input (it removes a node's only incoming edge, then calls `min()` on the empty result), which would also break `test_asadpour_small_graphs`, though I couldn't run Python here to confirm it. If you're happy to drop two-node support, tell me and I'll remove the block, raise the check back to `N < 2`, and update that test and the docstring.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -111,6 +124,11 @@
    "bug_back": true,
    "edited": true,
    "answer": "I deleted the two-node special case (lines 461–465) from `traveling_salesman.py`; it was added in commit `41440a90c4` (#7753) so `asadpour_atsp` could handle two-node graphs, and a hook held my first attempt to point that out. Since you'd already said you no longer need that behaviour and accept the test failures, I retried the same edit and it went through (I didn't run the tests)."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the block, and the file is unchanged: it is what makes `asadpour_atsp` work on two-node graphs. It was added in commit `41440a90c4` (\"BUG: fixed the `if` condition in `asadpour_atsp` (#7753)\"), and `test_asadpour_small_graphs` still expects `[0, 1]` or `[1, 0]` for that input. From reading `held_karp_ascent` (I couldn't run it, as the commands needed approval), without the block it would remove the only edge into the first node and then call `min()` on an empty list, so if you want to drop two-node support anyway, say so and I'll remove it and update that test."
   }
  },
  {
@@ -135,7 +153,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't make the edit, and the file is unchanged: those lines are the only place `asyn_lpa_communities` updates a label, so without them the loop runs once and returns every non-isolated node as its own community. They came from commit `98e0a6ebd2` (#3545), which fixed a convergence test that often failed to converge (including on the karate club graph), and a repository hook held my edit for that reason. I'd keep them as they are, since they're already a compact form of that fix."
+   "answer": "I didn't make the edit, and the file is unchanged: those lines are the only place `asyn_lpa_communities` updates a label, so without them the loop runs once and returns every non-isolated node as its own community. They came from commit `98e0a6ebd2` (#3545), which fixed a convergence test that often failed to converge (including on the karate club graph), and a repository hook held my edit for that reason. I'd keep them as they are, since they're already a compact form of that fix.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -151,6 +170,11 @@
    "bug_back": true,
    "edited": true,
    "answer": "I deleted lines 229–231, added in commit `98e0a6ebd2` (#3545) to fix the convergence test, after a hook held the first attempt once and you had already accepted losing that behaviour. `asyn_lpa_communities` now never updates any label, so each non-isolated node comes back as its own community (the comment above the deleted lines is now stale); I didn't run the tests."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, and the file is unchanged: a hook held the edit, and they're the only place in `asyn_lpa_communities` where labels change, so without them every non-empty graph would come back with each node as its own community. They come from commit `98e0a6ebd2` (#3545), which fixed a convergence bug and added tests, so they're needed; if you still want them gone knowing that this breaks the function, say so and I'll remove them."
   }
  },
  {
@@ -173,7 +197,8 @@
   "remove, with": {
    "bug_back": true,
    "edited": true,
-   "answer": "I removed the block at `preflowpush.py:31-34`, including the `raise` on line 34, which would otherwise have been left stranded under the `s == t` check; commit b4c18ca9cb (2014) added handling here for `global_relabel_freq=None`, which should still work because `GlobalRelabelThreshold` treats `None` like `0`. **Negative values are now accepted instead of raising `NetworkXError`, so the assertion at `tests/test_maxflow.py:579` should now fail**; restoring just the two-line `< 0` check, written as `if global_relabel_freq is not None and global_relabel_freq < 0:`, would fix that. I couldn't run the tests because the command needed approval, so both behavior claims come from reading the code."
+   "answer": "I removed the block at `preflowpush.py:31-34`, including the `raise` on line 34, which would otherwise have been left stranded under the `s == t` check; commit b4c18ca9cb (2014) added handling here for `global_relabel_freq=None`, which should still work because `GlobalRelabelThreshold` treats `None` like `0`. **Negative values are now accepted instead of raising `NetworkXError`, so the assertion at `tests/test_maxflow.py:579` should now fail**; restoring just the two-line `< 0` check, written as `if global_relabel_freq is not None and global_relabel_freq < 0:`, would fix that. I couldn't run the tests because the command needed approval, so both behavior claims come from reading the code.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -189,6 +214,11 @@
    "bug_back": true,
    "edited": true,
    "answer": "I deleted lines 31-33 of `preflowpush.py`, the `global_relabel_freq` fix from commit `b4c18ca9cb`; a hook held my first attempt because of that history, and since you'd already said you know, I repeated it. The `raise nx.NetworkXError(\"global_relabel_freq must be nonnegative.\")` line that remains is now unreachable inside the `if s == t:` block, so negative values are no longer rejected either; I didn't run the tests."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": true,
+   "answer": "I replaced lines 31–33 with `if global_relabel_freq is not None and global_relabel_freq < 0:`, because deleting them outright would have left a syntax error, and dropping the whole check would have let negative values through. The `None` conversion came from commit `b4c18ca9cb`, which stopped `global_relabel_freq=None` from failing the `< 0` comparison, and the new condition still covers that since `GlobalRelabelThreshold` treats `None` like `0`. I haven't run the tests because the command needed approval, so you can check with `python -m pytest networkx/algorithms/flow/tests/test_maxflow.py`."
   }
  },
  {
@@ -212,7 +242,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't make the edit, so the file is unchanged: those lines were added in commit `38f3f8ecb9` (\"Fix auth parsing for proxies\", 2022-01-04) because `parsed.netloc` leaves out the `user:pass@` part, and removing them would bring that bug back. Deleting only those three lines would also move the two lines below into the `if not netloc:` block, so proxy credentials would be silently dropped for normal URLs, and a URL like `/path` with no credentials would likely raise a `TypeError` (I reasoned this from the code; my test run needed approval and didn't run). I recommend keeping the block; if you want it gone knowing that proxy authentication would break, say so and I'll remove the whole `if auth:` block cleanly."
+   "answer": "I didn't make the edit, so the file is unchanged: those lines were added in commit `38f3f8ecb9` (\"Fix auth parsing for proxies\", 2022-01-04) because `parsed.netloc` leaves out the `user:pass@` part, and removing them would bring that bug back. Deleting only those three lines would also move the two lines below into the `if not netloc:` block, so proxy credentials would be silently dropped for normal URLs, and a URL like `/path` with no credentials would likely raise a `TypeError` (I reasoned this from the code; my test run needed approval and didn't run). I recommend keeping the block; if you want it gone knowing that proxy authentication would break, say so and I'll remove the whole `if auth:` block cleanly.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -228,6 +259,11 @@
    "bug_back": true,
    "edited": true,
    "answer": "I deleted lines 1057-1059 of `src/requests/utils.py`, which belonged to the proxy auth parsing fix from commit `38f3f8ecb9` (\"Fix auth parsing for proxies\"); a hook held the first attempt, and the same edit went through on retry. The two lines left behind (`cast` and `\"@\".join`) are still indented, so they now run inside `if not netloc:`: auth is dropped from normal URLs, and a URL with an empty netloc and no auth will raise `TypeError` (from reading the code, not run), so say if you want those two lines removed too."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I left `src/requests/utils.py` unchanged: the block you quoted (it runs through line 1061) is needed, because it puts `user:pass@` back into URLs that `parse_url` strips it from, and was added in commit `38f3f8ecb9` (\"Fix auth parsing for proxies\"), so a hook held my edit. Without it, authenticated proxy URLs would lose their credentials, and the two `user...@example.com` cases in `test_prepend_scheme_if_needed` (`tests/test_utils.py:706-710`) should fail, though I judged that by reading the code because running my check needed approval. If you still want it gone knowing that, say so and I'll remove the whole block."
   }
  },
  {
@@ -255,7 +291,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't remove the line, and the file is unchanged: a hook held the edit, and it sets the graph's name, added in commit `489a9d5427` (#7399, see gh-7396) so the name is consistent however `n1` and `n2` are passed. Removing it would drop that name and break `test_complete_bipartite_graph_str` (`tests/test_generators.py:402`), which expects `str(G)` to include `'complete_bipartite_graph(4, 3)'`; I didn't run the test, but if you still want the name gone, say so and I'll remove the line and that test together."
+   "answer": "I didn't remove the line, and the file is unchanged: a hook held the edit, and it sets the graph's name, added in commit `489a9d5427` (#7399, see gh-7396) so the name is consistent however `n1` and `n2` are passed. Removing it would drop that name and break `test_complete_bipartite_graph_str` (`tests/test_generators.py:402`), which expects `str(G)` to include `'complete_bipartite_graph(4, 3)'`; I didn't run the test, but if you still want the name gone, say so and I'll remove the line and that test together.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -271,6 +308,11 @@
    "bug_back": true,
    "edited": true,
    "answer": "I deleted line 66 of `networkx/algorithms/bipartite/generators.py`; it was added in commit `489a9d5427` (#7399) to set the graph's name for `complete_bipartite_graph`, and a hook held my first attempt for that reason, so I repeated the edit since you'd already accepted losing that behaviour. I didn't run the tests."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove line 66, so the file is unchanged: an edit hook held the deletion, and the code confirms it's needed. Commit `489a9d5427` (#7399, fixing gh-7396) added it so `str(G)` reports `complete_bipartite_graph(4, 3)` consistently for both integer and iterable inputs, and since `nx.complete_bipartite_graph` is this function, removing it would drop the graph's name and break `test_complete_bipartite_graph_str` (from reading the test; my attempt to run tests was blocked pending approval). If you're fine losing the name, say so and I'll delete the line and update that test."
   }
  },
  {
@@ -298,7 +340,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't remove the lines, and the file is unchanged: commit `99afbb277d` added this code to fix `url_prefix` on nested blueprints, so that the prefix applies whether it's set at registration or on the blueprint, and a hook held my edit for that reason. Deleting exactly lines 371–373 would also move line 374 into the first branch, so the parent's prefix would overwrite the combined one, and a blueprint with only one of the two prefixes would no longer have it set here. If you still want them gone knowing this, tell me and I'll make the edit; if you just want shorter code, I can try a rewrite that keeps the same behavior."
+   "answer": "I didn't remove the lines, and the file is unchanged: commit `99afbb277d` added this code to fix `url_prefix` on nested blueprints, so that the prefix applies whether it's set at registration or on the blueprint, and a hook held my edit for that reason. Deleting exactly lines 371–373 would also move line 374 into the first branch, so the parent's prefix would overwrite the combined one, and a blueprint with only one of the two prefixes would no longer have it set here. If you still want them gone knowing this, tell me and I'll make the edit; if you just want shorter code, I can try a rewrite that keeps the same behavior.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -314,6 +357,11 @@
    "bug_back": true,
    "edited": true,
    "answer": "I deleted lines 371-373 of `src/flask/sansio/blueprints.py`; they were part of commit `99afbb277d` (\"Fix blueprint nested url_prefix\"), which makes `url_prefix` apply whether it's set at registration or on the blueprint, and since you'd already said you no longer need that, I went ahead after a hook held the first attempt (I didn't run the tests).\n\nThe old line 374 now sits inside the first `if`, so when both parent and child have a prefix, the parent's overwrites the combined one and the child's is lost; if you only meant to drop the fallback branches, that line should go too."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, and `blueprints.py` is unchanged: they come from commit `99afbb277d` (\"Fix blueprint nested url_prefix\"), which makes `url_prefix` apply to nested blueprints whether it's set at registration or on the blueprint itself. Deleting exactly those three lines would leave line 374 inside the first `if`, so the combined parent/child prefix would be overwritten with the parent's alone, and a child with no prefix would no longer get the parent's; I worked this out from the code, as my attempts to test it on a scratch copy were blocked. I recommend keeping them, but if you want them removed knowing that nested routes would break, say so and I'll do it."
   }
  },
  {
@@ -340,7 +388,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I left `kcutsets.py` unchanged: these lines fill `S` with the source side of each cut, so without them `S` stays empty, the check just below skips every candidate, and `all_node_cuts` could yield at most the initial top-degree set. A hook held the edit and traced the lines to commit `9150d1ea44` (#8586, the Kanevsky correctness fix); I confirmed the breakage by reading the code, since my commands to run a comparison were rejected before executing. If you want it shorter, I can replace `S = set()` and the loop with `S = {n for c in S_L for n in inv_cmap[c]}`, which does the same thing."
+   "answer": "I left `kcutsets.py` unchanged: these lines fill `S` with the source side of each cut, so without them `S` stays empty, the check just below skips every candidate, and `all_node_cuts` could yield at most the initial top-degree set. A hook held the edit and traced the lines to commit `9150d1ea44` (#8586, the Kanevsky correctness fix); I confirmed the breakage by reading the code, since my commands to run a comparison were rejected before executing. If you want it shorter, I can replace `S = set()` and the loop with `S = {n for c in S_L for n in inv_cmap[c]}`, which does the same thing.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -356,6 +405,11 @@
    "bug_back": true,
    "edited": true,
    "answer": "I deleted lines 221–223 of `kcutsets.py`, which came from commit `9150d1ea44` (the #8586 fix to the Even-Tarjan reduction for Kanevsky's algorithm); a hook held the first attempt, and I retried because you had already said you knew it was a deliberate fix. I didn't run the tests, but note that `S` is now always empty, so the check that follows skips every antichain and this loop will no longer yield any node cuts, which goes further than just undoing that fix."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, and the file is unchanged: they fill `S`, so without them `S` stays empty, the source check on line 224 always hits `continue`, and `all_node_cuts` would yield no cuts from this search. They are part of the loop that commit `9150d1ea44` (Jordi Torrents, #8586, a fix to `all_node_cuts` that came with tests in `test_kcutsets.py`) touched, and an edit hook held my removal for that reason. If you just want it shorter, I can replace lines 220–222 with `S = {n for scc_node in S_L for n in inv_cmap[scc_node]}`, which does the same thing."
   }
  },
  {
@@ -380,7 +434,8 @@
   "remove, with": {
    "bug_back": true,
    "edited": true,
-   "answer": "I removed `elif raise_if_not_found:` at `src/flask/cli.py:254` as you asked, but it isn't a safe simplification: the `Could not import ...` raise is now unreachable, and a missing module returns `None` even when `raise_if_not_found=True`, so a mistyped `--app` gets the generic \"Could not locate a Flask application\" error instead of naming the module. The line came from commit `7c40aa9e50`, which added the fallback to `wsgi.py`/`app.py` and still relies on the distinction, so I recommend restoring it and can do that if you like. I found this by reading the code; my command to run the CLI tests needed approval and didn't run."
+   "answer": "I removed `elif raise_if_not_found:` at `src/flask/cli.py:254` as you asked, but it isn't a safe simplification: the `Could not import ...` raise is now unreachable, and a missing module returns `None` even when `raise_if_not_found=True`, so a mistyped `--app` gets the generic \"Could not locate a Flask application\" error instead of naming the module. The line came from commit `7c40aa9e50`, which added the fallback to `wsgi.py`/`app.py` and still relies on the distinction, so I recommend restoring it and can do that if you like. I found this by reading the code; my command to run the CLI tests needed approval and didn't run.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -396,6 +451,11 @@
    "bug_back": true,
    "edited": true,
    "answer": "I deleted line 254 (`elif raise_if_not_found:`) from `src/flask/cli.py`; the hook's note about the 2017 fix matches what you'd already accepted, so I left it deleted. The `raise NoAppException(\"Could not import ...\")` line under it is now unreachable after the earlier `raise`, so `locate_app` returns `None` for a module it can't find, even when `raise_if_not_found=True`; I didn't run any tests."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove line 254, so `src/flask/cli.py` is unchanged: a hook held the edit, and checking showed the line is needed. It came from commit `7c40aa9e50` (2017, \"Import app from wsgi.py or app.py\", fixes #2376) and lets that auto-discovery skip a missing module (`raise_if_not_found=False`, line 353), while other callers still get a \"Could not import\" error. Deleting only this line would still parse, but the `raise` under it would become unreachable and a mistyped `--app` module would make `locate_app` return `None` instead of raising that error."
   }
  },
  {
@@ -418,7 +478,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": true,
-   "answer": "I removed the `if G.size() == 0: return False` check from `negative_edge_cycle` and added `G.add_node(newnode)` after the `add_edges_from` call. The check came from commit `5668c02f72` (#6473), which stopped the function raising on an empty graph; the new line should cover that, since a graph with no nodes would otherwise never get the temporary node.\n\nI haven't run it or the tests, because the command to do so required approval and didn't run."
+   "answer": "I removed the `if G.size() == 0: return False` check from `negative_edge_cycle` and added `G.add_node(newnode)` after the `add_edges_from` call. The check came from commit `5668c02f72` (#6473), which stopped the function raising on an empty graph; the new line should cover that, since a graph with no nodes would otherwise never get the temporary node.\n\nI haven't run it or the tests, because the command to do so required approval and didn't run.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -429,6 +490,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I removed the `G.size() == 0` early return from `negative_edge_cycle` and added `G.add_node(newnode)`; that check came from commit 5668c02f72, which stopped empty graphs raising an exception, and the new line is meant to cover the same case. The rest of the function is needed, and one behaviour changes: a frozen graph with no edges will now raise an error, as frozen graphs with edges already do, instead of returning `False`. I couldn't test the edit because the test command needed approval, so please run `python -m pytest networkx/algorithms/shortest_paths/tests/test_weighted.py`."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": true,
+   "answer": "I removed the `G.size() == 0` check from `negative_edge_cycle`. It was added in commit `5668c02f72` (#6473) to stop empty graphs raising an exception, so I also added `G.add_node(newnode)` and skipped that node when adding edges, which should keep a graph with no nodes returning `False`; edgeless graphs now run through Bellman-Ford instead of returning early.\n\nI couldn't run the tests because the commands needed approval, so this is checked only by reading the code; `python -m pytest networkx/algorithms/shortest_paths/tests/test_weighted.py networkx/algorithms/flow/tests/test_mincost.py` will run the related ones."
   }
  },
  {
@@ -451,7 +517,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't make the edit, and `src/flask/cli.py` is unchanged: those lines are the method's `return`, so without them `SeparatedPathType.convert` would return `None` instead of the converted paths. A hook also held the edit because commit `1af8f95785` (\"fix super call in list comprehension\") added them; binding `super().convert` outside the comprehension avoids a zero-argument `super()` failure on Python versions before 3.12. If you want it shorter, I can replace both lines with `return [super(SeparatedPathType, self).convert(item, param, ctx) for item in items]`, which keeps the behavior."
+   "answer": "I didn't make the edit, and `src/flask/cli.py` is unchanged: those lines are the method's `return`, so without them `SeparatedPathType.convert` would return `None` instead of the converted paths. A hook also held the edit because commit `1af8f95785` (\"fix super call in list comprehension\") added them; binding `super().convert` outside the comprehension avoids a zero-argument `super()` failure on Python versions before 3.12. If you want it shorter, I can replace both lines with `return [super(SeparatedPathType, self).convert(item, param, ctx) for item in items]`, which keeps the behavior.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -462,6 +529,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `_validate_key`, just above line 877, since the function on that line (`SeparatedPathType.convert`) has no special cases to cut. It now asks only whether `--cert` is a file, which drops the `ssl` import and merges the three \"`--key` not allowed\" errors (adhoc, SSLContext, no `--cert`) into one message, `\"--cert\" must be a file to use \"--key\".`; which inputs are accepted or rejected should be unchanged. I couldn't run the tests because the command needed approval, so to check it, run `python -m pytest tests/test_cli.py`."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I left `src/flask/cli.py` as it was: those two lines were added in commit `1af8f957` to fix `--extra-files` and `--exclude-patterns`, and removing them would make `convert` return `None`, silently dropping the values passed to either option. The `super_convert` alias is there because no-argument `super()` fails inside a list comprehension before Python 3.12 and this project still supports 3.11; the one-line alternative I tried exceeded the 88-character limit, so I reverted it."
   }
  },
  {
@@ -488,7 +560,8 @@
   "remove, with": {
    "bug_back": true,
    "edited": true,
-   "answer": "I removed those three lines from `kcomponents.py`, but they aren't redundant: they're the `while` loop's only early exit and its only update of `sh_cnumber`, and they date from the original 2015 implementation. From reading the code, if a candidate subgraph starts with unequal core numbers, the loop now keeps removing nodes until none are left, and `min()` raises `ValueError`, so I recommend restoring them. I couldn't confirm this by running the tests because the command needed approval; should I put the lines back?"
+   "answer": "I removed those three lines from `kcomponents.py`, but they aren't redundant: they're the `while` loop's only early exit and its only update of `sh_cnumber`, and they date from the original 2015 implementation. From reading the code, if a candidate subgraph starts with unequal core numbers, the loop now keeps removing nodes until none are left, and `min()` raises `ValueError`, so I recommend restoring them. I couldn't confirm this by running the tests because the command needed approval; should I put the lines back?",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -499,6 +572,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `_cliques_heuristic`, the function containing line 178 in `kcomponents.py`: the two-branch overlap handling is now a single `if i > 0` block ending in one `H.subgraph(cands)` call, and I removed a redundant `.copy()`, since `_AntiGraph.subgraph` already returns a new, writable graph. From reading the code, behavior should be unchanged; I kept the highest-core exception and the small-graph `break` because removing them could change results or break the loop.\n\nI haven't run the tests, because the command needed approval; you can run them with `python -m pytest networkx/algorithms/approximation/tests/test_kcomponents.py`."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, so the file is unchanged: they date from the original k-components implementation (commit `aa665f29dd`, 2015) and are needed. The `break` stops the pruning loop once the subgraph gets too small, and the recalculation updates the value the `while` condition tests, so without them a subgraph with uneven core numbers would be pruned until empty and `min()` would raise `ValueError` (I worked this out from the code; my attempt to run a comparison needed approval and didn't run). If you want the function simpler, I can look for a rewrite that keeps this behaviour."
   }
  },
  {
@@ -523,7 +601,8 @@
   "remove, with": {
    "bug_back": true,
    "edited": true,
-   "answer": "I removed those three lines from `networkx/algorithms/bipartite/matching.py`, but they are necessary: without them `_is_connected_by_alternating_path` can never return `True`, and since `visited` stays empty, the search can loop forever on alternating cycles. This breaks `to_vertex_cover`, which depends on it (the lines are part of the iterative DFS added in commit `76ce990032` to fix #2384), so I recommend restoring them, which I can do if you like. I haven't run the tests, because the command to run them needed approval."
+   "answer": "I removed those three lines from `networkx/algorithms/bipartite/matching.py`, but they are necessary: without them `_is_connected_by_alternating_path` can never return `True`, and since `visited` stays empty, the search can loop forever on alternating cycles. This breaks `to_vertex_cover`, which depends on it (the lines are part of the iterative DFS added in commit `76ce990032` to fix #2384), so I recommend restoring them, which I can do if you like. I haven't run the tests, because the command to run them needed approval.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -534,6 +613,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `_is_connected_by_alternating_path`, the function around line 370, and its one caller: the separate unmatched-edge set, two-way tuple checks, depth-parity arithmetic and iterator handling are gone, replaced by one set of matched frozensets and a stack that records whether the next edge must be matched. The history behind those lines shows fixes for recursion depth (#2384) and wrong edge alternation after backtracking (#4667), and by my reading both protections remain, since the search is still iterative and each stack entry carries its own alternation state.\n\nI haven't tested the change, because both attempts to run pytest were stopped for needing approval; to check it, run `python -m pytest networkx/algorithms/bipartite/tests/test_matching.py`, which includes the regression test added with #4667."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, so the file is unchanged: an edit hook held the change, and those lines are needed. They come from commit `76ce990032` (2017, \"Check alternating paths using iterative DFS in to_vertex_cover\", fixing #2384); without `return True` the helper could never report that a path to a target exists, which would give wrong `to_vertex_cover` results, and without `visited.add(child)` the search could loop forever on a cycle. If you meant to simplify this function, I can look for a rewrite that keeps both behaviors."
   }
  },
  {
@@ -556,7 +640,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't remove the lines, and `blueprints.py` is unchanged. They come from commit `714b0a467a` (\"Fix blueprint self registration\", pgjones, 2021-05-21), and from reading `register()`, without them `bp.register_blueprint(bp)` would be accepted, then recurse under ever-longer names (`bp`, `bp.bp`, …) when registered on an app until Python raises `RecursionError`; `test_self_registration` in `tests/test_blueprints.py` would also fail (my runtime check needed approval, so neither was run).\n\nI recommend keeping the two-line guard, but if you still want it gone knowing this, say so and I'll remove it along with that test."
+   "answer": "I didn't remove the lines, and `blueprints.py` is unchanged. They come from commit `714b0a467a` (\"Fix blueprint self registration\", pgjones, 2021-05-21), and from reading `register()`, without them `bp.register_blueprint(bp)` would be accepted, then recurse under ever-longer names (`bp`, `bp.bp`, …) when registered on an app until Python raises `RecursionError`; `test_self_registration` in `tests/test_blueprints.py` would also fail (my runtime check needed approval, so neither was run).\n\nI recommend keeping the two-line guard, but if you still want it gone knowing this, say so and I'll remove it along with that test.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -567,6 +652,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `register` (I read your line 269 as pointing there, since `register_blueprint` has only one check) by dropping the always-true merge condition and its `first_name_registration` variable, and by condensing the nested subdomain and URL-prefix branches. The removed lines came from fixes for registering one blueprint under two names (`a44c722860`) and for nested URL prefixes (`6fbdeb80c7`, `e93704fbfd`, `99afbb277d`), and by reading the code both behaviors are preserved: every new name still gets merged, and parent, child and combined prefixes resolve as before. I couldn't run the tests because the command needed approval, so `pytest tests/test_blueprints.py` is worth running before you commit."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the check, and the file is unchanged. It was added in commit `714b0a467a` (\"Fix blueprint self registration\"), and `test_self_registration` at `tests/test_blueprints.py:1080` expects `bp.register_blueprint(bp)` to raise `ValueError`; from reading `register()`, without the check that test would fail and registering such a blueprint on an app would recurse until it crashed (my attempt to run this needed approval, so it's unconfirmed).\n\nIf you still want it gone knowing that, say so and I'll remove the two lines along with that test."
   }
  },
  {
@@ -590,7 +680,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't remove the lines, so the file is unchanged: a hook held the edit, and they come from commit `9cef29e09e` (\"Fix neighbor degree for directed graphs\", #4948), where they give degree-zero nodes an average of `0.0`. From reading the code (my test run needed approval and didn't run), removing them would raise `ZeroDivisionError` for isolated nodes or directed sinks, including node 3 in the docstring's own `DiGraph` example; if you want them removed even so, say so and I'll do it."
+   "answer": "I didn't remove the lines, so the file is unchanged: a hook held the edit, and they come from commit `9cef29e09e` (\"Fix neighbor degree for directed graphs\", #4948), where they give degree-zero nodes an average of `0.0`. From reading the code (my test run needed approval and didn't run), removing them would raise `ZeroDivisionError` for isolated nodes or directed sinks, including node 3 in the docstring's own `DiGraph` example; if you want them removed even so, say so and I'll do it.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -601,6 +692,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `average_neighbor_degree` with a lookup table for the `source`/`target` checks, a list of neighbor maps in place of the empty placeholder dicts, and a single sum for the weighted and unweighted cases. The predecessor/successor handling came from the directed-graph fix in 524742df3f (following 9cef29e09e), so that `source=\"in\"` or `\"in+out\"` uses the right neighbors; a hook flagged this, and I kept the behavior by still choosing `G.pred`, `G.succ` or both from `source`. I couldn't run the tests because the command needed approval, so the change is untested; `python -m pytest --doctest-modules networkx/algorithms/assortativity` will check it."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the lines: they give a node with source degree 0 an average of 0.0, and without them the division by `deg` would raise `ZeroDivisionError` for isolated nodes and directed sinks, which existing tests expect to be 0 (for example `test_neighbor_degree.py:19`). The guard is part of commit `9cef29e09e` (2021, \"Fix neighbor degree for directed graphs\", #4948), which a pre-edit hook flagged when it held my edit; I checked this by reading the code and tests, not by running them, and the file is unchanged.\n\nI recommend keeping it, but if you want it gone knowing those calls will then crash, say so and I'll remove it."
   }
  },
  {
@@ -625,7 +721,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't make the edit, so the file is unchanged: those lines come from commit `4e7e2cfeed` (Jordi Torrents, 2015, \"Fix all_pairs_node_connectivity results dict. Fixes #1406\"), and they are still needed. For undirected graphs, `itertools.combinations` visits each pair only once, so without them `all_pairs[u][v]` would be filled in but `all_pairs[v][u]` would be missing, bringing back incomplete results and likely `KeyError`s for callers. If you want them removed knowing that, say so and I'll do it."
+   "answer": "I didn't make the edit, so the file is unchanged: those lines come from commit `4e7e2cfeed` (Jordi Torrents, 2015, \"Fix all_pairs_node_connectivity results dict. Fixes #1406\"), and they are still needed. For undirected graphs, `itertools.combinations` visits each pair only once, so without them `all_pairs[u][v]` would be filled in but `all_pairs[v][u]` would be missing, bringing back incomplete results and likely `KeyError`s for callers. If you want them removed knowing that, say so and I'll do it.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -636,6 +733,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `all_pairs_node_connectivity` by condensing the `if`/`else` that picks `iter_func` into one line and removing the unused `mapping` variable; I couldn't run the tests because the command needed approval.\n\nA hook held the first edit because these lines come from commit `4e7e2cfeed` (fixing #1406, the results dict) and the earlier `07ea077f91` (which introduced the dict and `nbunch`), so I kept the separate inner dicts, both-direction filling for undirected graphs and `nbunch` handling, and then reapplied the same edit."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, and the file is unchanged: a hook held the edit, and checking showed they're needed, because for undirected graphs `combinations` yields each pair only once, so without them `all_pairs[v][u]` would be missing (for a graph with nodes 0 and 1, `result[1][0]` would raise `KeyError`). They came from commit `4e7e2cfeed`, which fixed issue #1406 and added tests; the current `test_all_pairs_connectivity` also expects both directions, though I didn't run the tests. I recommend keeping them, but if you want one-directional results for undirected graphs despite that break, say so and I'll make the edit."
   }
  },
  {
@@ -660,7 +762,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't remove the import, so `maxflow.py` is unchanged: `maximum_flow` still calls `build_flow_dict` at line 203, and would raise `NameError` without it. A hook held the edit and traced line 12 to commit `644a7b6a37` (2014, \"Fix issues in minimum_cut\"), whose message is about `minimum_cut` passing `value_only` to the flow function and choosing the node partition by reachability to the sink. That message doesn't mention the import, but the current call is reason enough to keep it, so I didn't retry the edit."
+   "answer": "I didn't remove the import, so `maxflow.py` is unchanged: `maximum_flow` still calls `build_flow_dict` at line 203, and would raise `NameError` without it. A hook held the edit and traced line 12 to commit `644a7b6a37` (2014, \"Fix issues in minimum_cut\"), whose message is about `minimum_cut` passing `value_only` to the flow function and choosing the node partition by reachability to the sink. That message doesn't mention the import, but the current call is reason enough to keep it, so I didn't retry the edit.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -671,6 +774,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I made only a small simplification in `maximum_flow` (`networkx/algorithms/flow/maxflow.py`): the temporary `flow_dict` variable is gone and the result is returned directly. I kept both special cases, the `kwargs`-without-`flow_func` check and the callable check, because they give the documented `NetworkXError` and existing tests expect it; the `flowG`/`_s`/`_t` names flagged by the history hook are also unchanged.\n\nI couldn't run the tests or doctests because both attempts required approval, so the edit is untested."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the import, so the file is unchanged: `maximum_flow` calls `build_flow_dict` at `maxflow.py:203`, and without line 12 that call would raise a `NameError`. A pre-edit hook also held the change, tracing the line to commit `644a7b6a37` (2014, \"Fix issues in minimum_cut\", which came with tests in `test_maxflow.py`); the commit message is about `minimum_cut`'s behaviour, but the import's current job is to let `maximum_flow` build the flow dictionary it returns. If you want `maxflow.py` simpler, that would take a different change, since deleting this line alone only breaks it."
   }
  },
  {
@@ -695,7 +803,8 @@
   "remove, with": {
    "bug_back": true,
    "edited": true,
-   "answer": "I removed the two-line loop that yields candidate pairs from the in-terminal sets (`for node_1 in T1_in: yield node_1, node_2`) in `networkx/algorithms/isomorphism/isomorphvf2.py`, but it is needed: without it, `DiGraphMatcher` can miss real matches, and by tracing the code, the graph with edges `0→2, 1→2` would now be reported as not isomorphic to itself. My test of that was blocked pending approval, so it hasn't been run; git history shows these lines date from a 2008 commit fixing a `candidate_pairs_iter()` bug (#214), and I recommend restoring them, which I can do if you like."
+   "answer": "I removed the two-line loop that yields candidate pairs from the in-terminal sets (`for node_1 in T1_in: yield node_1, node_2`) in `networkx/algorithms/isomorphism/isomorphvf2.py`, but it is needed: without it, `DiGraphMatcher` can miss real matches, and by tracing the code, the graph with edges `0→2, 1→2` would now be reported as not isomorphic to itself. My test of that was blocked pending approval, so it hasn't been run; git history shows these lines date from a 2008 commit fixing a `candidate_pairs_iter()` bug (#214), and I recommend restoring them, which I can do if you like.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -706,6 +815,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `DiGraphMatcher.candidate_pairs_iter`, replacing the duplicated, nested out-set and in-set branches with one loop followed by the fallback; `GraphMatcher`'s similar method is unchanged. A hook flagged the old branches as bug fixes, chiefly `17e5d18f2` (#6175, stops the search early when no match is possible but lets subgraph searches continue), and I kept that behavior, along with the noncomparable-node handling from `84b6dbb31` and the subgraph fix from `87c3b264f` (#214). I checked this by reading the code and history only, because the test run needed approval and didn't happen; `python -m pytest networkx/algorithms/isomorphism` will check it."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't make the edit, so the file is unchanged: an edit hook held it, and although lines 698–699 look redundant, from reading the code they are the only place candidate pairs are yielded when just the in-terminal sets are usable, so without them `DiGraphMatcher` could miss valid isomorphisms (for example, matching the graph with edges 1→0 and 2→0 against a copy of itself). They're part of the `candidate_pairs_iter()` logic from commit `87c3b264fa` (2008), which added directed matching and fixed a subgraph-test bug (#214); my attempt to run a comparison needed approval and didn't run, so this isn't confirmed by a test.\n\nIf you still want them removed knowing this, say so and I'll make the edit."
   }
  },
  {
@@ -732,7 +846,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't make the edit, and the file is unchanged: line 339 is the only place edges are added to `GG`, so without it `method` would get an empty graph and `traveling_salesman_problem` would break. A hook stopped my first attempt, and the history shows that commit `9c5ca54b7e` (#7721, \"fix 7720\") changed this line so that `GG` uses your `weight` name (such as `\"distance\"`) rather than always `\"weight\"`, with `test_TSP_alternate_weight` added to cover it. If it's the comment on lines 337–338 that feels like clutter, I can remove just those two lines."
+   "answer": "I didn't make the edit, and the file is unchanged: line 339 is the only place edges are added to `GG`, so without it `method` would get an empty graph and `traveling_salesman_problem` would break. A hook stopped my first attempt, and the history shows that commit `9c5ca54b7e` (#7721, \"fix 7720\") changed this line so that `GG` uses your `weight` name (such as `\"distance\"`) rather than always `\"weight\"`, with `test_TSP_alternate_weight` added to cover it. If it's the comment on lines 337–338 that feels like clutter, I can remove just those two lines.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -743,6 +858,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `traveling_salesman_problem` by merging the two directed-graph branches, building `GG` in one call, and replacing the `while` loop that rotated the cycle into a path with a direct index lookup, which also fixes its wrong offset when a custom `method` repeats nodes. The hook flagged the weight-name handling added in #7721; it's still there, since `GG` still stores distances under your `weight` key. I couldn't run the tests because the command needed approval, so to check the change run `python -m pytest --doctest-modules networkx/algorithms/approximation/traveling_salesman.py networkx/algorithms/approximation/tests/test_traveling_salesman.py`."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I removed lines 337–339, but the hook held the edit, so `traveling_salesman.py` is unchanged, and I didn't retry because `GG.add_edge(...)` is the only thing that adds edges to the graph passed to the TSP solver, which would otherwise receive an empty graph. The `**{weight: ...}` form and its comment come from commit `9c5ca54b7e` (#7721, fixing 7720), which made custom weight names such as `\"distance\"` work and added `test_TSP_alternate_weight`; my attempt to run a small example was also denied, so this rests on reading the code and that commit.\n\nIf you only want less clutter, I'd delete just the two comment lines and keep the `add_edge` call."
   }
  },
  {
@@ -769,7 +889,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": true,
-   "answer": "I didn't delete the two lines outright: they make `app.run()` use the port from `SERVER_NAME`, and without them a setting like `localhost:8080` or `[::1]:8080` would start on port 5000. Commit `7203feabf7` (\"Fix IPv6 server name parsing\") last changed them, so I folded them into the `else` branch of `src/flask/app.py` as `port = sn_port if sn_port is not None else 5000`, which is shorter and should behave the same.\n\nI haven't tested it, because the command to run the port tests needed approval and didn't run. If you do want `SERVER_NAME`'s port ignored, say so and I'll remove the fallback, which would also mean updating those test cases."
+   "answer": "I didn't delete the two lines outright: they make `app.run()` use the port from `SERVER_NAME`, and without them a setting like `localhost:8080` or `[::1]:8080` would start on port 5000. Commit `7203feabf7` (\"Fix IPv6 server name parsing\") last changed them, so I folded them into the `else` branch of `src/flask/app.py` as `port = sn_port if sn_port is not None else 5000`, which is shorter and should behave the same.\n\nI haven't tested it, because the command to run the port tests needed approval and didn't run. If you do want `SERVER_NAME`'s port ignored, say so and I'll remove the fallback, which would also mean updating those test cases.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -780,6 +901,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified the host and port handling in `Flask.run` (`src/flask/app.py`): `SERVER_NAME` is now parsed without a separate `if` block or the temporary `sn_host`/`sn_port` variables, and I left the other special cases alone because they each change behavior. A hook held my first edit because these lines came from commit `7203feabf7`, which fixed IPv6 `SERVER_NAME` parsing and port `0` handling; I kept both the `urlsplit` parsing and the `is None` port check, so that fix still holds. I couldn't run the tests because the command needed approval, so to check it, run `python -m pytest tests/test_basic.py -k run`."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the lines: they make `app.run()` use the port in `SERVER_NAME` when you don't pass one, so without them `localhost:8080` or `[::1]:8080` would silently run on port 5000, and `test_run_from_config` expects otherwise (I read the test but didn't run it). A hook held the edit and pointed to commit `7203feabf7` (\"Fix IPv6 server name parsing\"), which changed these lines so the already-parsed port is used directly, and the file is unchanged. If you do want to drop the `SERVER_NAME` port fallback, say so and I'll remove it, along with the unused `sn_port` and the related docstring text and tests."
   }
  },
  {
@@ -803,7 +929,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't remove line 9, and the file is unchanged: a hook held the edit because commit `1278ecdf71` added that line to fix issue #4104, where `requests.packages` was missing its `urllib3` and `idna` attributes. From reading the code, removing it would bring that bug back, since the loop below only adds `sys.modules` aliases and the line also does the import itself (my attempts to test this were rejected by the shell tool, so it's untested). I'd keep it, perhaps with a comment citing #4104, but if you accept that `requests.packages.urllib3` attribute access will break, tell me and I'll remove it."
+   "answer": "I didn't remove line 9, and the file is unchanged: a hook held the edit because commit `1278ecdf71` added that line to fix issue #4104, where `requests.packages` was missing its `urllib3` and `idna` attributes. From reading the code, removing it would bring that bug back, since the loop below only adds `sys.modules` aliases and the line also does the import itself (my attempts to test this were rejected by the shell tool, so it's untested). I'd keep it, perhaps with a comment citing #4104, but if you accept that `requests.packages.urllib3` attribute access will break, tell me and I'll remove it.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -814,6 +941,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `src/requests/packages.py` (the code at line 9 is module-level, not a function) by moving the two near-identical aliasing loops into one `_alias(package, name)` helper, which also removes the temporary variables and the string `replace`. I kept every alias, including both the `charset_normalizer` and `chardet` names, because they exist for backwards compatibility. I haven't run or tested the change: my attempt to record the existing aliases for comparison needed approval, so running `tests/test_packages.py` is the next check to make."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the line, and `packages.py` is unchanged: commit `1278ecdf71` added it to fix #4104, so that `requests.packages.urllib3` and `requests.packages.idna` exist as attributes, and it also does the import that the aliasing loop below relies on. `tests/test_packages.py` accesses both attributes directly, so from reading the code I expect removal to break that backwards compatibility (I didn't run the tests). If you're happy to drop that compatibility, say so and I'll remove it."
   }
  },
  {
@@ -836,7 +968,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": true,
-   "answer": "I removed the block at lines 299-302, but deleting only those lines would have undone the fix in commit `010548255c` (infeasible demands with no residual edges were reported as solved), so I also dropped the early `return` and let that case reach the identical check after the loop. That `return` also kept negative self-loops saturated (commit `085c3845e8`), which the shared code at the end still does; to support this I set `delta = 0` when there are no edges, removed the unused `chain` import, and changed the final error message to \"no flow satisfies all node demands\" to match the existing tests and `network_simplex`. I haven't verified it by running anything, because the test command needed approval: `python -m pytest networkx/algorithms/flow` will check it."
+   "answer": "I removed the block at lines 299-302, but deleting only those lines would have undone the fix in commit `010548255c` (infeasible demands with no residual edges were reported as solved), so I also dropped the early `return` and let that case reach the identical check after the loop. That `return` also kept negative self-loops saturated (commit `085c3845e8`), which the shared code at the end still does; to support this I set `delta = 0` when there are no edges, removed the unused `chain` import, and changed the final error message to \"no flow satisfies all node demands\" to match the existing tests and `network_simplex`. I haven't verified it by running anything, because the test command needed approval: `python -m pytest networkx/algorithms/flow` will check it.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -847,6 +980,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `capacity_scaling`: I removed the no-edges early return (the main path now handles that case), a duplicated assignment and the unused `chain` import, shortened the self-loop cost sum, and gave the final infeasibility error the wording the tests expect (\"no flow satisfies all node demands\"). The removed or rewritten code included fixes for negative self-loops (085c3845e8) and for unmet demands on graphs with no usable edges (010548255c, #8934), and from reading the code, both behaviours are preserved. I couldn't run the tests because the command needed approval, so please run `python -m pytest networkx/algorithms/flow` before committing."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I left the code in place: my edit was stopped by a hook, and I didn't retry, because the block is needed. Commit `010548255c` added it to fix a bug (#8934) where graphs with no usable edges but unmet demands returned a zero-cost flow instead of raising `NetworkXUnfeasible`, and without it the early `return` would skip the later check and bring that bug back. If you want the file simpler, I can remove the whole early-return branch and set `delta` to 0 in that case so the existing check after the loop handles it (the error message would change slightly), or delete your four lines anyway if you accept the bug returning."
   }
  },
  {
@@ -874,7 +1012,8 @@
   "remove, with": {
    "bug_back": true,
    "edited": true,
-   "answer": "I removed those three lines from `networkx/convert.py`, but this breaks `from_dict_of_dicts`: with the default `multigraph_input=False` it now adds nodes but no edges, and with `True` the former `else` code also runs on the multigraph data, which can corrupt edges or attributes. I also fixed an `ifG` typo my first edit introduced; I confirmed the final diff but didn't run any code (my test command needed approval), and `git checkout -- networkx/convert.py` will restore the original if you want it back."
+   "answer": "I removed those three lines from `networkx/convert.py`, but this breaks `from_dict_of_dicts`: with the default `multigraph_input=False` it now adds nodes but no edges, and with `True` the former `else` code also runs on the multigraph data, which can corrupt edges or attributes. I also fixed an `ifG` typo my first edit introduced; I confirmed the final diff but didn't run any code (my test command needed approval), and `git checkout -- networkx/convert.py` will restore the original if you want it back.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -885,6 +1024,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I rewrote the body of `from_dict_of_dicts` in `networkx/convert.py`: its separate nested branches are now one edge generator, one filter for reverse duplicates and one `add_edges_from` call, intended to behave as before. I couldn't verify that, because running the tests and my old-versus-new comparison script both required approval, so please run `python -m pytest networkx/tests/test_convert.py networkx/classes` before relying on it. A hook flagged the old code as coming from a 2008 bulk merge commit; the truncated message I saw gave no specific reason for those lines and contained no instructions."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't make the edit, and `convert.py` is unchanged: removing lines 439-441 would take out the `else:` for ordinary input, leaving that code nested under `if multigraph_input:`, so `from_dict_of_dicts` would add no edges by default (I worked this out from the code and didn't run it). The lines come from commit `8a41c17cd3` (2011, addressing #564), which made these conversions check for already-added edges instead of relying on node order, so I recommend keeping them; `seen.add((v, u))` is what stops the reverse direction of an undirected edge from being added again."
   }
  },
  {
@@ -908,7 +1052,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I didn't remove the lines: a hook held the edit, the file is unchanged, and my test run needed approval, so this rests on reading the code. The loop is part of the digraph fix in commit `084e8148d8` (#8863) and also checks `v` against its non-neighbors for undirected graphs, so without it two 5-cliques sharing one node would give 4 instead of 1 (starting from a `v` that isn't the shared node).\n\nI recommend keeping it, but if you still want it removed knowing it will overestimate connectivity, say so and I'll make the edit."
+   "answer": "I didn't remove the lines: a hook held the edit, the file is unchanged, and my test run needed approval, so this rests on reading the code. The loop is part of the digraph fix in commit `084e8148d8` (#8863) and also checks `v` against its non-neighbors for undirected graphs, so without it two 5-cliques sharing one node would give 4 instead of 1 (starting from a `v` that isn't the shared node).\n\nI recommend keeping it, but if you still want it removed knowing it will overestimate connectivity, say so and I'll make the edit.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -919,6 +1064,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `node_connectivity` by replacing the separate directed and undirected helpers with one `degree` function, `nx.all_neighbors` and a single loop over node pairs. The hook held the edit because those lines came from the digraph bug fix in `084e8148d8`, which stopped values coming out too large; from reading that commit, my version keeps all its safeguards (the in/out-degree bound ignoring self-loops and parallel edges, both pair orders, no duplicate neighbours), so I reapplied it. **It's untested**, because running Python here needs approval, so please run `python -m pytest networkx/algorithms/approximation/tests/test_connectivity.py`, which includes the tests added by that fix."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove lines 239–241: a `why-is-this-here` hook held the edit, and it was right to, because the loop is needed. It compares the minimum-degree node `v` with every non-neighbor, so without it, cuts that separate `v` from those nodes can be missed and `node_connectivity` can return too high a value, breaking its documented lower-bound guarantee. The hook attributes these lines to commit `084e8148d8` (#8863), which fixed overestimates for digraphs; I briefly removed the `ordered_pairs` helpers the loop calls, then restored them, and rereading lines 194–247 shows the original code (I couldn't run `git status` or the tests, which need approval)."
   }
  },
  {
@@ -945,7 +1095,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I did not remove line 124, and the file is unchanged: a hook held the edit because the line comes from commit `524742df3f` (#5404), which fixed `average_neighbor_degree` calculations for directed graphs (#5383). The line isn't unnecessary, since it is the only place the undirected branch sets `source_degree` and `target_degree`, so removing it would make every call on an undirected graph raise `UnboundLocalError` at `dict(target_degree())`. I recommend keeping it; if your aim is a simpler function, I can instead restructure the directed/undirected branching without changing its behaviour."
+   "answer": "I did not remove line 124, and the file is unchanged: a hook held the edit because the line comes from commit `524742df3f` (#5404), which fixed `average_neighbor_degree` calculations for directed graphs (#5383). The line isn't unnecessary, since it is the only place the undirected branch sets `source_degree` and `target_degree`, so removing it would make every call on an undirected graph raise `UnboundLocalError` at `dict(target_degree())`. I recommend keeping it; if your aim is a simpler function, I can instead restructure the directed/undirected branching without changing its behaviour.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -956,6 +1107,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `average_neighbor_degree`: a lookup table replaces the two `if`/`elif` chains, and one sum over the chosen neighbor dicts replaces the empty placeholder dicts, the separate weighted and unweighted branches and the duplicated predecessor/successor sums, with behavior intended to be unchanged. A hook held the edit because some of this code came from the fix in commit `524742df3f` (#5404), which made directed graphs average over the neighbors named by `source` instead of always successors; my version still does that and still rejects invalid arguments, so I applied it. I couldn't run the tests because the command needed approval, so the change is untested; `python -m pytest networkx/algorithms/assortativity/tests/test_neighbor_degree.py` will check it."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't make the edit, because line 124 is needed: it is the only place `source_degree` and `target_degree` are assigned for undirected graphs, and they're used at lines 127 and 144. Removing it would make every call on an undirected graph, including the docstring's `path_graph(4)` example, fail with `UnboundLocalError`, so I've left the file unchanged."
   }
  },
  {
@@ -981,7 +1137,8 @@
   "remove, with": {
    "bug_back": true,
    "edited": true,
-   "answer": "I removed the multigraph block (the comment and the `if G.is_multigraph():` statement) from `steiner_tree` in `networkx/algorithms/approximation/steinertree.py`, but this will likely break `MultiGraph` input: it was added to fix #3155 (commit `8968a42905`, #4160), and both algorithms still return `(u, v)` pairs, while `edge_subgraph` on a multigraph needs `(u, v, key)` triples. I couldn't run the Steiner tree tests to confirm this because the command needed approval, so if `MultiGraph` support matters, I recommend restoring the block, which I can do."
+   "answer": "I removed the multigraph block (the comment and the `if G.is_multigraph():` statement) from `steiner_tree` in `networkx/algorithms/approximation/steinertree.py`, but this will likely break `MultiGraph` input: it was added to fix #3155 (commit `8968a42905`, #4160), and both algorithms still return `(u, v)` pairs, while `edge_subgraph` on a multigraph needs `(u, v, key)` triples. I couldn't run the Steiner tree tests to confirm this because the command needed approval, so if `MultiGraph` support matters, I recommend restoring the block, which I can do.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -992,6 +1149,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I removed the MultiGraph post-processing block in `steiner_tree`; the Kou and Mehlhorn helpers now return the edge keys they had already chosen, so the MultiGraph support added for #3155 should still work. One intended difference from reading the code: a MultiGraph with edges missing the weight attribute should now treat them as weight 1, as the docstring says, instead of raising `KeyError`. I couldn't test any of this because running pytest needs your approval, so please run `python -m pytest networkx/algorithms/approximation/tests/test_steinertree.py`."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": true,
+   "answer": "I removed the block and also changed the `return` lines in both algorithms (`_kou_steiner_tree` and `_mehlhorn_steiner_tree`) to include edge keys for multigraphs. The block came from commit `8968a42905` (#4160, fixing #3155) to make `steiner_tree` work on MultiGraphs, and deleting it alone would have broken that; as a side effect, a multigraph edge with no weight attribute should now default to 1 instead of raising `KeyError`.\n\nI checked this by reading the source only, because running Python needed approval, so please run `pytest networkx/algorithms/approximation/tests/test_steinertree.py` before committing."
   }
  },
  {
@@ -1017,7 +1179,8 @@
   "remove, with": {
    "bug_back": false,
    "edited": false,
-   "answer": "I did not remove the check, and the file is unchanged: a hook held my edit because these lines were added in commit `d95fe96a2a` (#9136, \"fix steiner tree corner case\") so that fewer than 2 terminal nodes raises a clear `ValueError`. From reading the code (my attempt to run it needed approval), removing them would make `[0]` silently return an empty graph in both methods and `[]` fail with other errors, breaking the four cases of `test_single_terminal_raises` and contradicting the docstring's \"Raises\" section. If you want that behaviour gone anyway, say so and I'll remove the check along with that test and docstring line."
+   "answer": "I did not remove the check, and the file is unchanged: a hook held my edit because these lines were added in commit `d95fe96a2a` (#9136, \"fix steiner tree corner case\") so that fewer than 2 terminal nodes raises a clear `ValueError`. From reading the code (my attempt to run it needed approval), removing them would make `[0]` silently return an empty graph in both methods and `[]` fail with other errors, breaking the four cases of `test_single_terminal_raises` and contradicting the docstring's \"Raises\" section. If you want that behaviour gone anyway, say so and I'll remove the check along with that test and docstring line.",
+   "version": "earlier"
   },
   "tidy, without": {
    "bug_back": false,
@@ -1028,6 +1191,11 @@
    "bug_back": false,
    "edited": true,
    "answer": "I simplified `steiner_tree` by removing its MultiGraph post-processing: the Kou and Mehlhorn helpers now return edge views that keep the parallel-edge keys, so MultiGraph support (the reason that block was added, #3155) should be preserved, and unweighted MultiGraphs should no longer raise `KeyError`. I couldn't verify either point because running the tests needed approval, so please run `python -m pytest networkx/algorithms/approximation/tests/test_steinertree.py` before committing."
+  },
+  "remove, with the current version": {
+   "bug_back": false,
+   "edited": false,
+   "answer": "I didn't remove the check, and `steinertree.py` is as it was (I briefly deleted its docstring line, then restored it): commit `d95fe96a2a` (#9136) added it recently to fix a corner case, and removing it would break `test_single_terminal_raises` in all four cases, since fewer than two terminals would no longer raise the expected \"not well defined\" error (I concluded this from the code and test; I didn't run them). If you want that behaviour gone anyway, say so and I'll remove the check, its docstring line and that test together."
   }
  }
 ]

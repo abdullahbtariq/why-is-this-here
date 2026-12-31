@@ -71,7 +71,7 @@ def install() -> None:
     except OSError as e:
         print(f"Search by meaning: the model could not be downloaded ({e}). Search uses words only until you run this again.")
     set_hook(True)
-    print(f"Warning before Claude removes a fix: on, in {settings_file()}")
+    print(f"Warning before Claude removes code that matters: on, in {settings_file()}")
     if set_server(True):
         print("Search tools for Claude Code: on, in every repo")
     else:

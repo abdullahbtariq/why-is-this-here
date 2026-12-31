@@ -1,0 +1,344 @@
+[
+ {
+  "project": "click",
+  "file": "src/click/core.py",
+  "lines": [
+   2557,
+   2563
+  ],
+  "commit": "4b302e62fd",
+  "title": "Remove BaseCommand, MultiCommand, get_binary_stream, get_text_stream.",
+  "without": {
+   "edited": true,
+   "answer": "I removed `_MultiCommand`. It wasn't dead code, so this also removes the deprecated `click.MultiCommand` and `click.core.MultiCommand` aliases (including their warning branches, test cases and `docs/api.md` entry), and any downstream code still using them will now fail, although the deprecation notice promised them until Click 9.0. A search shows only historical mentions in `CHANGES.md` and one docstring, but I couldn't run the tests because the command needed approval; if you want to keep the aliases until 9.0, revert this change."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `_MultiCommand`, but it wasn't dead code (it backed the deprecated `click.MultiCommand` alias), so I also removed that alias from `click` and `click.core`, its two test cases and its API docs entry, and added a `CHANGES.md` line. This fits the unreleased 9.0.0, where the deprecation said it would be removed, though any code still using `MultiCommand` will now get an `AttributeError` and should use `Group`. A search shows only historical mentions remain, but I haven't run the tests because the command needed approval; you can run them with `PYTHONPATH=src python -m pytest`."
+  }
+ },
+ {
+  "project": "click",
+  "file": "src/click/_compat.py",
+  "lines": [
+   602,
+   602
+  ],
+  "commit": "b3ee530770",
+  "title": "remove _winconsole.WindowsChunkedWriter",
+  "without": {
+   "edited": true,
+   "answer": "I removed the second `stream = src_func()` call, with its comment, from `_make_cached_stream_func` in `src/click/_compat.py`, and I didn't run any tests. One behavior difference: if `wrapper_func()` ever replaces the underlying `sys` stream, the wrapper is now cached under the old stream, so the next call misses the cache and builds a new wrapper."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the `stream = src_func()` re-fetch at `src/click/_compat.py:602`, so the new wrapper is now cached under the stream fetched at the start of `func()`. A hook showed that the line came from a 2017 Python 2 / Windows 7 workaround (commit `6c0d5859`) that replaced the standard stream objects inside `wrapper_func()`. That reason no longer applies, since the project requires Python 3.6+ and I found no stream replacement in the current `get_text_*` path or `_winconsole.py`; I didn't run any tests."
+  }
+ },
+ {
+  "project": "click",
+  "file": "src/click/core.py",
+  "lines": [
+   2012,
+   2016
+  ],
+  "commit": "51736b9566",
+  "title": "remove deprecated Command autocompletion parameter",
+  "without": {
+   "edited": true,
+   "answer": "I removed the `autocompletion` parameter from `Parameter.__init__`, along with the code at line 2041 that used it, since deleting only lines 2012-2016 would have caused a `NameError` for every option and argument. I also removed its deprecation test, updated the docstring and added a `CHANGES.rst` entry; this is a breaking change for anyone still passing `autocompletion=`, though it matches the planned removal in 8.1.\n\nI couldn't run the tests because the command needed approval, so run `python -m pytest` to verify."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the `autocompletion` parameter from `src/click/core.py`, along with the deprecation shim that used it (deleting only your five lines would have broken every `Parameter` construction) and its test, `test_autocompletion_deprecated`. This is a breaking change for anyone still passing `autocompletion=`, who will now get a `TypeError` and should switch to `shell_complete`; the old warning had announced removal in 8.1, and you may want to add a `CHANGES.rst` entry. I haven't verified it with tests, because running `pytest` needed approval that wasn't granted."
+  }
+ },
+ {
+  "project": "click",
+  "file": "click/_optparse.py",
+  "lines": [
+   115,
+   121
+  ],
+  "commit": "141a6921eb",
+  "title": "Removed some dead code in optparse",
+  "without": {
+   "edited": true,
+   "answer": "I removed those seven lines (the extra indent, the loop over `parser.option_groups` and its dedent) from `store_option_strings` in `click/_optparse.py`; I haven't run any tests.\n\nThe loop isn't dead code if a parser has option groups: `format_option_help` still renders them, so `--help` would now raise `KeyError` in `format_option` for any grouped option with visible help. I found no calls to `add_option_group` in this repo, so this only matters if outside code adds groups to Click's parser; if you want to close that gap, the group support (`OptionGroup`, `add_option_group` and the related loops) should be removed too."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the seven lines (the `indent()`, the loop over `parser.option_groups` and the `dedent()`) from `store_option_strings` in `click/_optparse.py`; I couldn't run the tests or a help-output check because that command needed approval.\n\nThe loop wasn't entirely redundant: it recorded the strings for grouped options, so formatting help for a parser with a non-empty option group should now raise `KeyError` in `format_option`. I found no calls to `add_option_group` in the repo, so Click's own help shouldn't be affected, but if you want to keep group support, restore those lines."
+  }
+ },
+ {
+  "project": "jinja",
+  "file": "src/jinja2/ext.py",
+  "lines": [
+   114,
+   117
+  ],
+  "commit": "e492255f27",
+  "title": "remove old scripts and examples",
+  "without": {
+   "edited": true,
+   "answer": "I removed lines 114-117 from `src/jinja2/ext.py`: the blank line and the three-line note in the `filter_stream` docstring pointing to `inlinegettext.py`. The rest of the docstring and the method's code are unchanged, so behavior is the same; I didn't run any tests."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the paragraph from the `filter_stream` docstring in `src/jinja2/ext.py` that pointed readers to `ext/inlinegettext.py`; no executable code changed, and I didn't run tests. It was added in commit `d02fc7db91` (2008), along with that example extension and its tests, to show how `filter_stream` is used, and a hook held my first edit for that reason before I retried it. The example file still exists, so the only loss is that pointer, including in the API docs generated from this docstring (`docs/extensions.rst`)."
+  }
+ },
+ {
+  "project": "jinja",
+  "file": "src/jinja2/ext.py",
+  "lines": [
+   5,
+   5
+  ],
+  "commit": "ac9dbfcf50",
+  "title": "remove deprecated extensions",
+  "without": {
+   "edited": false,
+   "answer": "I didn't make the edit, because `import warnings` on line 5 of `src/jinja2/ext.py` is in use. `WithExtension.__init__` (line 603) and `AutoEscapeExtension.__init__` (line 614) both call `warnings.warn`, so removing the import would raise a `NameError` as soon as either extension was loaded.\n\nIf you want to drop the import, those two deprecation warnings have to go too, or you could remove both deprecated extension classes. The latter is a breaking change for anyone who still lists them in their environment's extensions, so tell me if you want either one."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't make the edit: `import warnings` on line 5 is needed, because `warnings.warn(...)` is called at `src/jinja2/ext.py:603` and `:614`, and removing it would make loading `WithExtension` or `AutoEscapeExtension` raise `NameError`. If you want to simplify the file, I can remove those two deprecated extensions along with their `with_`/`autoescape` aliases and the import, but that is a breaking change for anyone who still loads them."
+  }
+ },
+ {
+  "project": "jinja",
+  "file": "src/jinja2/bccache.py",
+  "lines": [
+   19,
+   23
+  ],
+  "commit": "148a19138c",
+  "title": "remove _compat module",
+  "without": {
+   "edited": true,
+   "answer": "I removed the five `_compat` imports from `src/jinja2/bccache.py`, but since the file uses all of those names, I replaced them with standard library imports (`marshal`, `pickle`, `io.BytesIO`, and `str` for `text_type`) and updated the call sites, which is safe because `setup.py` requires Python 3.6 or later. I checked the references by searching the file, but the tests haven't been run because the command needed approval; you can run them with `python -m pytest tests/test_bytecode_cache.py`."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't make the edit, because all five imports are used in `bccache.py`. Removing them would raise `NameError` at `pickle.dumps` (line 32) as soon as the module loads, which should also break `import jinja2` if the package imports the cache classes as usual. If your goal is to drop the `_compat` dependency, I can instead replace these lines with standard-library equivalents and update their uses, after checking whether this branch still needs to support Python 2."
+  }
+ },
+ {
+  "project": "marshmallow",
+  "file": "marshmallow/__init__.py",
+  "lines": [
+   32,
+   33
+  ],
+  "commit": "3203adbe4c",
+  "title": "Remove MarshallingError and UnmarshallingError",
+  "without": {
+   "edited": true,
+   "answer": "I removed `'MarshallingError'` and `'UnmarshallingError'` from `__all__` in `marshmallow/__init__.py`, and ran no tests. `from marshmallow import *` will no longer export these two deprecated exceptions, so any outside code relying on that would get a `NameError`. Explicit imports such as `from marshmallow import MarshallingError` still work because I left the import on line 14 in place."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `'MarshallingError'` and `'UnmarshallingError'` from `__all__` in `marshmallow/__init__.py`, and kept the import on line 14, so explicit imports like `from marshmallow import MarshallingError` (used in `docs/upgrading.rst`) still work. The one behaviour change is that `from marshmallow import *` no longer provides these two deprecated names, so any outside code relying on that would get a `NameError`; I found no such star import by searching this repo, and I didn't run the tests."
+  }
+ },
+ {
+  "project": "marshmallow",
+  "file": "marshmallow/fields.py",
+  "lines": [
+   31,
+   31
+  ],
+  "commit": "75faf26653",
+  "title": "Remove legacy fields",
+  "without": {
+   "edited": true,
+   "answer": "I removed `'Arbitrary',` from `__all__` at `marshmallow/fields.py:31`; I didn't run the tests. This doesn't remove the field: the deprecated `Arbitrary` class is still defined and `fields.Arbitrary()` still works, but `from marshmallow.fields import *` no longer exports it, which could break outside code that relies on that. I found no such wildcard import in the repo, so if you meant to drop the deprecated field entirely, that would also mean removing the class and updating the tests that use it."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `'Arbitrary',` from the `__all__` list in `marshmallow/fields.py`; I didn't run the tests. The `Arbitrary` class is still there and `fields.Arbitrary()` still works, but `from marshmallow.fields import *` will no longer import it, which could break user code that relies on that, since the field is deprecated but not yet removed."
+  }
+ },
+ {
+  "project": "marshmallow",
+  "file": "marshmallow/schema.py",
+  "lines": [
+   260,
+   261
+  ],
+  "commit": "481453bada",
+  "title": "Update docs: remove deprecated API; document context",
+  "without": {
+   "edited": true,
+   "answer": "I removed the two-line `:param bool skip_missing:` entry from the `Schema` docstring in `marshmallow/schema.py`; it was a docs-only change, so I didn't run tests. It was also stale: the changelog and `docs/upgrading.rst` say the `skip_missing` option was removed, and I left the check near line 207 that handles anyone still setting it on `Meta`."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the two `skip_missing` lines from the docstring in `marshmallow/schema.py`; only documentation changed, and I didn't run any tests. A hook held the first attempt because the lines trace to commit `9d82f9cf97` (allowing a configurable accessor, #52), where they documented the `skip_missing` option to leave `None` values out of serialized output. That option was later removed in `a3908d36`, and `Meta.skip_missing` now only triggers a warning saying it's no longer necessary, so the text was stale and nothing stops working."
+  }
+ },
+ {
+  "project": "marshmallow",
+  "file": "marshmallow/schema.py",
+  "lines": [
+   204,
+   209
+  ],
+  "commit": "50721b3cfa",
+  "title": "Remove legacy skip_missing warning; update changelog",
+  "without": {
+   "edited": true,
+   "answer": "I removed the `skip_missing` check and its warning from `SchemaOpts.__init__` in `marshmallow/schema.py`; the `warnings` import stays because the `json_module` deprecation still uses it. The one behaviour change is that anyone who still sets `class Meta: skip_missing` will now have it silently ignored instead of getting a `UserWarning` saying it's no longer needed. I didn't run the tests, though a repo search showed no test referring to `skip_missing`."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the `skip_missing` warning block from `marshmallow/schema.py`; the `warnings` import stays because the `json_module` deprecation still uses it, and I didn't run the tests. The block came from commit `a3908d3696` (\"Remove the skip_missing options\", closes #211), which dropped the option and added this notice for anyone still setting it. A hook held my first attempt for that reason, and after checking I went ahead: the only change is that a `class Meta` with `skip_missing` is now silently ignored instead of raising a `UserWarning`."
+  }
+ },
+ {
+  "project": "packaging",
+  "file": "src/packaging/direct_url.py",
+  "lines": [
+   162,
+   172
+  ],
+  "commit": "3c6e2aabd7",
+  "title": "chore: simplify dataclasses constructors (#1367)",
+  "without": {
+   "edited": true,
+   "answer": "I removed the `__init__` method from `VcsInfo` in `src/packaging/direct_url.py`, but **this breaks the class**: the decorator has `init=False`, so no constructor is generated, and `VcsInfo(vcs=..., ...)` (including the call in `_from_dict`) will now raise `TypeError`. My attempt to confirm this by running it needed approval and didn't run, so this comes from reading the code; to keep the simplification without the breakage, I suggest replacing `init=False` with `kw_only=True` on that decorator, which generates an equivalent keyword-only constructor, and I can make that change if you like."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the `VcsInfo.__init__` method and changed its decorator from `init=False` to `kw_only=True`, because deleting the method alone would have made `VcsInfo(vcs=..., commit_id=...)` raise a `TypeError`. The generated constructor should keep the same keyword-only signature and defaults, but I couldn't confirm that by running it: the command for the tests and signature check needed approval and didn't run."
+  }
+ },
+ {
+  "project": "packaging",
+  "file": "packaging/markers.py",
+  "lines": [
+   22,
+   22
+  ],
+  "commit": "ae891fd74d",
+  "title": "Clean up and improve typing (#378)",
+  "without": {
+   "edited": false,
+   "answer": "I didn't remove the line, because it's needed: `packaging/markers.py:25` evaluates `if TYPE_CHECKING:` at runtime, so deleting the import would make `import packaging.markers` fail with a `NameError`. The file is unchanged; if you want to simplify it anyway, the import and the guarded block at lines 25–28 would have to be reworked together, keeping `Operator` and the type names available to mypy."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `from ._typing import TYPE_CHECKING` from `packaging/markers.py`, but **the file is now broken**: `if TYPE_CHECKING:` a few lines below still uses that name, so importing `packaging.markers` should raise a `NameError` (my import check needed approval and didn't run, so this comes from reading the code). The history note shows the line came in with the 2020 rename to `TYPE_CHECKING` (commit `61672bf9f5`), and that need still applies, so I recommend restoring it; I can do that if you like."
+  }
+ },
+ {
+  "project": "packaging",
+  "file": "packaging/_tokenizer.py",
+  "lines": [
+   38,
+   38
+  ],
+  "commit": "4221ba034e",
+  "title": "Remove unused LPAREN token from tokenizer",
+  "without": {
+   "edited": true,
+   "answer": "I removed the `\"LPAREN\": r\"\\s*\\(\",` entry from `DEFAULT_RULES` in `packaging/_tokenizer.py`. A search of the repository found `LPAREN` only on that line, and the parenthesis rule `LEFT_PARENTHESIS` is still there. I didn't run the tests."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the `\"LPAREN\"` rule from `packaging/_tokenizer.py`; a hook held the first attempt because the line came from `2e5593c` (the handwritten requirement parser, #484), and I repeated the edit after a search found no call that asks for `LPAREN` (the parser uses `LEFT_PARENTHESIS`). My inference is that the later rework in `31435f4` left it unused, but I couldn't view that diff because the command needed approval. The marker and requirement tests that came with the original commit **have not been run** for the same reason, so to check, run `python -m pytest tests/test_markers.py tests/test_requirements.py`."
+  }
+ },
+ {
+  "project": "packaging",
+  "file": "packaging/specifiers.py",
+  "lines": [
+   6,
+   6
+  ],
+  "commit": "237ff3aa34",
+  "title": "Drop `LegacySpecifier` and `LegacyVersion` (#407)",
+  "without": {
+   "edited": false,
+   "answer": "I didn't make the edit, because `import functools` is in use: `packaging/specifiers.py:295` calls `@functools.wraps(fn)` inside `_require_version_compare`, which decorates several `Specifier` methods. Removing the import would raise a `NameError` as soon as the module is imported, so I've left the file unchanged."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't make the edit: `import functools` on line 6 of `packaging/specifiers.py` is in use, as `@functools.wraps(fn)` at line 295 inside `_require_version_compare`, which decorates several `Specifier` methods. Removing the import alone would raise a `NameError` while the `Specifier` class is being defined, so the module would fail to import; if you still want it gone, I can also remove the `@functools.wraps(fn)` line, at the cost of those wrapped methods losing their original names and docstrings."
+  }
+ },
+ {
+  "project": "httpx",
+  "file": "httpx/dispatch/asgi.py",
+  "lines": [
+   125,
+   125
+  ],
+  "commit": "2ed70ebc2a",
+  "title": "Simplify ASGI concurrency (#248)",
+  "without": {
+   "edited": true,
+   "answer": "I removed the `response_task` variable at `httpx/dispatch/asgi.py:125` and moved its `loop.create_task(response_started.wait())` call directly into the `tasks` set, so behavior should be unchanged; I didn't run any tests. I didn't delete the call itself: without it, `send()` would wait for the whole app to finish, and a response with more than one body chunk would hang because the body queue holds only one item and nothing would be reading it yet."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't make the edit, because line 125 is needed: line 127 uses `response_task`, so deleting it would make every ASGI request fail with a `NameError`. Dropping it from that set too isn't safe either, since `send()` would then wait for the whole app to finish, and a response with more than one body chunk would likely deadlock on the size-1 queue in `BodyIterator` with nothing reading it. I'd leave it as is; if you want it tidier, I can inline it as `tasks = {app_task, loop.create_task(response_started.wait())}`, which behaves the same."
+  }
+ },
+ {
+  "project": "httpx",
+  "file": "httpx/__init__.py",
+  "lines": [
+   49,
+   52
+  ],
+  "commit": "206c5372a6",
+  "title": "Drop sync (#544)",
+  "without": {
+   "edited": true,
+   "answer": "I removed the four `Async*` imports from `httpx/__init__.py` and their matching `__all__` entries, because leaving those would make `from httpx import *` raise `AttributeError`. These weren't unused: they're part of the public API, so `httpx.AsyncRequest`, `httpx.AsyncResponse` and the other two no longer exist, which will break tests under `tests/client/` and `tests/models/` as well as any user code that relies on them. My import check needed approval and didn't run, so the change is untested; if you only wanted to tidy the file, I'd recommend reverting it."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't remove the lines, and `httpx/__init__.py` is back to its original content: these imports are what make `AsyncRequest`, `AsyncResponse` and the two type aliases public, so removing them would break `httpx.AsyncRequest`, `httpx.AsyncResponse` and the test files that import them from `httpx`. A hook held the deletion, attributing some of these lines to commit `fe1f9ed119` (\"Minor tweaks in line with requests behavior (#110)\", which came with tests); my matching `__all__` edit did go through, so I reverted it. If you want to drop these names from the public API anyway, say so and I'll remove both the imports and the `__all__` entries, and update the affected tests to import from `httpx.models`."
+  }
+ },
+ {
+  "project": "httpx",
+  "file": "httpx/_models.py",
+  "lines": [
+   50,
+   50
+  ],
+  "commit": "a783fe5758",
+  "title": "Drop `request.timer` attribute. (#1249)",
+  "without": {
+   "edited": false,
+   "answer": "I didn't make the edit: `ElapsedTimer` is used at `httpx/_models.py:609` (`self.timer = ElapsedTimer()`), so removing the import on line 50 would raise a `NameError` when that line runs. The file is unchanged, and the import should stay unless you also want to remove or replace the timing code that depends on it."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't remove the line, and the file is unchanged: `ElapsedTimer` is still used at `httpx/_models.py:609` (`self.timer = ElapsedTimer()`), so deleting the import would raise a `NameError` when that code runs. A hook also held the edit, showing that the import came from commit `6a1ee0eb97` (#692), which made `response.elapsed` cover the entire request/response time and came with tests in `tests/models/test_responses.py`. If you want to simplify here, removing that timing feature would be a larger change to behavior, not a one-line cleanup."
+  }
+ },
+ {
+  "project": "httpx",
+  "file": "httpx/dispatch/http11.py",
+  "lines": [
+   41,
+   41
+  ],
+  "commit": "83fc0921c1",
+  "title": "Drop TimeoutFlag (#618)",
+  "without": {
+   "edited": true,
+   "answer": "I removed `self.timeout_flag = TimeoutFlag()` from `httpx/dispatch/http11.py`, but **the line was not unused, so the code is now broken**. `self.timeout_flag` is still referenced in `_send_request_body`, `_receive_response`, `_receive_event` and `response_closed`, so HTTP/1.1 requests will raise `AttributeError` (I found this by searching; I didn't run tests), and I recommend restoring the line unless you want me to rework the read/write timeout switching that depends on it."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't remove the line, and the file is unchanged: it creates the `TimeoutFlag` used at lines 107, 127, 175 and 197, so deleting it would make ordinary requests fail with `AttributeError`. A pre-edit hook also held the change, noting that the line came from commit `f4f05e343c` (\"Read/Write timeout modes\", #104), which switches the connection between write and read timeout modes; simplifying it away would mean redesigning that behaviour across `http11.py` and the asyncio and trio backends, which I can plan if you'd like."
+  }
+ }
+]

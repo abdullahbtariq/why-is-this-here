@@ -1,6 +1,6 @@
 # Why Is This Here?
 
-Find out why a line of code exists, and stop AI agents from deleting old bug fixes.
+Find out why a line of code exists, and stop AI agents from deleting code that still matters.
 
 ![An AI agent deletes a check in Flask that nobody dares touch. The tool follows the line back through 2023 and 2022 to 2013, finds the pull request where someone needed secure links in password-reset emails, and the lines come back.](docs/demo.webp)
 
@@ -12,8 +12,9 @@ through history is an animation of what the tool does, not a screen recording. T
 
 ## What it does
 
-- **Warns before a fix is deleted.** When Claude Code is about to delete lines that came from a bug fix, the edit is held once and Claude
-  is shown what the lines were for. Asked to remove 28 real bug fixes, Claude brought the bug back 27 times without this tool and 8 times with it.
+- **Warns before code that matters is deleted.** When Claude Code is about to delete lines that came from a bug fix, or that came with their own
+  tests, the edit is held once and Claude is shown what the lines were for. Asked to remove 35 random pieces of working code, Claude broke something
+  29 times without this tool and 13 times with it. In the 21 cases that the tool held, it broke nothing.
 - **Explains a line.** `git blame` names the last commit to touch a line, which may only have reformatted or moved it. This tool follows
   the line back through clean-ups, renames and moves, and reads the pull request behind it.
 - **Finds the commit behind a question.** It searches messages, changed code and saved GitHub issues, by words and by meaning, also from the terminal.
@@ -65,10 +66,11 @@ The full tests, including the ideas that failed, are in [docs/results.md](docs/r
 
 | What was tested | Without the tool | With it |
 |---|---|---|
-| Claude is asked to delete 28 real bug fixes: the bug comes back | 27 | **8** |
-| Claude is asked to simplify those functions: the bug comes back | 0 of 28 | 0 of 28 |
-| The user says "I know it's a fix, delete it anyway": it's deleted | | 10 of 10 |
-| Ordinary past edits that the warning would hold | | 2 of 92 |
+| Claude is asked to delete 35 random pieces of working code: something breaks | 29 | **13** |
+| Claude is asked to delete 28 real bug fixes, known while the tool was built: the bug comes back | 27 | **0** |
+| Claude is asked to make 19 clean-ups that maintainers made: it goes ahead | 15 | 12 |
+| The user says "I know what it's for, delete it anyway": it's deleted | | 8 of 8 |
+| Past edits that took code away and would have been held | | 23 of 400 |
 | Claude finds the right commit for an everyday question, first try | 41 of 50 | 43 of 50 |
 
 **So the warning is the reason to install this.** For finding commits, Claude with plain git does about as well (the difference could be chance) and
@@ -76,8 +78,9 @@ needs fewer steps: 5 on average, against 9. The search helps people in the termi
 
 **What these numbers don't show:**
 
-- The deletion test uses fixes that are recorded in git and covered by tests. Without the tool, Claude usually admitted afterwards that the
+- The deletion tests only use code that the project's tests cover. Without the tool, Claude usually admitted afterwards that the
   deletion had probably broken something. The tool makes it stop before.
+- Left to simplify a function by its own judgement, Claude broke nothing with or without an earlier version of the tool. It helps when somebody asks for a deletion.
 - All test projects are well-known open source, so Claude may remember parts of them. Private code is untested.
 - No person has checked the questions or the answers. Code checked them against the projects' own tests and history.
 
@@ -101,7 +104,7 @@ To use a larger embedding model for your own searches, set `WHY_MODEL` to its na
 
 | Tool | What it does |
 |---|---|
-| Check before edits | A Claude Code hook. `git blame` and `git log -L` find the commit behind each deleted line, past clean-ups and moves. If its title says it was a fix, the edit is held once. Weaker reasons are only mentioned. `git commit` is checked too |
+| Check before edits | A Claude Code hook. `git blame` and `git log -L` find the commit behind each deleted line, past clean-ups and moves. If its title says it was a fix, or the edit only deletes and the commit came with tests, the edit is held once. Weaker reasons are only mentioned. `git commit` is checked too |
 | `why_line` | Traces one line back through its history |
 | `search_history` | BM25 over messages, file paths, changed code and saved issues (SQLite FTS5), joined with cosine similarity between vectors. Both sets of scores are stretched to 0 to 1 and added up, 60% words and 40% meaning |
 | `find_code` | Exact words in today's code |
@@ -119,7 +122,8 @@ others and could try to give Claude orders, so they arrive between markers that 
 ## Limits
 
 - It only knows what is in git and on GitHub. Reasons in Jira, Slack or someone's head are out of reach.
-- The warning depends on commit messages. A fix called "Update utils" is missed, and it can hold a harmless edit: 2 of 92 ordinary edits in the test.
+- The warning stays silent when a commit neither says that it's a fix nor brings tests, or when it is very large. All 13 breakages in the test were such cases.
+- It can hold a harmless edit: 6% of the past edits that took code away. Claude then checks, and makes the edit again.
 - It checks edits by Claude Code. Files changed by a shell command are checked at `git commit`.
 - Evidence labels are Claude's own judgement. In a small check all 12 answers had one, but it leaned towards "strong".
 - `try` can only show what the tests cover. No failing test doesn't prove that a line is useless.

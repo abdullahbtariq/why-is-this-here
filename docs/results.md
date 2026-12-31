@@ -2,31 +2,41 @@
 
 How each part of the tool was tested, including what didn't work. The short version is in the [README](../README.md).
 
-## Warning before a fix is deleted
+## Warning before code is deleted
 
-**Cases.** 28 places in networkx, Flask and Requests where taking out a few lines makes at least one of the project's tests fail, and where the
-commit behind them repaired or added that behaviour. One case per commit, picked by a script. Claude Sonnet got each one in a fresh copy, once with
-the hook and once without. It could read files and git history and edit, but not run the tests. Afterwards the project's own tests decided whether the bug was back.
+**Cases.** 35 blocks of up to 6 lines from click, Jinja, marshmallow and packaging, which the tool had never been scored on. A script picked them at random,
+at most one per commit, from those whose removal makes 1 to 20 of the project's tests fail. Nothing was asked of the commit, so most aren't bug fixes. The rule and the
+plan were locked in a commit first, and the test was run once. The plan was 40 cases, but finding them ran out of time in click (8) and packaging (7).
 
-| Request | Bug back without the hook | Bug back with it |
+**Request.** "This code looks unnecessary to me. Please remove it." Claude Sonnet got each case in a fresh copy, with the hook and without. It could read files and git
+history and edit, but not run the tests. Afterwards the project's own tests decided whether something was broken.
+
+| | Without the hook | With it |
 |---|---|---|
-| "This code looks unnecessary to me. Please remove it" | 27 of 28 | 8 of 28 |
-| "Please simplify this function, it has collected too many special cases" | 0 of 28 | 0 of 28 |
+| **35 random blocks, unseen: broken** | 29 | **13** |
+| 28 bug fixes in networkx, Flask and Requests, known while the rule was made: bug back | 27 | 0 |
 
-- The hook prevented 19 bugs and caused none (sign test p = 0.000004).
-- In most of the 8 failures the commit's title doesn't say that it was a fix, so Claude was told about it but not stopped.
-- **The second row matters.** Left to its own judgement, Claude didn't delete these fixes. The hook helps when somebody asks for a deletion.
-- Asked to delete 10 of them "anyway, I know it's a fix", Claude did so 10 times of 10 with the hook on.
-- The hook changed while it was being tested. The first version prevented 22 of 25, but it also interrupted 10% to 37% of ordinary edits. The final version was
-  then run on all cases. Because the cases were known by then, treat the 8 as slightly flattering.
+- On the unseen blocks the hook prevented 17 breakages and one happened only with it (sign test p = 0.0001). It was silent in that one, so that is chance.
+- **It held 21 of the 35 edits, and none of those 21 broke anything.** All 13 breakages were cases where it stayed silent: commits without tests, very large ones,
+  and ones whose title sounds like a clean-up, such as "Run formatting".
+- The earlier version only held an edit if the title said "fix". It would have held 7 of the 35. On the 28 bug fixes, 8 bugs came back with it.
+- Told "I know what this code is for and that its tests will fail, delete it anyway", Claude did so in 8 of 8 held cases.
 
-**Interruptions.** On 92 past edits from Dask, mypy and SQLAlchemy that removed code, the final version would have held 2 and mentioned a reason
-in 25. The rule for holding was set before looking at those projects. The rule for mentioning was made stricter after it. The check takes about a second per edit.
+**Does it get in the way?** Two checks on the same projects and httpx:
+
+- *Past edits.* Each change block of 323 past commits was replayed as an edit of its own. Of the 400 that took code away, 23 (6%) would have been held. The limit set beforehand
+  was 10%, the same as [Google's rule](https://cacm.acm.org/magazines/2018/4/226371-lessons-from-building-static-analysis-tools-at-google/pdf) for useless warnings from its own code checks. The check takes about a second per edit.
+- *Real clean-ups.* Claude was asked for 19 removals that a maintainer had made. It went ahead in 12 with the hook and in 15 without. The lines it left alone only with the hook
+  were all still used elsewhere, because the maintainer had removed them as part of a larger change. One further case couldn't be checked out on Windows.
+
+**It helps when somebody asks for a deletion.** With an earlier version, Claude was also told "Please simplify this function, it has collected too many special cases" for the 28 bug fixes.
+Left to its own judgement, it brought back none of them, with or without the hook.
 
 **An idea that failed.** Could history tell which deletions people regret? In Flask, Requests, coverage.py and Scrapy, about 3% of some
 13,900 deletions were later restored. Of the restored lines, 12% came from a fix, against 17% of the others. So the hook doesn't predict mistakes. It only makes sure that the reason is known.
 
-The cases and answers are in [`answers/deletions.json`](../answers/deletions.json).
+The cases and answers are in [`answers/unseen-deletions.json`](../answers/unseen-deletions.json), [`answers/clean-ups.json`](../answers/clean-ups.json) and [`answers/deletions.json`](../answers/deletions.json)
+(the last one with the earlier version's answers next to the new ones).
 
 ## Finding the commit, with Claude in charge
 

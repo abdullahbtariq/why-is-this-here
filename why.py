@@ -7,7 +7,7 @@
   python why.py check main                what the changes since a commit would remove, and why it was there
   python why.py search "retry on timeout" search messages and changed code, by words and by meaning
   python why.py discuss COMMIT            the GitHub pull request and issues behind a commit
-  python why.py install                   set up Claude Code: these tools, and a warning before it removes a fix
+  python why.py install                   set up Claude Code: these tools, and a warning before it removes code that matters
   python why.py uninstall                 take that out again
   python why.py mcp [repo]                the MCP server that `install` registers
   python why.py hook                      the check that `install` runs before each edit
