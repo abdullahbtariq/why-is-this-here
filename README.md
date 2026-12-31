@@ -2,13 +2,12 @@
 
 Find out why a line of code exists, and stop AI agents from deleting code that still matters.
 
-![An AI agent deletes a check in Flask that nobody dares touch. The tool follows the line back through 2023 and 2022 to 2013, finds the pull request where someone needed secure links in password-reset emails, and the lines come back.](docs/demo.webp)
+![An AI agent deletes a check in Flask that nobody dares touch. Asked why the check is there, the tool follows it back through 2023 and 2022 to 2013, where someone needed secure links in password-reset emails. When the AI tries to delete it again, the edit is held and Claude leaves the lines alone. Of 35 deletions, 29 broke something without the tool and 13 with it.](docs/demo.webp)
 
-[Download the version with sound](docs/demo.mp4?raw=true) (40 seconds, 6 MB)
+[Download the version with sound](docs/demo.mp4?raw=true) (50 seconds, 7 MB)
 
-The code, commits and pull request in the video are real. The AI deleting the lines is made up to tell the story, and the trip
-through history is an animation of what the tool does, not a screen recording. The 84% comes from an
-[earlier test](docs/results.md#how-it-got-there) and only holds for searches worded like a changelog. [Everyday questions are harder](docs/results.md#finding-the-right-commit).
+The code, commits, pull request, warning and Claude's answers in the video are real, with the warning and answers shortened. The scenes are animations, not a
+screen recording, and the AI deleting the lines at the start is made up to tell the story. The numbers come from [this test](docs/results.md#warning-before-code-is-deleted).
 
 ## What it does
 
