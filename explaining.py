@@ -16,15 +16,16 @@ Rules, fixed before the first scored question:
 - Five other lines, from Requests and HTTPX, were used to try this out. Claude did about equally well on both sides.
 """
 
+import json
+import random
+import re
 import sys
 import threading
-import json
-import re
 import time
-import random
+from concurrent.futures import ThreadPoolExecutor
 from math import comb
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
+
 import answers
 import why
 
@@ -119,8 +120,8 @@ if mode == "judge":
         )
         try:
             d = answers.call(JUDGE.format(**c | {"answer": a}, evidence=ev), "opus", S)
-            save(k, c | {"verdict": json.loads(re.search(r"\{.*\}", d["result"], re.S)[0])})
-        except Exception as e:
+            save(k, c | {"verdict": json.loads(re.search(r"\{.*\}", d["result"], re.DOTALL)[0])})
+        except (why.WhyError, ValueError, TypeError) as e:  # judged again next time
             print(k, repr(e)[:150], flush=True)
 
     with ThreadPoolExecutor(4) as e:

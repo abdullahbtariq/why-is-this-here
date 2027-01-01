@@ -3,15 +3,15 @@
 python explaining_pick.py <project> <how many> <seed> <seconds>
 """
 
-import sys
+import difflib
+import io
+import json
+import random
 import re
 import subprocess
-import random
-import json
+import sys
 import time
-import io
 import tokenize
-import difflib
 from pathlib import Path
 
 p, want, seed, limit = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), float(sys.argv[4])
@@ -22,7 +22,11 @@ rnd = random.Random(seed)
 
 def git(*a):
     return subprocess.run(
-        ["git", "-C", r, "-c", "core.quotePath=false", *a], capture_output=True, encoding="utf-8", errors="replace"
+        ["git", "-C", r, "-c", "core.quotePath=false", *a],
+        capture_output=True,
+        check=False,
+        encoding="utf-8",
+        errors="replace",
     ).stdout
 
 
@@ -102,7 +106,7 @@ for f in files * 3:
         break
     L = git("show", f"HEAD:{f}").split("\n")
     now = text("HEAD", f)
-    bl = re.findall(r"^([0-9a-f]{40}) \d+ (\d+)", git("blame", "--porcelain", "HEAD", "--", f), re.M)
+    bl = re.findall(r"^([0-9a-f]{40}) \d+ (\d+)", git("blame", "--porcelain", "HEAD", "--", f), re.MULTILINE)
     rnd.shuffle(bl)
     try:
         strings = {
@@ -111,7 +115,7 @@ for f in files * 3:
             if k.start[0] != k.end[0] and "STRING" in tokenize.tok_name[k.type]
             for i in range(k.start[0], k.end[0] + 1)
         }
-    except Exception:
+    except (tokenize.TokenError, SyntaxError):  # not valid for this Python version
         continue
     for sha, n in bl[:12]:
         if int(n) in strings:
@@ -145,11 +149,11 @@ for f in files * 3:
         if not o or o in used or o == sha:
             continue
         m = git("log", "-1", "--format=%s%x00%b", o).split("\0")
-        body = re.sub(r"^[\w-]+: .*$", "", m[1], flags=re.M).strip()
+        body = re.sub(r"^[\w-]+: .*$", "", m[1], flags=re.MULTILINE).strip()
         if re.search(
             r"format|\b(black|ruff|pyupgrade|flake8|lint|style|pep ?8|f-strings?|typing|annotations?|typos?|whitespace|merge|revert)\b",
             m[0],
-            re.I,
+            re.IGNORECASE,
         ):
             continue  # no reason for a line
         if edited(o, line):
@@ -158,21 +162,21 @@ for f in files * 3:
             continue  # nobody wrote a reason down
         used |= {o}
         out.append(
-            dict(
-                p=p,
-                f=f,
-                n=int(n),
-                line=line.strip(),
-                blame=sha,
-                blame_title=git("log", "-1", "--format=%s", sha).strip(),
-                origin=o,
-                title=m[0],
-                body=body[:1500],
-                date=git("log", "-1", "--format=%as", o).strip(),
-            )
+            {
+                "p": p,
+                "f": f,
+                "n": int(n),
+                "line": line.strip(),
+                "blame": sha,
+                "blame_title": git("log", "-1", "--format=%s", sha).strip(),
+                "origin": o,
+                "title": m[0],
+                "body": body[:1500],
+                "date": git("log", "-1", "--format=%as", o).strip(),
+            }
         )
         break
-json.dump(out, open(f".eval/why_{p}_{seed}.json", "w"), indent=1)
+Path(f".eval/why_{p}_{seed}.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 print(p, len(out), round(time.time() - t0))
 [
     print(
