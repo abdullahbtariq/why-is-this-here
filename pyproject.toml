@@ -9,7 +9,7 @@ description = "Find out why a line of code exists, and stop AI agents from remov
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
-dependencies = ["mcp>=2,<3", "numpy"]
+dependencies = ["mcp>=2,<3", "numpy", "jedi"]
 
 [project.scripts]
 why-is-this-here = "why:run"

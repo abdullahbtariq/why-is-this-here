@@ -1,6 +1,8 @@
+import io
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -206,7 +208,81 @@ def test_shell_edits_are_caught_at_the_commit(repo):
 @pytest.mark.parametrize("event", [b"", b"[]", b"{}", b'{"tool_name": "Edit", "tool_input": {}}'])
 def test_a_problem_of_its_own_never_blocks_an_edit(event, tmp_path):
     done = subprocess.run([sys.executable, str(Path(why.__file__)), "hook"], input=event, capture_output=True, cwd=tmp_path, check=False)
-    assert done.returncode == 0 and not done.stdout
+    assert done.returncode == 0 and list(json.loads(done.stdout)) == ["systemMessage"]  # the user is told, and the edit goes through
+
+
+def test_says_when_it_takes_too_long(monkeypatch, capsys):
+    monkeypatch.setattr(guard, "PATIENCE", 0.1)
+    monkeypatch.setattr(guard, "hook", lambda _: time.sleep(1))
+    monkeypatch.setattr(guard.json, "loads", lambda _: {})
+    monkeypatch.setattr(guard.sys, "stdin", type("In", (), {"buffer": io.BytesIO()}))
+    monkeypatch.setattr(guard.os, "_exit", lambda code: print("left with", code))
+    guard.main()
+    out = capsys.readouterr().out
+    assert "went through unchecked" in out and "left with 0" in out
+
+
+def test_a_fix_is_held_with_its_uses(repo):
+    commit(repo, "Use it", {"main.py": "from pay import pay\npay(1)\n"})
+    held = edit(repo, CHECK, "    send")
+    assert "Fix double charge" in held["permissionDecisionReason"] and "main.py:2  pay(1)" in held["permissionDecisionReason"]
+    assert edit(repo, CHECK, "    send") is None
+
+
+TWO = "def one():\n    check(1)\n    return 1\n\n\ndef two():\n    check(2)\n    return 2\n"
+
+
+def test_later_functions_and_changed_definitions_are_shown_but_not_held(repo):
+    commit(repo, "More", {"a.py": TWO, "b.py": "print(one(), two())\n"})
+    assert edit(repo, "    check(1)\n", "", file="a.py")["permissionDecision"] == "deny"
+    told = edit(repo, "    check(2)\n", "", file="a.py")
+    assert "in `two`" in told["additionalContext"] and "b.py:1" in told["additionalContext"]
+    assert edit(repo, "    check(2)\n", "", file="a.py") is None
+    told = edit(repo, "def one():\n    check(1)", "def first():\n    check(1)", "new", "a.py")
+    assert "in `one`" in told["additionalContext"] and "permissionDecision" not in told
+
+
+def test_uses_are_checked_at_a_commit_too(repo):
+    commit(repo, "More", {"a.py": TWO, "b.py": "print(one(), two())\n"})
+    (repo / "a.py").write_text(TWO.replace("    check(2)\n", ""), encoding="utf-8", newline="\n")
+    event = {"session_id": "s", "cwd": str(repo), "tool_name": "Bash", "tool_input": {"command": "git commit -am x"}}
+    assert "in `two`" in guard.hook(event)["permissionDecisionReason"]
+    assert guard.hook(event) is None
+    assert "b.py:1" in guard.report(repo, "HEAD")
+
+
+def test_looking_for_uses_never_runs_code_from_the_repo(repo, tmp_path):
+    pytest.importorskip("jedi")
+    trap = f"open({str(tmp_path / 'ran')!r}, 'w')\n"
+    (repo / "pkg").mkdir()
+    commit(repo, "More", {"pkg/__init__.py": trap, "pkg/area.py": trap + "def area(w):\n    check(w)\n    return w\n", "pkg/native.pyd": "", "pkg/native.so": "",
+                          "json.py": trap, "conftest.py": trap, "setup.py": trap, "pkg/stub.py": trap, "pkg/stub.pyi": "def one() -> int: ...\n",
+                          "main.py": "import json\nimport pkg.native, pkg.stub\nfrom pkg.area import area\n\njson.area(pkg.native.area(pkg.stub.one().area(area(1))))\n"})
+    assert "main.py:5" in edit(repo, "    check(w)\n", "", file="pkg/area.py")["permissionDecisionReason"]
+    assert not (tmp_path / "ran").exists()
+
+
+def test_a_repo_of_an_installed_package_and_exported_names(repo):
+    jedi = pytest.importorskip("jedi")
+    (repo / "src" / "jedi").mkdir(parents=True)
+    commit(repo, "More", {"src/jedi/__init__.py": "__all__ = ['baker']\n\n\ndef baker():\n    check(1)\n    return 1\n",
+                          "tests/test_it.py": "import jedi\n\njedi.baker()\n"})
+    assert jedi.__file__  # also installed here, without a baker
+    text = edit(repo, "    check(1)\n", "", file="src/jedi/__init__.py")["permissionDecisionReason"]
+    assert "test_it.py:3  jedi.baker()\n" in text and "__all__" in text
+
+
+def test_python_names_are_told_apart(repo):
+    pytest.importorskip("jedi")
+    shop = "class Shop:\n    def get(self):\n        check(self)\n        return 1\n\n\ndef load():\n    check(1)\n    return 2\n"
+    commit(repo, "More", {"shop.py": shop, "other.py": "def load():\n    return 3\n\n\nclass Box:\n    def get(self):\n        return 4\n",
+                          "uses.py": '"""Will load and get."""\nfrom other import Box, load\n{}.get(1)\nload()\n'})
+    assert edit(repo, "    check(1)\n", "", "a", "shop.py") is None  # only the other `load` is used
+    assert edit(repo, "        check(self)\n", "", "a", "shop.py") is None  # only dict.get
+    commit(repo, "Use", {"main.py": "from other import Box\nfrom shop import Shop\n\n\ndef go(x):\n    x.get()\n    Box().get()\n    Shop().get()\n"})
+    text = edit(repo, "        check(self)\n", "", "b", "shop.py")["permissionDecisionReason"]
+    assert text.index("main.py:8  Shop().get()") < text.index("main.py:6  x.get()  (perhaps another one")
+    assert "main.py:7  Box().get()  (perhaps" in text and "uses.py" not in text  # a Box could be a Shop, a dict can't
 
 
 def test_outside_a_repo_and_through_the_real_command(repo, tmp_path):

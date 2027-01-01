@@ -2,15 +2,25 @@
 from __future__ import annotations
 
 import re
+import sysconfig
+from contextlib import suppress
 from pathlib import Path
+from threading import Thread
+from typing import TYPE_CHECKING
 
 import why
 from guard import COMMENT, TEST_FILE, TEST_START
+
+if TYPE_CHECKING:
+    import jedi
+    import parso
 
 DEFINES = re.compile(r"\s*(?:[\w@(){}<>&:*]+ +)*?(?:def|class|func|fn|function|module|interface|struct|trait|impl)\b\s*(?:\([^)]*\)\s*)?(?:self\.)?(\w+)")
 VALUE = re.compile(r"(?:export +)?(?:(?:const|let|var) +)?(\w+)(?:\s*:[^=]+)?\s*=(?!=)")  # LIMIT = 30, or const area = (w, h) => {
 SHOWN = 6  # of each kind
 COMMON = 40  # a name used more often than this says nothing about one line
+SECONDS = 5  # for telling uses apart. What isn't looked at by then is kept
+LOOKED_AT = 40
 NEAR = 60  # days between a commit and its author's others
 
 
@@ -93,9 +103,60 @@ def enclosing(code: list[str], line: int) -> str:
     return ""
 
 
-def uses(repo: Path, name: str) -> tuple[list[tuple[str, int, str]], list[tuple[str, int, str]]]:
-    """Where the code and its tests mention a name, apart from its definition and comments."""
+def means_it(script: jedi.Script, tree: parso.tree.NodeOrLeaf, path: Path, root: Path, line: int, text: str, name: str) -> bool | None:
+    """Whether a Python line uses the thing with this name that is defined in `path`. None if that can't be told."""
+    answers: list[bool | None] = []
+    for m in re.finditer(rf"\b{re.escape(name)}\b", text):
+        leaf = tree.get_leaf_for_position((line, m.start() + 1))  # at the very start, it gives the one before
+        if not leaf or leaf.type != "name":  # text that mentions it, unless the text is just the name, as in getattr(x, "name")
+            answers.append(None if leaf and leaf.type == "string" and leaf.value[1:-1] == name else False)
+            continue
+        found = script.goto(line, m.start(), follow_imports=True)
+        if any(d.module_path and d.module_path.resolve() == path for d in found):
+            return True
+        # An object can be of another class than it seems, so another method in this repo with the same name proves nothing.
+        elsewhere = [not d.module_path or not d.module_path.resolve().is_relative_to(root) or d.type == "function" and d.parent().type == "module"
+                     for d in found]
+        answers.append(False if elsewhere and all(elsewhere) else None)
+    return None if None in answers or not answers else False
+
+
+def told_apart(repo: Path, file: str, name: str, found: list[tuple[str, int, str]]) -> list[tuple[str, int, str]]:
+    """Without the Python lines that mean something else with the same name, and with the certain ones first."""
+    known: dict[tuple[str, int], bool | None] = {}
+
+    def look() -> None:
+        import jedi
+        import parso
+        root = repo.resolve()
+        # Reads code and never runs it: no programs or compiled modules from the repo. And no installed packages, because the repo's own could be among them.
+        project = jedi.Project(root, load_unsafe_extensions=False, sys_path=[sysconfig.get_path("stdlib")], added_sys_path=[str(root / "src")])
+        files: dict[str, tuple[list[str], jedi.Script, parso.tree.NodeOrLeaf]] = {}
+        for f, n, _ in [p for p in found if p[0].endswith((".py", ".pyi"))][:LOOKED_AT]:
+            with suppress(Exception):  # it stumbles over unusual code. Then the line stays in the list
+                if f not in files:
+                    text = (root / f).read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
+                    files[f] = text.split("\n"), jedi.Script(text, path=root / f, project=project, environment=jedi.InterpreterEnvironment()), parso.parse(text)
+                lines, script, tree = files[f]
+                known[f, n] = means_it(script, tree, root / file, root, n, lines[n - 1], name)
+
+    def quietly() -> None:
+        with suppress(ImportError):  # without Jedi, names have to do
+            look()
+
+    worker = Thread(target=quietly, daemon=True)
+    worker.start()
+    worker.join(SECONDS)
+    done = dict(known)
+    kept = [p for p in found if done.get(p[:2], True) is not False]
+    return sorted(((f, n, text + ("  (perhaps another one with this name)" if done.get((f, n), True) is None else "")) for f, n, text in kept),
+                  key=lambda p: done.get(p[:2]) is not True)
+
+
+def uses(repo: Path, file: str, name: str) -> tuple[list[tuple[str, int, str]], list[tuple[str, int, str]]]:
+    """Where the code and its tests use a name that is defined in `file`, apart from its definition and comments."""
     found = [p for p in places(repo, name) if not COMMENT.match(p[2]) and name not in [d[1] for d in (DEFINES.match(p[2]), VALUE.match(p[2])) if d]]
+    found = told_apart(repo, file, name, found)
     return [p for p in found if not TEST_FILE.search(p[0])], [p for p in found if TEST_FILE.search(p[0])]
 
 
@@ -119,7 +180,7 @@ def find(repo: Path, file: str, line: int) -> tuple[str, list[str]]:
         notes = {note for f, n, _ in found[:20] if (note := comment_above(repo, f, n))}
         parts.append(f"Elsewhere with `{word}`:\n{listed(found)}" + "".join(f"\n  A comment there: {note}" for note in sorted(notes)[:3]))
     if name := enclosing(code, line):
-        used_by, tested_by = uses(repo, name)
+        used_by, tested_by = uses(repo, file, name)
         tests += [f for f, *_ in tested_by]
         parts.append(f"Uses of `{name}`, which the line is in:\n{listed(used_by) or '  None found.'}")
         parts.append(f"Tests that mention `{name}`:\n{listed(tested_by) or '  None found.'}")
