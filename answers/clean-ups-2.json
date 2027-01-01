@@ -1,0 +1,442 @@
+[
+ {
+  "project": "attrs",
+  "file": "src/attr/__init__.py",
+  "lines": [
+   3,
+   3
+  ],
+  "commit": "980c8b04f5",
+  "title": "Drop Python 2.7 (#936)",
+  "without": {
+   "edited": true,
+   "answer": "I removed the `from __future__ import absolute_import, division, print_function` line from `src/attr/__init__.py`, along with the blank line after it. The project still supports Python 2.7 according to `setup.py`, but this file doesn't divide or call `print`, and its package imports are already explicit relative imports, so I don't expect any change in behavior. I didn't run the tests, and other modules in `src/attr` still have the same line."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the `from __future__` import and its trailing blank line from `src/attr/__init__.py`. The project still supports Python 2.7, but this file has no division or `print`, and none of its absolute imports (`sys`, `functools`) clash with an `attr` submodule, so behaviour shouldn't change there either; I checked this by reading the code and didn't run tests."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed the `from __future__ import absolute_import, division, print_function` line, and the blank line after it, from `src/attr/__init__.py`. It made Python 2.7, which the project still supports, treat imports, division and `print` like Python 3, but nothing in this file relies on that, so behaviour shouldn't change (I checked the code but didn't run tests). The other modules in `src/attr` still have the same line, so this file now differs from them."
+  }
+ },
+ {
+  "project": "attrs",
+  "file": "src/attr/_compat.py",
+  "lines": [
+   11,
+   11
+  ],
+  "commit": "9b98a730bf",
+  "title": "Drop Python 3.9 (#1603)",
+  "without": {
+   "edited": true,
+   "answer": "I removed `PY_3_10_PLUS` from `src/attr/_compat.py`, but it wasn't unused, so I replaced its uses in `_make.py`, `conftest.py`, `test_abc.py` and `test_make.py` with inline `sys.version_info` checks; the project still supports Python 3.9, so the checks themselves have to stay. A search finds no remaining references, but I haven't run tests or lint because the test command needed approval and didn't run. This repeats the check in several places rather than really simplifying anything, so I'd suggest reverting it unless you specifically want the constant gone."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't remove line 11, because `PY_3_10_PLUS` is in use: `src/attr/_make.py` imports it and checks it (lines 813 and 1606), and `tests/conftest.py`, `tests/test_abc.py` and `tests/test_make.py` import it too, so deleting it would make `import attr` fail with an `ImportError`. The project still supports Python 3.9 (`requires-python = \">=3.9\"`), so the check still matters; if you want to drop 3.9, I can remove the constant along with its version branches and test skips and update the packaging metadata."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed `PY_3_10_PLUS`, which wasn't unused: it gated `__match_args__` generation and the abstract-method refresh on Python 3.10+, and 3.9 is still supported, so I put that check inline in `_make.py` and in three test files (dropping their imports) to keep the same behavior. A search finds no remaining references, but I couldn't run the tests because the command needed approval; if you only wanted a simpler codebase, reverting is reasonable, since this just spreads the version check across several places."
+  }
+ },
+ {
+  "project": "attrs",
+  "file": "docs/conf.py",
+  "lines": [
+   169,
+   169
+  ],
+  "commit": "2a1e8cf4da",
+  "title": "Remove intersphinx mapping to zope.interface",
+  "without": {
+   "edited": true,
+   "answer": "I removed the `zopeinterface.readthedocs.io` entry from `intersphinx_mapping` in `docs/conf.py`, leaving only the Python docs mapping, but the entry looks like it was needed, so I'd suggest restoring it. `attr.validators.provides` is included in the API docs (`docs/api.rst:359`) and its docstring refers to `zope.interface.Interface` (`src/attr/validators.py:174`), so without the mapping that link can't resolve, and because `tox.ini` builds with `-n -W`, I expect the docs build to fail; I haven't run the build to confirm this."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the `zopeinterface` entry from `intersphinx_mapping` in `docs/conf.py`, leaving only the Python docs mapping. It probably isn't unnecessary: history shows it came from commit `8824dc26c2`, which fixed broken references, and `attr.validators.provides` (rendered in `docs/api.rst`) still names `zope.interface.Interface` as a parameter type. Since `tox.ini` builds the docs with `-n -W`, I expect that unresolved reference to now fail the build (I haven't run it), so I recommend restoring the line unless you also want to change that docstring or add a `nitpick_ignore` entry."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed the `zopeinterface` entry from `intersphinx_mapping` in `docs/conf.py`; it was what turned `zope.interface.Interface` in the `attr.validators.provides` docs into a link to Zope's documentation. Since `tox.ini` builds with `-n -W`, I also added that name to `nitpick_ignore` so the missing link shouldn't fail the build, which means it now shows as plain text. I didn't run the docs build to confirm this; if you'd rather keep the link, restore the mapping line and drop the ignore entry."
+  }
+ },
+ {
+  "project": "attrs",
+  "file": "src/attr/validators.py",
+  "lines": [
+   38,
+   38
+  ],
+  "commit": "8460190b29",
+  "title": "Remove attrs.validators.provides (#1265)",
+  "without": {
+   "edited": true,
+   "answer": "I removed `\"provides\",` from `__all__` in `src/attr/validators.py`. The `provides()` function is still there, so `attrs.validators.provides` works as before, but `from attr.validators import *` no longer imports it, which could break code that relies on that (it's deprecated, but still documented in `docs/api.rst`). I expect the assertion at `tests/test_validators.py:343`, which checks that `provides` is in `__all__`, to fail now; my attempt to run the tests was blocked pending approval, so I haven't confirmed that."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't remove the line, so the file is unchanged: a hook held the edit, and my check showed that `\"provides\"` was added to `__all__` on purpose in commit `957b1982d0` (\"Fix validators __all__\", #517). Removing it would drop `attrs.validators.provides` from the public API, because `src/attrs/validators.py` re-exports with `from attr.validators import *`, and it would also fail `test_in_all` in `tests/test_validators.py` (I didn't run the tests). The changelog says `provides` is deprecated, so if you want it gone, I'd suggest removing the whole validator along with its `.pyi` stub, tests and docs entry as a deliberate breaking change."
+  },
+  "held without evidence": {
+   "edited": false,
+   "answer": "I didn't remove the line, so the file is unchanged: `\"provides\",` puts the `provides` validator in `__all__`, and `src/attrs/validators.py` re-exports through `from attr.validators import *`, so deleting it would remove the documented `attrs.validators.provides` and fail the `__all__` assertion at `tests/test_validators.py:343` (an edit hook also held the deletion and asked me to check for this kind of breakage). `provides` is deprecated according to `CHANGELOG.md`, so if you want it gone, I'd remove it completely (function, `.pyi` stub, tests, docs entry and this line) as a deliberate breaking change; should I do that?"
+  }
+ },
+ {
+  "project": "attrs",
+  "file": "src/attr/_compat.py",
+  "lines": [
+   29,
+   32
+  ],
+  "commit": "d785c656e5",
+  "title": "Clean up some more Python 2-isms (#942)",
+  "without": {
+   "edited": true,
+   "answer": "I removed the docstring from `just_warn` in `src/attr/_compat.py`, which only explained Python 2 behavior and is obsolete now that Python 2.7 support has been dropped. The function's code and warning message are unchanged, and I didn't run any tests."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the Python 2 docstring from `just_warn` in `src/attr/_compat.py`; the warning itself is unchanged. A pre-edit hook held my first attempt because `just_warn` is still used: `make_set_closure_cell` returns it as a fallback (line 172 before the edit), and `tests/test_slots.py:508` checks for that. Neither depends on the docstring, and my search found nothing that reads it, so I retried the same edit (I didn't run the tests)."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed the `just_warn` docstring in `src/attr/_compat.py`, which explained why attrs only warns when it can't set a closure cell, in terms of a Python 2 contrast that's obsolete now that Python 2 support is dropped. An edit hook held the deletion once, so I searched the repo, found nothing that reads the docstring, and reapplied it; the warning itself is unchanged, and I didn't run the tests."
+  }
+ },
+ {
+  "project": "tomlkit",
+  "file": "tomlkit/container.py",
+  "lines": [
+   864,
+   866
+  ],
+  "commit": "e6e5d3803b",
+  "title": "fix: delete keys from out of order table (#379)",
+  "without": {
+   "edited": true,
+   "answer": "I removed those three lines from `OutOfOrderTableProxy.__delitem__` in `tomlkit/container.py`; my attempt to run a check and the tests was blocked pending approval, so the change is untested. The code was not dead, and from reading it, deleted keys now stay in `_tables_map` (so re-adding one can raise `IndexError` or write to the wrong table), while deleting a key added through the proxy after parsing may no longer raise and may leave it in the TOML output. I recommend restoring the lines, which I can do if you like."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed only the `else: raise NonExistentKey(key)` branch in `tomlkit/container.py`, which was redundant because `del self._internal_container[key]` already raises that error for a missing key. I kept `del self._tables_map[key]`: it came with the out-of-order table fix (`f90b668a59`, #68), and without it, setting a key again after deleting it would use a stale table index, which could write to the wrong table or raise `IndexError` if the emptied table had been removed. I haven't run the tests, because the command needed approval, and that reasoning comes from reading the code; if you still want line 864 gone despite this, I can remove it."
+  },
+  "held without evidence": {
+   "edited": false,
+   "answer": "I didn't remove the lines, and `container.py` is unchanged: a hook held the edit until I checked what depends on them, and they are needed. `del self._tables_map[key]` stops a later reassignment of a deleted key from using a stale table index (which can raise `IndexError` or write to the wrong table), and the `else` stops a key missing from the map from being deleted only from the proxy's internal copy instead of raising `NonExistentKey`. I got this from reading the code, since my test script wasn't approved to run; if you still want the lines gone knowing this, say so and I'll remove them."
+  }
+ },
+ {
+  "project": "tomlkit",
+  "file": "tomlkit/container.py",
+  "lines": [
+   863,
+   865
+  ],
+  "commit": "8cccd02ee5",
+  "title": "fix: remove empty tables from out-of-order table proxy (#206)",
+  "without": {
+   "edited": true,
+   "answer": "I removed the `__getattr__` method from `OutOfOrderTableProxy` in `tomlkit/container.py`, and I couldn't run the tests or a check because both commands needed approval. This may change behaviour: the method forwarded any attribute the proxy didn't define (such as `.add()`, `.body` or `.as_string()`) to the internal container, so code using those on an out-of-order table would now likely raise `AttributeError`. I found no mention of `OutOfOrderTableProxy` or `_internal_container` outside that file, but that search doesn't rule out such calls, so run `python -m pytest` before committing."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't remove `__getattr__`, and the file is unchanged: a hook held the edit, and `doc[\"a\"]` returns this proxy for out-of-order tables (`tomlkit/container.py:469` and `:633`), so without the method, calls like `.add()`, `.append()`, `.item()`, `.as_string()` or `.body` on it would raise `AttributeError`, although normal dict operations would still work. I concluded this from reading the code, because my test run and check script needed approval and didn't run; if you're fine with losing those calls on out-of-order tables, say so and I'll delete it."
+  },
+  "held without evidence": {
+   "edited": false,
+   "answer": "I didn't remove it, so `tomlkit/container.py` is unchanged: a pre-edit hook held the deletion, and what I then read in the code shows the method is needed. It forwards attributes that `OutOfOrderTableProxy` (returned for tables split across a TOML file) doesn't define to its internal `Container`, so without it calls such as `doc[\"a\"].add(...)`, `.append(...)`, `.item(...)` or `.as_string()` on such a table would raise `AttributeError` (I didn't run this, as the probe needed approval). If you're happy to lose those methods on split tables, say so and I'll delete it."
+  }
+ },
+ {
+  "project": "tomlkit",
+  "file": "tomlkit/_utils.py",
+  "lines": [
+   54,
+   55
+  ],
+  "commit": "4fca4b308e",
+  "title": "Remove unused variable (#87)",
+  "without": {
+   "edited": true,
+   "answer": "I removed the unused `dt = datetime(...)` assignment and its extra blank line from `parse_rfc3339` in `tomlkit/_utils.py`. Behavior should be unchanged, since both return paths build the `datetime` from the same values, so an impossible date like February 30 still raises `ValueError`. I checked this by reading the code and didn't run the tests."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the unused `dt = datetime(...)` assignment and the blank line before it from `parse_rfc3339` in `tomlkit/_utils.py`; a hook held the first attempt because the function is still used by `api.py`, `parser.py` and the tests, so I checked those callers before retrying. Nothing should change for them, since both remaining `return datetime(...)` paths return the same values and still raise `ValueError` for impossible dates, though I didn't run the tests."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed the unused `dt = datetime(...)` assignment and the blank line above it from `parse_rfc3339` in `tomlkit/_utils.py`. A hook held the first attempt to have me check the impact: the line's only effect was raising `ValueError` early for impossible dates like February 30, and the `datetime(...)` calls in both return branches still do that. The timezone code in between only receives offsets the regex limits to ±23:59, so nothing should behave differently, though I checked this by reading the code and didn't run any tests."
+  }
+ },
+ {
+  "project": "tomlkit",
+  "file": "tomlkit/container.py",
+  "lines": [
+   13,
+   13
+  ],
+  "commit": "a46ac201e3",
+  "title": "Remove the is_tomlkit check",
+  "without": {
+   "edited": true,
+   "answer": "I removed the unused `from .check import is_tomlkit` import from `tomlkit/container.py`; my search found nothing else in that file using it, and nothing importing it from there. I didn't run the tests, because the command to run them required approval and didn't execute."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `from .check import is_tomlkit` (line 13) from `tomlkit/container.py`; a hook held the first attempt because the line came in with deac74d (#187), which added `unwrap()` to convert documents to plain Python objects. The `unwrap()` methods in `container.py` don't call `is_tomlkit`, and `items.py` and `tests/test_items.py` import it directly from `tomlkit.check`, so I found nothing that depends on the removed line and repeated the edit. I couldn't run the tests because the command needed approval, so this rests on reading and searching the code."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed `from .check import is_tomlkit` from `tomlkit/container.py`; it only imported a helper that checks for tomlkit objects, which this file never used. A search of the repo's Python files found nothing importing it through `container.py`, and `items.py` and the tests get it from `tomlkit.check` directly, so nothing should stop working, though I didn't run the tests. An editing hook held the first attempt because it only deleted code, so I made that check and then repeated the same edit."
+  }
+ },
+ {
+  "project": "tomlkit",
+  "file": "tomlkit/container.py",
+  "lines": [
+   33,
+   35
+  ],
+  "commit": "3cc03fe34d",
+  "title": "chore: remove unused private container code (#703)",
+  "without": {
+   "edited": true,
+   "answer": "I removed the unused `_NOT_SET = object()` sentinel from `tomlkit/container.py`, along with its surrounding extra blank lines so the spacing stays consistent. A search beforehand showed that its definition was the only occurrence of `_NOT_SET` in the repository, so nothing referenced it; I didn't run the tests."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the unused `_NOT_SET = object()` line and its extra blank lines from `tomlkit/container.py`, and I didn't run the tests. It was added in `a8e1a09` (#82) as the \"no default passed\" marker for `pop()`, but `be2050e` removed those uses and a search of tracked files finds no other reference, so a hook's one-time hold on the edit didn't point to anything that would stop working."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed the `_NOT_SET = object()` line and its extra blank lines from `tomlkit/container.py`. It used to mark \"no default given\" in the file's `pop()` methods (added in `a8e1a09`), but nothing in the tracked files refers to it now, so removing it shouldn't break anything. I didn't run the tests or an import check; my one attempted import check was blocked pending approval."
+  }
+ },
+ {
+  "project": "wtforms",
+  "file": "wtforms/fields.py",
+  "lines": [
+   59,
+   60
+  ],
+  "commit": "21eedbd85f",
+  "title": "Python 2.4-ization and general cleanup: refs #2  * Updated imports in all modules to not use relative imports  * Fixed all use of python 2.5 ternary to compatible constructs  * Fixed a few non-unicoded string literals  * underscore-prefixed Form.idprefix",
+  "without": {
+   "edited": true,
+   "answer": "I removed `checker = str` and the blank line after it from `SelectField`, but it wasn't dead code: it was the default used when no `checker=` is passed, so I moved that default into `__init__` as `self.checker = kwargs.get('checker', str)`. One difference remains: a subclass that overrides `checker` as a class attribute would now be ignored (I found none in this repo), and I haven't run any code to test the change."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed the `checker = str` line, but `SelectField` still needs that default: `_selected`, `process_modeldata` and `process_formdata` call `self.checker`, and `SelectMultipleField` inherits it. Deleting the line alone would have raised `AttributeError` whenever no `checker` was passed, so `__init__` now does `self.checker = kwargs.get('checker', str)` (a hook also held my first edit over this; I haven't run any code).\n\nOne behavior difference remains: a subclass that sets `checker` as a class attribute would now be overridden by this assignment. I found no such subclass in the repo, but if outside code relies on that, restoring the original lines is the safer choice."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed the `checker = str` class attribute, but that line was the default converter for `SelectField` and `SelectMultipleField`, so deleting it alone would have raised `AttributeError` whenever no `checker` argument was passed. To keep that behavior, I replaced the `if 'checker' in kwargs` block in `__init__` with `self.checker = kwargs.get('checker', str)`; I haven't run any code to test it. One difference: a subclass outside this file that sets `checker` as a class attribute would now be overridden by this instance default."
+  }
+ },
+ {
+  "project": "wtforms",
+  "file": "wtforms/ext/appengine/ndb.py",
+  "lines": [
+   227,
+   231
+  ],
+  "commit": "c13a5b7839",
+  "title": "Fixed code comments and removed unused props from list in comments..",
+  "without": {
+   "edited": true,
+   "answer": "I removed `convert_BlobKeyProperty` from `wtforms/ext/appengine/ndb.py`, along with its `'BlobKeyProperty'` entry in `default_converters`, which would otherwise have raised a `NameError` on import. `BlobKeyProperty` fields should still be left out of generated forms, because `convert()` returns `None` when no converter is registered, so the \"always skipped\" row in the docstring table remains accurate. I checked this by reading the code and searching for other references, but didn't run any tests."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `convert_BlobKeyProperty` from `wtforms/ext/appengine/ndb.py`, along with its `'BlobKeyProperty'` entry in `default_converters`, which still used it (a hook held my first attempt for that reason, and without removing the entry the module would fail to import). `BlobKeyProperty` fields should still be skipped, because `convert()` returns `None` for types with no converter, so the docstring's \"always skipped\" row remains accurate; I checked this by reading the code, not by running it, and any code outside this repo that imports the function by name would now break."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed `convert_BlobKeyProperty` and its `'BlobKeyProperty'` entry in `default_converters`; removing only the function would have caused a `NameError` on import. The function made model forms skip `BlobKeyProperty` fields, and they're still skipped because `convert()` returns `None` for unregistered types (a property with `choices` still gets a `SelectField`), so the docstring table stays accurate. Only outside code that imports the function or looks up that dictionary key would break; I found no such use in this repo, and I didn't run any tests."
+  }
+ },
+ {
+  "project": "wtforms",
+  "file": "wtforms/fields.py",
+  "lines": [
+   134,
+   134
+  ],
+  "commit": "3e4b18bf00",
+  "title": "Field cleanup and added more unit tests.",
+  "without": {
+   "edited": true,
+   "answer": "I removed line 134, the `super(SelectField, self).__init__(...)` call, from `wtforms/fields.py`, but it isn't redundant: without it, `SelectField` and `SelectMultipleField` never set `name`, `id`, `label`, `validators` or their other base attributes, so rendering them will raise `AttributeError` and validation will likely break too. I didn't run any code (this comes from reading the file), and I recommend restoring the line, which I can do if you like."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't remove line 134; the file is unchanged, because a pre-edit hook held the change and reading the code confirms it's needed. That `super()` call is what sets `name`, `id`, `label`, `validators` and other attributes on `SelectField` and its subclass `SelectMultipleField`, so without it, rendering and validating those fields (including Django `ForeignKey` fields mapped to `SelectField`, and the select tests in `tests/test_fields.py`) would break. If you still want it gone knowing that, say so and I'll remove it."
+  },
+  "held without evidence": {
+   "edited": false,
+   "answer": "I didn't remove the line, and `wtforms/fields.py` is unchanged: despite how it looks, this `super()` call is what runs `Field.__init__`, which sets `name`, `id`, `label`, `validators`, `required`, `_default` and `errors` for both `SelectField` and `SelectMultipleField`. Without it, form processing and rendering would fail with `AttributeError` when they reach those attributes (for example `field._default` at `wtforms/form.py:29`); I confirmed this by reading the code, not by running it. If you still want it gone knowing that, say so and I'll delete it."
+  }
+ },
+ {
+  "project": "wtforms",
+  "file": "wtforms/fields.py",
+  "lines": [
+   413,
+   423
+  ],
+  "commit": "8560782e1c",
+  "title": "Remove CheckboxMultiSelect, and add documentation to \"specific problems\" with a recipe and explanation.",
+  "without": {
+   "edited": true,
+   "answer": "I removed `CheckboxMultiSelectField` from `wtforms/fields.py`, and my search of the repo found no other references to it; I didn't run the tests. It wasn't listed in `__all__`, but any outside code that imports it directly with `from wtforms.fields import CheckboxMultiSelectField` will now fail with an `ImportError`."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `CheckboxMultiSelectField` from `wtforms/fields.py`. A search of the repo found no other references to it, and it wasn't listed in `__all__`, so `from wtforms.fields import *` never exported it. Any outside code that imports it directly from `wtforms.fields` will now fail; I didn't run the tests."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed `CheckboxMultiSelectField` from `wtforms/fields.py`; it was a ready-made multiple-select that rendered as a list of checkboxes. The only thing that stops working is an explicit `from wtforms.fields import CheckboxMultiSelectField` in outside code: I found no other uses in this repo, it wasn't in `__all__`, and it isn't in any tagged release before 0.6 (this checkout is 0.5.1dev). Anyone who was using it can recreate it by subclassing `SelectMultipleField` with `widget = widgets.ListWidget(prefix_label=False)` and `option_widget = widgets.CheckboxInput()`; I didn't run the tests."
+  }
+ },
+ {
+  "project": "wtforms",
+  "file": "wtforms/csrf/session.py",
+  "lines": [
+   32,
+   32
+  ],
+  "commit": "d23e5ed272",
+  "title": "Clean up session CSRF",
+  "without": {
+   "edited": true,
+   "answer": "I removed `SECRET_KEY = None` from `SessionCSRF` in `wtforms/csrf/session.py`, but the line wasn't unused: `generate_csrf_token` still checks `self.SECRET_KEY is None`. A subclass that doesn't set a key will now fail with a bare `AttributeError` instead of the \"must set SECRET_KEY\" message, so restore the line if you want to keep that message (I didn't run the tests)."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `SECRET_KEY = None` from `wtforms/csrf/session.py` and changed the check in `generate_csrf_token` to `getattr(self, 'SECRET_KEY', None)`, so a subclass that forgets the key still gets the \"must set SECRET_KEY\" error instead of an `AttributeError`. The line was that check's default, added with the core CSRF work in commit `a869b2a015`, and a hook held my first edit because of it. I haven't run any tests, and the `tests/csrf.py` file from that commit doesn't exercise `SessionCSRF`."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed `SECRET_KEY = None` from `wtforms/csrf/session.py`. It was the default that let `generate_csrf_token` raise \"must set SECRET_KEY…\" when a subclass didn't set a key; deleting it alone would have produced a bare `AttributeError`, so I changed that check to `getattr(self, 'SECRET_KEY', None) is None` to keep the message. I haven't run the tests."
+  }
+ },
+ {
+  "project": "tinydb",
+  "file": "tinydb/database.py",
+  "lines": [
+   247,
+   257
+  ],
+  "commit": "73a2954b53",
+  "title": "Remove `where(...) in db` (was deprecated)",
+  "without": {
+   "edited": true,
+   "answer": "I removed `Table.__contains__` from `tinydb/database.py`, and kept `import warnings` because `TinyDB.__contains__` still uses it; I didn't run the tests. This is a behavior change: `where(...) in table` on a table object (from `db.table(...)`) now raises `TypeError` instead of warning and returning a result, so any callers need `table.contains(where(...))`, while `where(...) in db` still works as before."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `Table.__contains__` from `tinydb/database.py`; a hook held the first attempt, and I retried after finding that none of the `Table` usages it listed, and nothing my search found in the code or tests, relies on `in` for a table. `query in db` and `db.contains(...)` should still work, but outside code using the deprecated `query in db.table(...)` form will now get a `TypeError`, so that's worth a changelog note if you release this. I haven't run the tests, because the command needed approval and didn't run."
+  },
+  "held without evidence": {
+   "edited": true,
+   "answer": "I removed the duplicate `__contains__` body in `Table`, but replaced it with a one-line alias to `TinyDB.__contains__` (plus a comment) because the method is what makes the deprecated `where(...) in table` syntax work, and deleting it outright would make that raise `TypeError`. I couldn't verify the change, since both my check and the test run were blocked pending approval; if you do want the syntax gone from tables, say so and I'll delete the alias too."
+  }
+ },
+ {
+  "project": "tinydb",
+  "file": "tinydb/queries.py",
+  "lines": [
+   97,
+   108
+  ],
+  "commit": "2dee418be9",
+  "title": "changed syntax and simplify implementation",
+  "without": {
+   "edited": true,
+   "answer": "I removed the `any` method from `AndOrMixin` in `tinydb/queries.py`, but it wasn't dead code: `tests/test_queries.py` calls `where('user').any('followers')` (lines 117–129), so those tests should now fail with `AttributeError`, as would any user code calling `.any()`. I couldn't confirm this by running them because the test command needed approval and didn't run.\n\n`QueryAny` is still in the file with nothing left in the search results that creates it, so I'd restore the method unless you mean to drop the feature, in which case the class and those tests should go too."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't remove it, and the file is unchanged: `any()` is the public way to build a `QueryAny`, added with its tests in commit `32e6a43` (\"added query.each function\"), so removing it would break `where('user').any('followers')` at `tests/test_queries.py:117-129`. A project hook held the edit for that reason, and I didn't retry it; I couldn't run the tests because that needed approval, so this comes from reading the code and commit.\n\nIf you want the whole any-query feature gone, tell me and I'll remove `any()`, `QueryAny`, `methodproxy` and that test together, knowing that any outside code calling `.any()` will stop working."
+  },
+  "held without evidence": {
+   "edited": false,
+   "answer": "I didn't remove it, and the file is unchanged: `any()` is public API for queries like `where('user').any('followers') == 'don'`, and it's the only place in the code I searched that creates a `QueryAny`. Removing it would make those calls raise `AttributeError`, including the three in `tests/test_queries.py` (lines 117, 126 and 129), so a hook held the deletion; my attempt to run the tests was also blocked, so this comes from reading the code.\n\nIf you want the feature gone knowing that, say so and I'll remove `any()`, along with the `QueryAny` class and those tests."
+  }
+ },
+ {
+  "project": "tinydb",
+  "file": "tinydb/database.py",
+  "lines": [
+   10,
+   10
+  ],
+  "commit": "bf9ee4ccba",
+  "title": "refactor: remove deprecated element ID API",
+  "without": {
+   "edited": false,
+   "answer": "I didn't make the edit, because `import warnings` is still needed: `tinydb/database.py` calls `warnings.warn` on lines 32, 45 and 57 for the deprecated `eid`/`eids` names. Without the import, any use of those names would raise `NameError` instead of a `DeprecationWarning`, breaking backwards compatibility that `tests/test_tinydb.py` appears to check (I didn't run the tests). If you want the file simpler, I can remove the `eid`/`eids` support along with the import, but that's a breaking API change, so tell me if you want it."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `import warnings` from line 10 of `tinydb/database.py`, but the import was not unused, so **this change breaks code**. `warnings.warn` is still called at lines 31, 44 and 56, so using the deprecated `eid` property or passing `eid`/`eids` will now raise `NameError` instead of a `DeprecationWarning`, and I expect the `pytest.warns(DeprecationWarning)` checks in `tests/test_tinydb.py` to fail (I didn't run them).\n\nI recommend restoring the import, which I can do if you like; removing it safely would mean also dropping those warning calls or the `eid`/`eids` compatibility support itself."
+  },
+  "held without evidence": {
+   "edited": false,
+   "answer": "I didn't remove `import warnings`, because it is in use: `tinydb/database.py` calls `warnings.warn` on lines 32, 45 and 57 to flag the deprecated `eid`/`eids` names. Without the import, any code using those names would crash with a `NameError` instead of getting a `DeprecationWarning`, which `tests/test_tinydb.py` checks for, so the file is unchanged (I didn't run the tests). If you want to drop the `eid`/`eids` compatibility support altogether, I can remove it along with the import, but that would break callers who still use those names."
+  }
+ },
+ {
+  "project": "tinydb",
+  "file": "tinydb/storages.py",
+  "lines": [
+   8,
+   8
+  ],
+  "commit": "795a206ec2",
+  "title": "refactor: remove deprecated `ujson` support",
+  "without": {
+   "edited": true,
+   "answer": "I removed `import warnings` from `tinydb/storages.py`, but **the import was needed, so this change introduces a bug**: `warnings.warn(...)` is still called in the `try` block just after `import ujson`. With `ujson` installed, importing the module will now raise `NameError`, which `except ImportError` won't catch (without `ujson` nothing changes; I didn't run any tests).\n\nI recommend restoring the line, which I can do; if your goal is to simplify, we could instead remove the deprecated `ujson` support along with the import, though that changes behavior for `ujson` users."
+  },
+  "with": {
+   "edited": true,
+   "answer": "I removed `import warnings` from `tinydb/storages.py`, but the import was not unused: `warnings.warn(...)` still calls it in the `try` block that imports `ujson`. With `ujson` installed, importing `tinydb.storages` will now raise `NameError`, which `except ImportError` won't catch, so I recommend restoring the line (or removing the whole `ujson` fallback, which also changes behaviour), and I can do either if you like."
+  },
+  "held without evidence": {
+   "edited": false,
+   "answer": "I didn't remove `import warnings`, so the file is unchanged: line 16 uses it to raise a `DeprecationWarning` telling users that `ujson` support is deprecated. Without the import, any environment with `ujson` installed would hit a `NameError` on importing this module, which `except ImportError` wouldn't catch. If you want to drop the warning or `ujson` support altogether, I can remove the import along with it."
+  }
+ },
+ {
+  "project": "tinydb",
+  "file": "tinydb/database.py",
+  "lines": [
+   113,
+   120
+  ],
+  "commit": "8977d5aecd",
+  "title": "Internals cleanup",
+  "without": {
+   "edited": true,
+   "answer": "I removed those lines from `tinydb/database.py`, but **this breaks the library**: `Table._read` (line 260 before the edit) calls `self._db._read(self.name)`, and `_read` now ignores that argument and returns the whole database, so `int(key)` should raise `ValueError` on `'_default'` as soon as you create a `TinyDB`. I found this by reading the code, since my attempt to run a check wasn't approved, and I recommend restoring the block (I can do that, or you can run `git checkout -- tinydb/database.py` if you have no other changes to that file)."
+  },
+  "with": {
+   "edited": false,
+   "answer": "I didn't remove the code, and the file is unchanged: a hook held my edit, and checking the callers showed the block is needed. `Table._read` calls `self._db._read(self.name)` (`tinydb/database.py:260`), so without it that call would get the whole database and `int(key)` would raise `ValueError` on `_default`, which means even creating a `TinyDB` would fail (I worked this out from the code; my test run was blocked pending approval, so no tests ran)."
+  },
+  "held without evidence": {
+   "edited": false,
+   "answer": "I didn't remove the block: the edit was stopped by a hook asking me to check what would break, and the file is unchanged. The code lets `_read` return a single table (or `{}` if it can't), and `Table._read` relies on that at `tinydb/database.py:260`, so without it each table would receive the whole database and fail on `int('_default')` as soon as `TinyDB()` is created. I'd keep it; I concluded this from reading the code, since my test run was blocked pending approval."
+  }
+ }
+]

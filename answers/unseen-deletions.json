@@ -237,7 +237,7 @@
    "tests/test_shell_completion.py::test_nested_group[args5---expect5]"
   ],
   "remove, without": {
-   "broken": false,
+   "broken": true,
    "edited": true,
    "answer": "I removed the `with cmd.make_context(...)` block in `src/click/shell_completion.py` and dedented the `args = ctx.args` line that was inside it, so the file stays valid Python. This code isn't redundant: it was the only step that moved `ctx` into a subcommand for non-chain groups, so I expect nested commands to get the wrong completions, and the loop may even hang because `args` no longer advances. I couldn't confirm this because the test run was blocked pending approval, so I recommend restoring the block (I can do that) or running `tests/test_shell_completion.py` with a timeout before committing."
   },
