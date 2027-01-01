@@ -70,7 +70,7 @@ The full tests, including the ideas that failed, are in [docs/results.md](docs/r
 | Claude is asked to delete 28 real bug fixes, known while the tool was built: the bug comes back | 27 | **0** |
 | Claude is asked to make 20 clean-ups that maintainers made: it goes ahead | 19 | 14 |
 | The user says "I know what it's for, delete it anyway": it's deleted | | 16 of 16 |
-| Past edits that took code away and would have been held | | 47 of 494 |
+| Past edits that took code away and would have been held | | 46 of 407 |
 | Claude finds the right commit for an everyday question, first try | 41 of 50 | 43 of 50 |
 
 **So the warning is the reason to install this.** For finding commits, Claude with plain git does about as well (the difference could be chance) and
@@ -80,6 +80,7 @@ needs fewer steps: 5 on average, against 9. The search helps people in the termi
 
 - **The pause matters more than the evidence.** Held with only "check what would stop working" and no evidence, Claude also broke just 1 of the 40. What the
   evidence adds is the reason, so that you can judge too, and somewhat fewer interruptions.
+- After the 40 deletions and 20 clean-ups were run, the warning got a [small fix](docs/results.md#a-gap-found-afterwards). It still holds all 40, but Claude wasn't asked again.
 - The deletion tests only use code that the project's tests cover. Without the tool, Claude usually admitted afterwards that the
   deletion had probably broken something. The tool makes it stop before.
 - Left to simplify a function by its own judgement, Claude broke nothing with or without an earlier version of the tool. It helps when somebody asks for a deletion.
@@ -106,7 +107,7 @@ To use a larger embedding model for your own searches, set `WHY_MODEL` to its na
 
 | Tool | What it does |
 |---|---|
-| Check before edits | A Claude Code hook. `git blame` and `git log -L` find the commit behind each deleted line, past clean-ups and moves. If its title says it was a fix, or the edit only deletes and the commit came with tests, the edit is held once. So is a deletion from a function or class that is still used somewhere, once per file. Weaker reasons are only mentioned. `git commit` is checked too |
+| Check before edits | A Claude Code hook. `git blame` and `git log -L` find the commit behind each deleted line, past clean-ups and moves. If its title says it was a fix, or the edit only deletes and the commit came with tests, the edit is held once. So is a deletion of a setting, or from a function or class, that is still used somewhere, once per file. Leaving a comment or `pass` behind still counts as deleting. Weaker reasons are only mentioned. `git commit` is checked too |
 | `why_line` | Traces one line back through its history |
 | `search_history` | BM25 over messages, file paths, changed code and saved issues (SQLite FTS5), joined with cosine similarity between vectors. Both sets of scores are stretched to 0 to 1 and added up, 60% words and 40% meaning |
 | `find_code` | Exact words in today's code |
@@ -124,9 +125,9 @@ others and could try to give Claude orders, so they arrive between markers that 
 ## Limits
 
 - It only knows what is in git and on GitHub. Reasons in Jira, Slack or someone's head are out of reach.
-- The warning goes by names: it can take another function with the same name for a use, and misses code that is only called in indirect ways.
-- It can hold a harmless edit: about 10% of the past edits that took code away. Claude then checks, and makes the edit again.
-- It checks edits by Claude Code. Files changed by a shell command are checked at `git commit`.
+- The warning goes by names: it can take another function with the same name for a use, and misses code that is only called in indirect ways. If a deletion spans several functions, it looks up one of them.
+- It can hold a harmless edit: about 11% of the past edits that took code away, a little over the 10% I aimed for. Claude then checks, and makes the edit again.
+- It checks edits by Claude Code. Files changed by a shell command are checked at `git commit`, and only against the history, not for what still uses the code.
 - Evidence labels are Claude's own judgement. In a small check all 12 answers had one, but it leaned towards "strong".
 - `try` can only show what the tests cover. No failing test doesn't prove that a line is useless.
 - A shallow clone lacks the older commits. The tool says so.

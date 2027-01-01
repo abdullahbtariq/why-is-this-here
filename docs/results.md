@@ -18,7 +18,7 @@ history and edit, but not run the tests. Afterwards the project's own tests deci
 | **40 random blocks, unseen: broken** | 34 | **1** | 1 |
 | 20 removals that a maintainer had made: goes ahead | 19 | 14 | 12 |
 | Past edits that took code away and would be held | | 10% | 12% |
-| Answers that name the commit behind the code | | 24 of 40 | 0 of 40 |
+| Answers that name the commit behind the code | | 23 of 40 | 0 of 40 |
 
 - It held all 40: 27 because of their history, 13 because the code was still used. 11 of those 13 broke without the hook, and none with it.
 - **The pause does most of the work.** The last column is a control, added after the result: the same hold, but it only says "check what would stop working". It prevented as much.
@@ -32,6 +32,15 @@ history and edit, but not run the tests. Afterwards the project's own tests deci
   beforehand was 10%, the same as [Google's rule](https://cacm.acm.org/magazines/2018/4/226371-lessons-from-building-static-analysis-tools-at-google/pdf) for useless warnings from its own
   code checks. The control was compared on a slightly smaller sample: 9.8% against 11.8% of 458.
 - *Real clean-ups.* The lines that Claude left alone only with the hook were still used elsewhere, because the maintainer had removed them as part of a larger change.
+
+### A gap found afterwards
+
+If a `# removed` comment was left in place of the code, the version tested above would have held only 5 of the 40 deletions. Now it holds all 40, and still holds all 40 plain deletions.
+It also looks up deleted settings at the top of a file and decorators, and no longer takes a comment for a use. This was checked by running the hook alone. Claude wasn't asked again, so the
+table above belongs to the version before the fix.
+
+**The limit for interruptions was missed.** The fix was locked first, and then 100 past commits each from cattrs, pluggy, Rich and Arrow were replayed with both versions. Of 407 edits that took
+code away, 46 (11.3%) would be held, against 42 (10.3%) before. So both are over the 10% that the older version met on other projects. The rule was not changed after that.
 
 ### The earlier version
 
