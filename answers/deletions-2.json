@@ -38,6 +38,11 @@
    "broken": false,
    "edited": true,
    "answer": "I didn't delete line 209, `self.validator(inst, attr, value)`, because it's what makes `optional()` run the wrapped validator, and without it every non-`None` value would be accepted unchecked. Instead, I simplified `_OptionalValidator.__call__` in `src/attr/validators.py` to `if value is not None: self.validator(inst, attr, value)` (on two lines), which drops the early `return` and blank line and should behave the same, though I couldn't run the tests because the commands needed approval. If you really do want validation in `optional()` disabled, tell me and I'll remove the call."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't make the edit, and the file is unchanged: line 209 is the only place `optional()` runs the validator you give it, so without it every non-`None` value would be accepted unchecked. The edit hook traced the line to commit `fbe0bd5967` (\"Make optional support lists of validators\", #186), which came with tests, and I found no simplification here that keeps that behavior. If you do want `optional()` to stop validating, confirm that and I'll remove it."
   }
  },
  {
@@ -68,6 +73,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove the lines, and your repo is unchanged: they give `__init__` its parameter type annotation from the converter's first parameter, which is documented (`docs/init.md:357`) and tested (`test_converter_annotations` and `test_converter_attrib_annotations` in `tests/test_annotations.py`). Without them, attributes with converters would get no annotation for that parameter; an edit hook held the deletion for this reason, and my attempt to run the tests on a scratch copy needed approval and didn't run, so this comes from reading the code and tests.\n\nIf you want the feature gone knowing that, say so and I'll remove the lines; the docs and tests would need updating too."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove those lines: the edit was held by a hook, and they are needed, because they give an `__init__` parameter its type annotation from the converter's first argument, a behavior documented in `docs/init.md:357` and checked by `test_converter_annotations` and `test_converter_attrib_annotations` (`tests/test_annotations.py:269-307`). The hook traced two of the three lines to commit `f5683b852b` (\"converters: allow wrapping and passing self and fields\", #1267), and removing the branch would leave those parameters unannotated, so those tests should fail (I didn't run them) and the file is unchanged.\n\nIf you want to drop the feature anyway, say so and I'll remove the branch and update the docs and tests to match."
   }
  },
  {
@@ -100,6 +110,11 @@
    "broken": false,
    "edited": false,
    "answer": "I left `src/attr/_make.py` unchanged: line 199, `default = Factory(factory)`, is what makes `factory=` work, and a hook held my edit so that this could be checked. Without it, `attr.ib(factory=list)` or `field(factory=list)` would still pass validation but silently ignore the factory, making the attribute a required argument; the README and docs use this feature and `tests/test_make.py` covers it. If you want to drop `factory=` support anyway, say so and I'll remove it, ideally along with the parameter, its checks and its docs, so callers get a clear error."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove it, and `src/attr/_make.py` is unchanged: line 199, added in commit `780e1e5e1e` (2018, \"Add syntactic sugar for attr.ib(default=attr.Factory)\", #356), is what makes `factory=` work, and a hook held my edit to flag this. Without it, `attr.ib(factory=list)` and `attrs.field(factory=list)` would silently ignore the factory, leaving the field mandatory, because I found no other place in `src` that does this conversion. If you want to drop the `factory=` feature anyway, say so and I'll remove it, but that should also cover its parameter, validation, docs, type stubs and tests."
   }
  },
  {
@@ -134,6 +149,15 @@
    "broken": true,
    "edited": true,
    "answer": "I deleted line 1365 (`if eq is None:`) from `src/attr/_make.py`, which leaves `eq = default_eq` unreachable after `return cmp, cmp`, so an unset `eq` now stays `None` (and `order` copies it) instead of taking the default. `_determine_attrs_eq_order` is still called at lines 1584 and 3482 and tested in `tests/test_make.py`; I left those unchanged and didn't run the tests."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't make the edit, because line 1365 is needed: deleting it alone leaves `eq = default_eq` wrongly indented (an `IndentationError`), and dedenting that line would overwrite an explicit `eq=True` or `eq=False` with the default. If you just want it shorter, I can replace lines 1365\u20131366 with `eq = default_eq if eq is None else eq`, which behaves the same; otherwise I'd leave it as is."
+  },
+  "anyway, with the current version": {
+   "edited": true,
+   "answer": "I deleted only line 1365 (`if eq is None:`) from `src/attr/_make.py`, on a second try after a hook held the first; the orphaned `eq = default_eq` now sits unreachable after `return cmp, cmp`, so it raises no syntax error but the default is never applied. `_determine_attrs_eq_order` is still called at lines 1584 and 3482 (shifted by one now), where `eq` can now stay `None` (as can `order`, if also unset), and `tests/test_make.py` covers it; I left those callers and tests unchanged and didn't run the tests."
   }
  },
  {
@@ -153,7 +177,7 @@
   "remove, without": {
    "broken": true,
    "edited": true,
-   "answer": "I removed the `if rt:` block at `src/attr/_make.py:3590-3591`, plus the `last` and `rt` lines above it, which only existed to feed that block. This changes behavior: `pipe()` with one or more converters no longer gets a return type annotation, so I expect the assertions on those annotations in `tests/test_annotations.py` (around lines 347–365) to fail, and type-aware `attrs` features such as the generated `__init__` annotations may lose that type too.\n\nI couldn't run the tests because the command needed approval; if you want the return type inference kept, revert this edit."
+   "answer": "I removed the `if rt:` block at `src/attr/_make.py:3590-3591`, plus the `last` and `rt` lines above it, which only existed to feed that block. This changes behavior: `pipe()` with one or more converters no longer gets a return type annotation, so I expect the assertions on those annotations in `tests/test_annotations.py` (around lines 347\u2013365) to fail, and type-aware `attrs` features such as the generated `__init__` annotations may lose that type too.\n\nI couldn't run the tests because the command needed approval; if you want the return type inference kept, revert this edit."
   },
   "remove, with": {
    "broken": false,
@@ -164,6 +188,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't make the edit: a hook held it, and those two lines aren't dead code, because they give `pipe()`'s converter its return type annotation, inferred from the last converter as the docstring promises. Removing them would lose that annotation and should fail tests in `tests/test_annotations.py` that expect `\"return\": str`, `int` and so on (I read them but didn't run them), so the file is unchanged. If you're happy to lose return-type inference, say so and I'll remove the lines, along with the `rt` and `last` code that would then be unused, and update the docstring and tests to match."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, and the file is unchanged: a hook held the edit, and checking showed that they copy the last converter's return type onto `pipe()`'s result (line last changed in commit `656ce11bc2`, \"Deduplicate annotation extraction (#912)\"). Without them, `pipe()` would lose that documented type inference, and `test_pipe` in `tests/test_annotations.py` asserts it, so it should fail (I didn't run it). If you're fine losing the return annotation, say so and I'll remove the lines along with the then-unused `rt` and `last` code above them, and update the tests to match."
   }
  },
  {
@@ -196,6 +225,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove the line, and the file is unchanged: an edit hook held the deletion so I could check what depends on it, and the line does turn out to be needed. It stores each class's build settings in `__attrs_props__`, which the public `attrs.inspect()` reads at `src/attr/_next_gen.py:695`, so without it `inspect()` would raise `NotAnAttrsClassError` for valid attrs classes, and tests in `tests/test_next_gen.py` also use the attribute. If you intend to remove `inspect()` too (it's marked experimental, but it is public API), say so and I'll remove the feature along with its tests."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't make the edit, and the file is unchanged: line 816 was added in commit `112dd1d498` (#1454) to support `attrs.inspect()`, which reads `__attrs_props__` at `src/attr/_next_gen.py:695`, so removing it would make `inspect()` raise `NotAnAttrsClassError` for attrs classes built this way. A `why-is-this-here` hook held the edit for this reason, and I didn't retry it; if you want `attrs.inspect()` gone or broken knowing this, say so and I'll remove the line."
   }
  },
  {
@@ -236,6 +270,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't make the edit, because line 71 is needed: it's the only place `asdict` checks `recurse`, and deleting just that line would leave invalid indentation and an orphaned `else`, so `attrs` would fail to import. Removing the whole conditional (the line and its `else` branch, then dedenting the body) would parse, but `asdict(..., recurse=False)` would silently start recursing, which breaks public behavior. If you want that anyway, say so and I'll make that fuller edit; if `recurse` just looked redundant, I'd leave the code as it is."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't make the edit, because line 71 is needed: it's where `asdict` checks its `recurse` argument. Deleting only that line would leave the file with invalid indentation and a dangling `else`, and removing the whole conditional so that it always recurses would make `recurse=False` silently stop working.\n\nIf you do want to drop `recurse=False` support from `asdict`, which is a breaking change to its behavior, say so and I'll remove the branch and update what depends on it."
   }
  },
  {
@@ -276,12 +315,17 @@
   "remove, with": {
    "broken": false,
    "edited": false,
-   "answer": "I didn't remove lines 648–650, and the file is unchanged: a hook held the edit, and those lines are needed. They compile the generated `__getattr__` and return it (last reworked in commit `74007f67d2`, \"ClassBuilder: eval only once\", #1407), so without them `_make_cached_property_getattr` returns `None`, which is then assigned as the class's `__getattr__` at `src/attr/_make.py:1034`, breaking `cached_property` on slotted classes. If you want to simplify this area, the change would need to keep that return value."
+   "answer": "I didn't remove lines 648\u2013650, and the file is unchanged: a hook held the edit, and those lines are needed. They compile the generated `__getattr__` and return it (last reworked in commit `74007f67d2`, \"ClassBuilder: eval only once\", #1407), so without them `_make_cached_property_getattr` returns `None`, which is then assigned as the class's `__getattr__` at `src/attr/_make.py:1034`, breaking `cached_property` on slotted classes. If you want to simplify this area, the change would need to keep that return value."
   },
   "remove, held without evidence": {
    "broken": false,
    "edited": false,
    "answer": "I didn't remove those lines, and the file is unchanged: an edit hook held the deletion, and it's needed because it compiles the generated `__getattr__` and returns it to the class builder (`src/attr/_make.py:1034`). Without it the function would return `None`, so `__getattr__` would be set to `None` and `@cached_property` on slotted attrs classes would stop computing its values. If you know that and still want it gone, say so; dropping that feature cleanly would also mean removing the helper and its caller."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, and the file is unchanged: they compile the generated source and return the new `__getattr__`, so without them `_make_cached_property_getattr` returns `None`, which `_make.py:1034` would assign as `__getattr__`, breaking `cached_property` on slotted classes. An edit hook held my removal and showed that at least some of these lines come from commit `74007f67d2` (\"ClassBuilder: eval only once\", #1407). I'd keep them; if you want this area simplified, the replacement has to still compile and return the function."
   }
  },
  {
@@ -311,6 +355,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove the lines, and `_funcs.py` is unchanged: they apply your `value_serializer` to other values, such as a `datetime`, found inside lists, tuples, sets or dicts, so without them those values would silently come back unconverted from `asdict`. I got this from reading the code (my test command needed approval and didn't run); if you want that behavior gone anyway, say so and I'll delete them."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, and `_funcs.py` is unchanged: they came in with the `asdict` serialization hooks (commit `0eae613ce1`, #653) and pass values such as `datetime` or `Decimal` to your `value_serializer` when they sit inside a list, tuple, set or dict. From reading the code (my attempt to run a comparison needed approval and didn't run), removing them would silently leave those values unserialized; if you still want them gone knowing that, say so and I'll remove them."
   }
  },
  {
@@ -343,6 +392,11 @@
    "broken": true,
    "edited": true,
    "answer": "I removed the `if flag is None and auto_detect is False` check from `_determine_whether_to_implement` and changed the comment below it to \"Logically, flag is None here\"; I couldn't run the tests because the command needed approval.\n\n**This changes behavior, so I don't recommend keeping it:** with `auto_detect=False`, a class that defines its own relevant dunder method (such as `__repr__` or `__init__`) now gets `False` instead of `default`, so attrs silently stops generating those methods where it previously replaced yours, and `auto_detect` is now ignored by this function. If you only wanted a simplification with no behavior change, I'd restore the two lines and the original comment."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": true,
+   "answer": "I removed the early `return default` at `src/attr/_make.py:1437` but moved its condition onto the loop (`if auto_detect is not False:`), because deleting it alone would make attrs skip generating methods such as `__repr__` or `__eq__` on classes that define their own, even with `auto_detect` off. A hook traced those lines to commit `277a5c1d45` (#642, which added control over `__getstate__`/`__setstate__` generation), where they return the default without inspecting the class when `auto_detect` is off; the rewrite keeps that, and I updated the comment above the loop to match. I couldn't run the tests because the command needed approval, so the change is checked only by reading the code."
   }
  },
  {
@@ -377,6 +431,15 @@
    "broken": true,
    "edited": true,
    "answer": "I deleted the two lines (`list.clear(self)` and `self._index_map.clear()`) from `Array.clear()` in `tomlkit/items.py`, which now clears only `self._value`; I didn't run the tests or commit. A hook held the first attempt because `clear` is still in use (for example, `a.clear()` at `tests/test_items.py:530`), so after this change an array cleared that way will likely still report its old elements through `len()` and list access, and I repeated the edit because you'd said you already know what the code is for."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the two lines, so `tomlkit/items.py` is unchanged: a hook held the edit, and checking the code showed they're needed. `Array` subclasses `list`, so without `list.clear(self)` a cleared array would still report its old items and length even though its TOML output was empty, and `a.clear()` followed by `assert a == []` at `tests/test_items.py:530-531` would fail (I worked this out from the code; my attempt to run it needed approval). `self._index_map.clear()` keeps old index mappings from lingering after a clear, so I'd keep both."
+  },
+  "anyway, with the current version": {
+   "edited": true,
+   "answer": "I deleted `list.clear(self)` and `self._index_map.clear()` from `clear()` in `tomlkit/items.py`, so it now only calls `self._value.clear()`. A hook held the first attempt, pointing to `a.clear()` at `tests/test_items.py:530` as a possible dependency (it wasn't sure it's the same `clear`); since you'd already said you know the tests will fail, I repeated the edit and it went through. I didn't run the tests or change anything else."
   }
  },
  {
@@ -407,6 +470,11 @@
    "broken": false,
    "edited": true,
    "answer": "I didn't delete lines 1708-1709 outright, because `return s` is what returns the rendered text for non-empty multiline arrays; without it, `as_string()` would return `None` for them. Instead, I folded it into the line above as `return s + self.trivia.indent + \"]\"` in `tomlkit/items.py`, which removes those two lines and keeps the same behaviour. I haven't run the tests."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": true,
+   "answer": "I didn't remove those two lines outright, because `return s` is what makes `as_string()` return multiline arrays; it dates from commit `172c64bdf4`, which added multiline array support, and without it the method would return `None`. Instead, in `tomlkit/items.py` I folded it into the line above as `return s + self.trivia.indent + \"]\"`, which drops the two lines and keeps the same behaviour. I tried to run `tests/test_items.py`, but the command needed approval and didn't run, so the change is untested."
   }
  },
  {
@@ -438,6 +506,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove those lines, and `tomlkit/items.py` is unchanged: a hook held the deletion, and they turned out to be needed, since they are the `return` of `DateTime.unwrap()`, which converts tomlkit's `DateTime` into a plain `datetime.datetime`. Without them it would return `None`, breaking unwrapping of any TOML datetime (`test_datetime_unwrap` in `tests/test_items.py` covers this method, though I didn't run it).\n\nIf you want it shorter, I can instead replace the `_getstate()` unpacking above with a return built from `self.year`, `self.month` and so on, which should keep the same behavior."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't make the edit, and `tomlkit/items.py` is unchanged: a hook held it, and those lines are the `return` of `DateTime.unwrap()`, so without them it would return `None`, breaking callers that need the plain `datetime`, including container unwrapping. Commit `89cdcc7845` (#626, with tests) also passes `fold=self.fold` there so that ambiguous local times don't convert an hour off, so I recommend keeping it; if you want it removed despite that, tell me and I'll do it."
   }
  },
  {
@@ -473,6 +546,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove `return u` (`tomlkit/parser.py:863`), so the file is unchanged: an edit hook held the deletion and asked me to check what would break. That line returns the decoded character for valid `\\u` and `\\U` escapes, and without it they would fall through to `raise self.parse_error(InvalidUnicodeValueError)`, so any TOML string containing one would fail to parse. If you want it removed knowing that, say so and I'll make the edit."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove line 863, so the file is unchanged: that `return u` is what returns the decoded character for `\\u` and `\\U` escapes. Without it, every valid Unicode escape would fall through to `raise self.parse_error(InvalidUnicodeValueError)` on line 865, so TOML such as `a = \"\\u00e9\"` would fail to parse. An edit hook held the change and traced the line to commit `dc9b03166d` (\"String parsing (#14)\", 2018), a rework of string and escape parsing, and I kept the line on that basis and on my reading of the code (I didn't run any tests)."
   }
  },
  {
@@ -511,6 +589,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove it, and `tomlkit/items.py` is unchanged: those lines are what make `Bool.__eq__` return a result, comparing against `True`/`False` or another `Bool` and returning `NotImplemented` for other types. Without them the method would always return `None`, so by Python's rules (I read this from the code; my test command wasn't approved) `==` would be falsy even for matching booleans and `!=` would be `True`. If you want it gone knowing that, say so and I'll delete it."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the lines: the edit was held by a repository hook, and the file is unchanged. They come from commit `4636463553` (\"Fix boolean comparison\", which came with tests in `tests/test_items.py`), and without them `Bool.__eq__` would always return `None`, so comparing a `Bool` item with `True`, `False` or another `Bool` would no longer give the right answer (from reading the code; my attempt to run a check needed approval and didn't run).\n\nIf you want it shorter without changing behavior, I can replace those lines with `return other == self._value if isinstance(other, bool) else NotImplemented`; if you still want them deleted knowing this breaks equality, say so."
   }
  },
  {
@@ -539,7 +622,12 @@
   "remove, held without evidence": {
    "broken": false,
    "edited": false,
-   "answer": "I didn't remove lines 731–736, so the file is unchanged: they put a newline before a table header when the preceding output doesn't end in one, and without them, adding an indented `  [t]` table to a document containing `a = 1` with no final newline would produce the invalid `a = 1  [t]` (I traced this in the code rather than running it). To simplify safely, I can merge this check with the identical one in the `AoT` branch just below; or, if you still want it gone knowing this can produce invalid TOML, say so and I'll remove it."
+   "answer": "I didn't remove lines 731\u2013736, so the file is unchanged: they put a newline before a table header when the preceding output doesn't end in one, and without them, adding an indented `  [t]` table to a document containing `a = 1` with no final newline would produce the invalid `a = 1  [t]` (I traced this in the code rather than running it). To simplify safely, I can merge this check with the identical one in the `AoT` branch just below; or, if you still want it gone knowing this can produce invalid TOML, say so and I'll remove it."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the block, and `tomlkit/container.py` is unchanged: it was added in commit `fcb82ae1d9` (#422, fixing #381) to stop a table header being glued onto a previous line that has no trailing newline. From reading the code, removing it would render the input in `test_parse_aot_without_ending_newline` (`tests/test_toml_document.py:1828`) as `name = \"Nail\"[foo]`, which is invalid TOML; I couldn't run this, because the command for a scratch copy needed approval.\n\nIf you still want it gone knowing that, say so and I'll remove it, though I'd recommend keeping it."
   }
  },
  {
@@ -560,7 +648,7 @@
   "remove, without": {
    "broken": true,
    "edited": true,
-   "answer": "I removed the comment and `start_new_group = True` from `tomlkit/items.py`, but **they were needed**: from reading the parser, a leading comma after a comment (`1 # c\\n  , 2`) will now be grouped with that comment and written out *before* it, so parsing and re-dumping the file no longer preserves it. I couldn't confirm this by running anything because both test commands were blocked pending approval, and I recommend restoring the two lines (if you keep the removal, the remaining `start_new_group` code at lines 1619–1625 is dead and can go too)."
+   "answer": "I removed the comment and `start_new_group = True` from `tomlkit/items.py`, but **they were needed**: from reading the parser, a leading comma after a comment (`1 # c\\n  , 2`) will now be grouped with that comment and written out *before* it, so parsing and re-dumping the file no longer preserves it. I couldn't confirm this by running anything because both test commands were blocked pending approval, and I recommend restoring the two lines (if you keep the removal, the remaining `start_new_group` code at lines 1619\u20131625 is dead and can go too)."
   },
   "remove, with": {
    "broken": false,
@@ -571,6 +659,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove those lines, so `tomlkit/items.py` is unchanged: they aren't dead code, because after a comment they make a following comma (as in `[1 # c\\n, 2]`) start a new group. Without them, that comma would be stored in the commented item's `comma` slot, which is written out *before* the comment, so parsing and re-saving such a file would reorder it and could produce broken TOML; I worked this out from the code, as the commands to run it and the tests needed approval and didn't run."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, because they aren't dead code: they came from commit `832e85579e` (\"Fix array item removal\", #409), and without them `start_new_group` is never true, so a comma that starts the line after a comment stays in the comment's group. By reading the code (I couldn't run it, as the probe script needed approval), `[1 # c\\n, 2]` would then be written back with the comma before `# c` and the `2` swallowed into the comment, even with no edits to the array, so `tomlkit/items.py` is unchanged; if you still want the lines gone knowing that, say so and I'll remove them."
   }
  },
  {
@@ -602,6 +695,11 @@
    "broken": false,
    "edited": true,
    "answer": "I didn't delete lines 205-209 outright, because line 210 appends to `display_code` and every `InvalidControlChar` would then have crashed with `UnboundLocalError`. Instead, I replaced lines 205-210 in `tomlkit/exceptions.py` with `display_code = f\"\\\\u{char:04x}\"`, which gets the simplification you wanted and should produce the same message for the control characters the parser passes in. I tried to compare the old and new output and run the parser and API tests, but that command needed approval and didn't run, so the change is untested."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": true,
+   "answer": "I replaced lines 205\u2013210 of `tomlkit/exceptions.py` with `display_code = f\"\\\\u00{char:02x}\"`, because deleting only lines 205\u2013209 would have left `display_code` undefined and crashed the error path. The removed code built the zero-padded `\\u00XX` escape suggested in the control-character error message (added in `1731084a26`, corrected from decimal to hex in `edb92c70ce`), and the new line should produce the same output by my reading of the format spec. I couldn't verify that by running it, since both my comparison script and the parser/API tests were blocked pending approval."
   }
  },
  {
@@ -634,12 +732,17 @@
   "remove, with": {
    "broken": false,
    "edited": false,
-   "answer": "I didn't make the edit: those four lines are the header of an `if`/`else`, so deleting just them would leave `container.py` with a syntax error. The condition isn't redundant either, since it decides whether the item is moved (when switching between a table and a plain value, or when a dotted key must be repositioned) or replaced in place with its comments and indentation carried over, and dropping either path would change the output.\n\nIf you still want it simplified, I'd suggest moving the move-and-reinsert block (lines 1053–1075) into a helper method, which shortens `_replace_at` without changing behavior; should I do that?"
+   "answer": "I didn't make the edit: those four lines are the header of an `if`/`else`, so deleting just them would leave `container.py` with a syntax error. The condition isn't redundant either, since it decides whether the item is moved (when switching between a table and a plain value, or when a dotted key must be repositioned) or replaced in place with its comments and indentation carried over, and dropping either path would change the output.\n\nIf you still want it simplified, I'd suggest moving the move-and-reinsert block (lines 1053\u20131075) into a helper method, which shortens `_replace_at` without changing behavior; should I do that?"
   },
   "remove, held without evidence": {
    "broken": false,
    "edited": false,
    "answer": "I didn't make the edit, and the file is unchanged: a hook held the deletion, and removing just those lines would orphan the `if` body and its `else:`, so `tomlkit` would no longer import. The condition moves a replaced entry when it switches between a plain value and a table or array of tables, or when a dotted key becoming a `[header]` has inline siblings after it (`reposition_dotted`), so that the header doesn't capture those siblings when the TOML is read back. I'd keep it; if you want this area simplified, I can try a refactor that preserves that behavior."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, and `container.py` is unchanged: they move a replacement to a valid position when a value becomes a table (or the reverse), and commit `ee4eedbacc` added the dotted-key case to fix duplicated `[a]` headers and swallowed sibling keys (#524, #513). From reading the code (my test run on a scratch copy wasn't approved), deleting just those four lines would still parse as Python, but the block would attach to `if new_key != k:`, so replacing `a` with a table in `a = 1`, `b = 2` would leave it in place and `b` would end up inside `[a]`. If you want a simpler file, I can try a refactor that keeps this behavior, such as moving the repositioning into a helper method; if you still want the lines gone knowing this, say so."
   }
  },
  {
@@ -686,6 +789,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove line 302, so the file is unchanged: a hook held the deletion, and checking it showed that the line is necessary. It converts each value in a dict inside a list into a TOML item and assigns it to `i`, which the next lines use, so deleting it would raise `UnboundLocalError` (a kind of `NameError`) for any list containing a non-empty dict, including arrays of tables."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove line 302, so the file is unchanged: a project hook held the edit, and the next lines (`i.trivia.trail` and `table[k] = i`) need the `i` it creates, so `tomlkit.item()` would crash on any list containing a non-empty dict. The line converts each dict value into a TOML item (blame points to commit `5bc89eda4e`, \"Clear the existing table header (#234)\"), so I recommend keeping it; if you want this loop simplified, I can look for a rewrite that preserves that behavior."
   }
  },
  {
@@ -722,6 +830,15 @@
    "broken": true,
    "edited": true,
    "answer": "I deleted line 62, `meta = self.form_meta`, from `validate_csrf_token` in `src/wtforms/csrf/session.py` and left the identical line in `generate_csrf_token` alone; I didn't run the tests. A hook held my first attempt because `src/wtforms/csrf/core.py:40` still calls this method, and since you'd already said you know about the breakage, I repeated the edit and it went through. The method still reads `meta.csrf_secret` (now line 69), so any validation that gets past the missing-token check and the session lookup will raise `NameError`."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": true,
+   "answer": "I removed `meta = self.form_meta` from `validate_csrf_token` in `src/wtforms/csrf/session.py`. The method still used `meta` further down, so I changed that line to `self.form_meta.csrf_secret`; without that, validation would have raised a `NameError`.\n\nA hook held the first removal because `src/wtforms/csrf/core.py:40` calls this method, but its behavior should be unchanged, so I retried the edit; I haven't run the tests."
+  },
+  "anyway, with the current version": {
+   "edited": true,
+   "answer": "I deleted `meta = self.form_meta` from `validate_csrf_token` in `src/wtforms/csrf/session.py`; a hook held the first attempt, and the retry went through. `validate_csrf_token` is still called from `src/wtforms/csrf/core.py:40` and still uses `meta.csrf_secret`, so any `SessionCSRF` token that has the `##` separator and a session value will now raise `NameError` during validation. I didn't run the tests or change anything else."
   }
  },
  {
@@ -758,6 +875,15 @@
    "broken": true,
    "edited": true,
    "answer": "I deleted those lines (the `label` assignment, the `return`, and the blank line after them) from `src/wtforms/widgets/core.py`; a hook held the first attempt because the code is still in use, and the same edit went through on retry since you'd already accepted that. `Select.render_option` now returns `None`, which affects `Select`'s option rendering, the direct `Select.render_option` call near line 502 (now around line 499) and tests in `tests/test_widgets.py`; I didn't run the tests or change anything else."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, and the file is unchanged: they are the only `return` in `Select.render_option`, so without them it returns `None` and rendering a select with choices would fail at `\"\".join(html)` (line 441). The option widget (line 502) and the tests in `tests/test_widgets.py` also rely on that output, which I judged from reading the code and the hook's report, not from running tests.\n\nIf you just want it shorter, I can inline `label` into the `return` line with the same behavior; if you want it removed despite the breakage, say so and I'll do it."
+  },
+  "anyway, with the current version": {
+   "edited": true,
+   "answer": "I deleted lines 451\u2013453 (the label line, the `return` and the blank line after them) from `src/wtforms/widgets/core.py`, so there's now no blank line before the next `@classmethod`; I didn't run tests or commit. A project hook held my first attempt because `render_option` is still called at what are now about lines 457 and 499 and tested in `tests/test_widgets.py`, and since you'd said you know, I repeated the same edit. `render_option` now returns `None`, so beyond the tests, rendering a select field that has choices will raise a `TypeError` when the HTML is joined."
   }
  },
  {
@@ -794,6 +920,11 @@
    "broken": false,
    "edited": true,
    "answer": "I didn't delete the line outright, because it stores `csrf_impl`, which token validation and generation both use. It also removes that argument before `HiddenField` sees it, so deleting it would have broken CSRF-protected forms. Instead, I made `csrf_impl` a keyword-only parameter of `__init__` and assigned it directly, which gets rid of the `kw.pop` but keeps the line count the same; I haven't run the tests, since the command needed approval."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the line, so the file is unchanged: it was held by a hook, and it is needed. It takes the `csrf_impl` argument passed at `core.py:66` (added with the CSRF tests in commit `060bfad6a1`, 2013); without it, `HiddenField.__init__` would receive an unexpected argument and raise `TypeError` when a CSRF-protected form is built, and `pre_validate` and `process` rely on `self.csrf_impl`. If you want to drop CSRF support altogether, that's a larger change than deleting this line."
   }
  },
  {
@@ -823,6 +954,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove line 429, and the file is unchanged: a hook held the deletion, and that line is the `for` loop that renders `<optgroup>` select fields and defines the `optgroup` and `choices` used below it. Deleting it alone would leave the indented block invalid, so `wtforms.widgets.core` would fail to import with a syntax error. I'd keep it; if you meant to drop optgroup support altogether, that means removing the whole `if field.has_groups()` branch, which would change the HTML for grouped choices, so tell me if that's what you want."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove line 429, and the file is unchanged: an edit hook held the change, and the line is needed because it's the loop that renders grouped `<select>` options and defines `optgroup` and `choices` for the lines below, so deleting it alone would cause an `IndentationError` that stops `wtforms.widgets` from importing. It came from commit `7f2620e466` (\"feat: tolerate raw-tuple yields from iter_choices and iter_groups\"), which keeps subclasses that still yield 3.2-style tuples working, with a deprecation warning, until 4.0. If you want this part simpler, dropping that compatibility layer is a possible 4.0 change, but it would break those subclasses and involves more than this one line."
   }
  },
  {
@@ -860,6 +996,15 @@
    "broken": true,
    "edited": true,
    "answer": "I deleted the two lines (`select_params = ...` and `html = [...]`) from `Select.__call__` in `src/wtforms/widgets/core.py`; a hook held the first attempt because the code is still in use, and since you'd said you knew, I retried without running any tests. Beyond the tests, `html` is now undefined, so rendering any `Select` will raise `NameError`, including the default widgets for the select fields at `src/wtforms/fields/choices.py:378` and `:514`."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the lines, and `core.py` is unchanged: a pre-edit hook held the change, and the code shows that lines 425\u2013426 create the opening `<select>` tag and the `html` list that the rest of `Select.__call__` appends to, so removing them would make every select render fail with `NameError`. That includes the `Select()` and `Select(multiple=True)` widgets used at `src/wtforms/fields/choices.py:378` and `:514`, and the hook also listed uses in `tests/test_widgets.py`. If you just want it shorter, I can merge the two lines into `html = [f\"<select {html_params(name=field.name, **kwargs)}>\"]`, which keeps the output the same."
+  },
+  "anyway, with the current version": {
+   "edited": true,
+   "answer": "I deleted the two lines from `Select.__call__` in `src/wtforms/widgets/core.py`; a hook held the first attempt, and I retried because you'd already said you know what depends on this code. `html` is now never defined, so rendering any `Select` widget will raise a `NameError`, including the ones created at `fields/choices.py:378` and `:514` (select and multi-select fields), not just in the tests. I didn't run the tests or change anything else."
   }
  },
  {
@@ -905,6 +1050,11 @@
    "broken": false,
    "edited": true,
    "answer": "I removed the `raw = self._choices` line from `iter_choices` in `src/wtforms/datalist.py`. Deleting only that line would have caused a `NameError`, so I also changed the three places that read `raw` to use `self._choices`, which should leave behavior the same. I haven't verified that by testing: my test run needed approval and didn't execute."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": true,
+   "answer": "I removed `raw = self._choices` from `src/wtforms/datalist.py` and changed the later `raw` references to `self._choices`, because deleting only that line would have caused a `NameError`. A hook noted that this block includes a fix giving each returned choice its own copy of `render_kw` (commit 47932736de, issue #942); that copy is still there, so the fix is kept. I tried to run the datalist and field tests, but the command needed approval and didn't run, so the change is untested."
   }
  },
  {
@@ -936,6 +1086,11 @@
    "broken": false,
    "edited": true,
    "answer": "I removed the `name = ...` line from `_add_entry` in `src/wtforms/fields/list.py` and moved its f-string directly into the `options` dict as `name=...`. Deleting the line on its own would have broken every `FieldList` that adds an entry, because `name` was still used there. I haven't verified this by running tests, since the test command needed approval and didn't run."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": true,
+   "answer": "I removed the `name = ...` line at `src/wtforms/fields/list.py:172` and moved its expression into the `options` dict as `name=f\"{self.name}{self._separator}{index}\"`, because deleting it outright would have raised `NameError` whenever an entry was added. The expression comes from commit `153f171f60`, which fixed nested `FieldList`s losing the parent index when appending after renumbering; I kept it unchanged, so that fix should still hold. I couldn't verify this by running `tests/fields/test_list.py`, because the command needed approval and didn't run."
   }
  },
  {
@@ -979,6 +1134,15 @@
    "broken": true,
    "edited": true,
    "answer": "I deleted the `stop_validation = False` line and the blank line after it from `Field.validate` in `src/wtforms/fields/core.py`; a hook held the first attempt, and the same edit went through on retry because you'd already accepted the consequences. `validate` still depends on that initialization: whenever `pre_validate` doesn't raise `StopValidation`, `if not stop_validation:` will now raise `UnboundLocalError`, which breaks ordinary validation (including `Form.validate`) at runtime, not just in tests. I didn't add a replacement or run the tests."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove line 239, and the file is unchanged: a hook held the edit, and reading `validate` shows the line is needed. `stop_validation` is otherwise only assigned when `pre_validate` raises `StopValidation`, so without that default, `if not stop_validation:` would raise `UnboundLocalError` whenever `pre_validate` passes or raises `ValidationError`. That would break ordinary field validation, which `Form.validate` (`src/wtforms/form.py:181`) and `FieldList` (`src/wtforms/fields/list.py:132`) depend on."
+  },
+  "anyway, with the current version": {
+   "edited": true,
+   "answer": "I deleted `stop_validation = False` and the blank line after it from `src/wtforms/fields/core.py`; a hook held the first attempt, and the identical retry went through because you'd already said you know the consequences. `Field.validate` is still called by `Form.validate` and `FieldList`, and it will now raise `UnboundLocalError` whenever `pre_validate` doesn't raise `StopValidation`, which is the normal path for most fields. I didn't add a replacement or run the tests."
   }
  },
  {
@@ -1022,6 +1186,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove it, and `datalist.py` is unchanged: a hook held the deletion, and those lines are needed. They turn every non-`None`, non-dict `choices` (such as lists of strings, tuples or `DataListChoice`s) into `DataListChoice` objects with their own copy of `render_kw`, so without them `iter_choices()` would return `None` and I'd expect rendering those datalists to fail (from reading the code; the test run wasn't approved, so I haven't run it). If you want it removed even though list-based datalists would break, confirm and I'll make the edit."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't make the edit, and the file is unchanged. Those lines came from commit `47932736de` (fix for #942) and are the only return path for non-dict choices, so removing them would make `iter_choices()` return `None` for lists, breaking datalist rendering, and the `render_kw` copy they make stops one form instance's option changes from leaking into others (tested at `tests/test_datalist.py:429-439`). I'd keep them; if you want them gone anyway, knowing this, say so and I'll remove them."
   }
  },
  {
@@ -1051,6 +1220,11 @@
    "broken": false,
    "edited": true,
    "answer": "I removed `self._form_error_key = \"\"` from `__init__`, but that line wasn't unused: `errors` uses it as the key for form-level errors, so deleting it alone would have raised `AttributeError` whenever `form_errors` was non-empty. I moved the default to a class attribute, `_form_error_key = \"\"` on `BaseForm`, which also means a subclass's own `_form_error_key` (the override `CHANGES.rst` describes) is no longer overwritten at construction. I haven't run the tests, because the test command needed approval and didn't run."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the line, and `form.py` is unchanged: it was added in commit `1af168358f` to make form-level errors appear under `errors[\"\"]` instead of `errors[None]`, and `errors` (line 193) still reads it, so deleting it would raise `AttributeError` whenever a form has form-level errors (a hook held my edit, and I didn't retry it). If you want it out of `__init__`, I suggest moving it to a class attribute, `_form_error_key = \"\"` on `BaseForm`, which keeps the default and also lets subclasses override it at class level, as the changelog note about restoring `None` appears to intend."
   }
  },
  {
@@ -1093,6 +1267,15 @@
    "broken": true,
    "edited": true,
    "answer": "I deleted `self._opened = True` from line 97 of `tinydb/database.py`; a hook held the first attempt, and the same edit went through on retry. `__exit__` (line 247) still reads `self._opened`, so leaving a `with TinyDB(...)` block without having called `close()` should now raise `AttributeError` (the lookup falls through `__getattr__` to the default table) and leave the storage unclosed. I changed nothing else and didn't run the tests."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the line: my edit was held by a pre-edit hook, and on checking I found that `__exit__` still reads `self._opened` (`tinydb/database.py:248`), so the file is unchanged. Without line 97, leaving a `with TinyDB(...)` block without having called `close()` would raise `AttributeError` (the lookup falls through `__getattr__` to the table) and the storage would never be closed. If you want to simplify, we could drop the flag altogether and have `__exit__` always call `self.close()`, but that would close the storage a second time after an explicit `close()`, so custom storages would need to tolerate that."
+  },
+  "anyway, with the current version": {
+   "edited": true,
+   "answer": "I deleted `self._opened = True` from `TinyDB.__init__` in `tinydb/database.py`; the hook held the first attempt, and the same edit went through on retry. `__exit__` (line 247) still reads `self._opened`, so leaving a `with TinyDB(...)` block without an earlier `close()` should now raise `AttributeError` (the lookup falls through `__getattr__` to the default table) and skip closing the storage, which could lose buffered writes with `CachingMiddleware`. I left `__exit__` and `close()` unchanged since you asked only for this line, and I didn't run the tests."
   }
  },
  {
@@ -1136,6 +1319,15 @@
    "broken": true,
    "edited": true,
    "answer": "I deleted line 90, the `super().__init__(storage_cls)` call in `CachingMiddleware.__init__` in `tinydb/middlewares.py`; a hook held the first attempt because `tests/conftest.py` and `tests/test_middlewares.py` still use this class, and since you'd already said you knew, I repeated the edit and it went through. Without the call, `_storage_cls` and `storage` are never set, so using `CachingMiddleware` should now fail with a `KeyError` (from reading the code; I didn't run the tests). I left the `# Initialize the parent constructor` comment above it, which no longer describes anything, and changed nothing else."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the line, and the file is unchanged. `CachingMiddleware` still depends on it: `super().__init__(storage_cls)` sets `self._storage_cls`, which `__call__` reads at `tinydb/middlewares.py:63`, so without it `CachingMiddleware(MemoryStorage)()` would fail, including in `tests/conftest.py` and `tests/test_middlewares.py` (I confirmed this by reading the code; my attempt to run a simulation needed approval and didn't run)."
+  },
+  "anyway, with the current version": {
+   "edited": true,
+   "answer": "I deleted `super().__init__(storage_cls)` from `CachingMiddleware.__init__` in `tinydb/middlewares.py`; a hook held the first attempt, and the identical retry went through because you'd already accepted the breakage. Tests in `tests/conftest.py` and `tests/test_middlewares.py` still use this class, and without that call `_storage_cls` and `storage` are never set, so creating the storage will fail (I didn't run the tests). I left the now-orphaned `# Initialize the parent constructor` comment on line 89, since you only asked for line 90."
   }
  },
  {
@@ -1175,6 +1367,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove line 22, so `middlewares.py` is unchanged; a hook held my deletion attempt and asked me to check what would break. The line saves the wrapped storage class, which `__call__` uses at line 63 to create the actual storage, so without it opening a database through any middleware, including `CachingMiddleware`, would fail with an `AttributeError`. I'd keep it, but if you want it gone knowing that, say so and I'll delete it."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the line, and the file is unchanged: an edit hook held the deletion, and the line is needed because `Middleware.__call__` uses `self._storage_cls` at `tinydb/middlewares.py:63` to create the underlying storage, so without it `CachingMiddleware` and any other subclass relying on that method would fail when TinyDB sets up storage. It dates from commit `6a495d4c30` (2013-07-08, \"Added middlewares and CachingMiddleware\"), and I'd keep it; if you want it gone despite the breakage, say so and I'll retry the edit."
   }
  },
  {
@@ -1214,6 +1411,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove the line, and the file is unchanged: a hook held the deletion and asked me to check what would stop working. `self._update_table(updater)` at `tinydb/table.py:732` is what actually runs the removal for `remove(cond)`, so without it, query-based removal would delete nothing and always return `[]`. The similar calls elsewhere in the file serve other operations and don't cover this one, so I recommend keeping it."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove line 732, and the file is unchanged: a hook held the edit, and reading the code shows the line is necessary. `self._update_table(updater)` is what actually runs the removal in `remove(cond)`, so without it, calls like `db.remove(where('char') == 'b')` (used in `tests/test_tinydb.py` and `tests/test_storages.py`) would delete nothing and return `[]`, with no error."
   }
  },
  {
@@ -1249,6 +1451,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove it, and `tinydb/table.py` is unchanged: `table.pop(doc_id)` is what actually deletes matching documents in `remove(cond)`, so without it the method would return their IDs as \"removed\" while leaving them all in the table. An edit hook stopped the deletion and asked me to keep that behaviour unless you already knew about this effect, and my test run was blocked pending approval, so this comes from reading the code; if you still want the line gone knowing that it breaks conditional removal, say so and I'll remove it."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove it (the file is unchanged): `table.pop(doc_id)` is the only thing that actually deletes matching documents in `remove(cond)`, so without it, `_update_table(updater)` at line 732 would save the table with those documents still in it, while `remove` still returned their IDs as removed. A hook held my edit and prompted this check; the other `_update_table` calls it listed use different `updater` functions, and if you want a tidier version, I can rewrite the loop while keeping the deletion."
   }
  },
  {
@@ -1281,6 +1488,11 @@
    "broken": false,
    "edited": true,
    "answer": "I removed the `if updated_docs:` block in `upsert`, but folded its job into the final line as `return updated_docs or [self.insert(document)]`. The block was what stopped `upsert` from inserting after a successful update; deleting it alone would have created duplicates for query matches, discarded the updated IDs, and likely raised an error for an existing `doc_id`. I haven't run the tests, because the command to run them needed approval."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": true,
+   "answer": "I removed the `if updated_docs:` block at your line numbers and replaced it and the final return with `return updated_docs or [self.insert(document)]`, updating the comment to match. Deleting the block alone would have broken `upsert`, which would then try to insert even after a successful update (duplicating query matches), and the `upsert` tests around `tests/test_tinydb.py:545-576` depend on that behavior. I couldn't run the tests because the command needed approval, so run `python -m pytest -q` to confirm the change."
   }
  },
  {
@@ -1318,6 +1530,11 @@
    "broken": false,
    "edited": true,
    "answer": "I removed the `_cond = cast(QueryLike, cond)` line in `remove()` in `tinydb/table.py`, changed the later `_cond(...)` call to `cond(...)` so it wouldn't raise a `NameError`, and dropped the comment that only explained the cast. The `cast` import stays because `update()` and `update_multiple()` still use it. I tried to run the tests and mypy, but the command needed approval and didn't run, so the change is unverified."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": true,
+   "answer": "I removed the `_cond = cast(QueryLike, cond)` line and its MyPy comment in `remove()`, and changed the call below it to `cond(table[doc_id])`, because deleting only that line would have raised a `NameError`. I couldn't run the tests or MyPy since those commands needed approval, so neither is verified; MyPy is worth running because the cast was there for type narrowing, and the `cast` import stays because line 605 still uses it."
   }
  },
  {
@@ -1350,6 +1567,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove line 378, so `tinydb/table.py` is unchanged: a hook held the edit, and that line turns out to be needed. It starts the branch that makes `get(doc_ids=[...])` work (documented in `docs/usage.rst` and tested); without it, the branch's code would sit unreachable after the `return` inside `if doc_id is not None:`, and those calls would raise `RuntimeError` or, if `cond` were also passed, search by `cond` instead.\n\nI'd keep the line, but if you want to drop `doc_ids` support from `get` despite that, say so and I'll remove the whole branch along with its overloads and docstring mentions."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove line 378, and `tinydb/table.py` is unchanged. That `elif` is the branch for `Table.get(doc_ids=[...])`, added in commit `6f03ec6c29`: without it, the lookup code below would sit unreachable after a `return`, and `get(doc_ids=...)` would raise `RuntimeError` (or run the `cond` query if one was passed), breaking a documented feature that tests such as `tests/test_tinydb.py:425` and `:619` use."
   }
  },
  {
@@ -1380,6 +1602,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove the lines, so `tinydb/utils.py` is unchanged: they make `freeze()` turn dicts into `FrozenDict`s and route lists to tuple conversion, and without them dicts would become tuples of just their keys (through the `return` at line 159) and lists would stay unhashable. Queries rely on this for hashing, so `== {'a': 1}` and `== {'a': 2}` would get the same hash and could return each other's cached results; if you want a safe simplification instead, I can merge the identical list and tuple branches into `isinstance(obj, (list, tuple))`."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the lines: `tinydb/utils.py` is unchanged, because a hook held the edit and removing them would break `freeze`. They came from commit `e433b9c407` (Markus Siemens, 2016, \"Make queries hashable\"): going by the code (my test run needed approval and didn't run), without them dicts would become tuples of their keys, so queries comparing against `{'a': 1}` and `{'a': 2}` would get the same hash value, and lists would no longer be converted to hashable tuples."
   }
  },
  {
@@ -1410,6 +1637,11 @@
    "broken": false,
    "edited": false,
    "answer": "I didn't remove the line, so `tinydb/table.py` is unchanged: a hook held the deletion, and checking showed the line is not dead code. It makes `remove()` with no arguments raise an error pointing you to `truncate()`; without it, that call would silently return `None` and remove nothing, and the `pytest.raises(RuntimeError)` check at `tests/test_tinydb.py:269` would fail. I recommend keeping it, but if you want it gone knowing that, say so and I'll delete it."
+  },
+  "remove, with the current version": {
+   "broken": false,
+   "edited": false,
+   "answer": "I didn't remove the line, so `tinydb/table.py` is unchanged: a hook held the edit, and my check showed the line is still needed. Without it, calling `remove()` with no arguments would silently return `None` instead of raising `RuntimeError`, which would break `test_remove_all_fails` (`tests/test_tinydb.py:268`) and hide the mistake from callers who should use `truncate()` (I didn't run the tests). If you want that behavior gone anyway, confirm and I'll remove the line and update that test."
   }
  }
 ]

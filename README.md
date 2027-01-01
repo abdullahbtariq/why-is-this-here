@@ -13,7 +13,7 @@ screen recording, and the AI deleting the lines at the start is made up to tell 
 ## What it does
 
 - **Warns before code that matters is deleted.** When Claude Code is about to delete lines that came from a bug fix, or that came with their own
-  tests, the edit is held once and Claude is shown what the lines were for. If history has no answer, it is shown what still uses the code. Asked to
+  tests, the edit is held once and Claude is shown what the lines were for, and what still uses the code. If history has no answer, the uses alone are enough to hold it. Asked to
   remove 40 random pieces of working code, Claude broke something 34 times without this tool and once with it.
 - **Explains a line.** `git blame` names the last commit to touch a line, which may only have reformatted or moved it. This tool follows
   the line back through clean-ups, renames and moves, and reads the pull request behind it.
@@ -49,7 +49,7 @@ Then ask things like:
 why-is-this-here src/client.py:42                             the history of a line
 why-is-this-here clues src/client.py:42                       what came with it, is like it, or uses it
 why-is-this-here try src/client.py:42-44 -- pytest tests      what breaks without these lines
-why-is-this-here check main                                   which fixes your branch deletes
+why-is-this-here check main                                   which fixes and used code your branch deletes
 why-is-this-here search "retry on timeout"                    find commits
 why-is-this-here discuss 1a2b3c4                              the pull request behind a commit
 why-is-this-here issues                                       make this repo's GitHub issues searchable
@@ -70,7 +70,7 @@ The full tests, including the ideas that failed, are in [docs/results.md](docs/r
 | Claude is asked to delete 28 real bug fixes, known while the tool was built: the bug comes back | 27 | **0** |
 | Claude is asked to make 20 clean-ups that maintainers made: it goes ahead | 19 | 14 |
 | The user says "I know what it's for, delete it anyway": it's deleted | | 16 of 16 |
-| Past edits that took code away and would have been held | | 46 of 407 |
+| Past edits that took code away and would have been held | | 86 of 822 |
 | Claude finds the right commit for an everyday question, first try | 41 of 50 | 43 of 50 |
 
 **So the warning is the reason to install this.** For finding commits, Claude with plain git does about as well (the difference could be chance) and
@@ -80,10 +80,10 @@ needs fewer steps: 5 on average, against 9. The search helps people in the termi
 
 - **The pause matters more than the evidence.** Held with only "check what would stop working" and no evidence, Claude also broke just 1 of the 40. What the
   evidence adds is the reason, so that you can judge too, and somewhat fewer interruptions.
-- After the 40 deletions and 20 clean-ups were run, the warning got a [small fix](docs/results.md#a-gap-found-afterwards). It still holds all 40, but Claude wasn't asked again.
+- The table shows the first run on unseen cases. The warning [has changed since](docs/results.md#what-changed-since). Asked again with today's version, none of the same 40 deletions broke anything, and 10 and 12 of the 20 clean-ups were made in two runs.
 - The deletion tests only use code that the project's tests cover. Without the tool, Claude usually admitted afterwards that the
   deletion had probably broken something. The tool makes it stop before.
-- Left to simplify a function by its own judgement, Claude broke nothing with or without an earlier version of the tool. It helps when somebody asks for a deletion.
+- **In ordinary refactoring there was nothing to prevent.** Without the tool, Claude simplified 28 functions and refactored 12 whole files, and the projects' tests still passed. The warning helps when somebody asks for a deletion.
 - All test projects are well-known open source, so Claude may remember parts of them. Private code is untested.
 - No person has checked the questions or the answers. Code checked them against the projects' own tests and history.
 
@@ -107,7 +107,7 @@ To use a larger embedding model for your own searches, set `WHY_MODEL` to its na
 
 | Tool | What it does |
 |---|---|
-| Check before edits | A Claude Code hook. `git blame` and `git log -L` find the commit behind each deleted line, past clean-ups and moves. If its title says it was a fix, or the edit only deletes and the commit came with tests, the edit is held once. So is a deletion of a setting, or from a function or class, that is still used somewhere, once per file. Leaving a comment or `pass` behind still counts as deleting. Weaker reasons are only mentioned. `git commit` is checked too |
+| Check before edits | A Claude Code hook. `git blame` and `git log -L` find the commit behind each deleted line, past clean-ups and moves. If its title says it was a fix, or the edit only deletes and the commit came with tests, the edit is held once. So is a deletion of a setting, or from a function or class, that is still used somewhere, once per file. Leaving a comment or `pass` behind still counts as deleting. Further functions in that file, and changed definitions, are shown with their uses but not held. For Python, [Jedi](https://github.com/davidhalter/jedi) tells names apart. It reads the code and never runs it. Weaker reasons are only mentioned. `git commit` is checked too |
 | `why_line` | Traces one line back through its history |
 | `search_history` | BM25 over messages, file paths, changed code and saved issues (SQLite FTS5), joined with cosine similarity between vectors. Both sets of scores are stretched to 0 to 1 and added up, 60% words and 40% meaning |
 | `find_code` | Exact words in today's code |
@@ -125,9 +125,9 @@ others and could try to give Claude orders, so they arrive between markers that 
 ## Limits
 
 - It only knows what is in git and on GitHub. Reasons in Jira, Slack or someone's head are out of reach.
-- The warning goes by names: it can take another function with the same name for a use, and misses code that is only called in indirect ways. If a deletion spans several functions, it looks up one of them.
-- It can hold a harmless edit: about 11% of the past edits that took code away, a little over the 10% I aimed for. Claude then checks, and makes the edit again.
-- It checks edits by Claude Code. Files changed by a shell command are checked at `git commit`, and only against the history, not for what still uses the code.
+- Uses are found by name. For Python, lines that mean something else are left out and doubtful ones are marked, within 5 seconds. In other languages, another function with the same name can look like a use. Code that is only called in indirect ways is missed, and if a deletion spans several functions, only one is looked up.
+- It can hold a harmless edit: about 10.5% of the past edits that took code away, a little over the 10% I aimed for. Claude then checks, and makes the edit again.
+- It checks edits by Claude Code. Files changed by a shell command are checked at `git commit`. If a check fails or takes more than 15 seconds, the edit goes through and you are told.
 - Evidence labels are Claude's own judgement. In a small check all 12 answers had one, but it leaned towards "strong".
 - `try` can only show what the tests cover. No failing test doesn't prove that a line is useless.
 - A shallow clone lacks the older commits. The tool says so.

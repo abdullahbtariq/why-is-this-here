@@ -1,0 +1,352 @@
+[
+ {
+  "project": "click",
+  "file": "src/click/termui.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [],
+  "answer": "I simplified the logic in `src/click/termui.py`, but **I haven't run the tests, linter or type checker**: running the test suite needed approval I didn't have. I checked that behaviour is unchanged only by reading the code, so please run `pytest` and your type checker before merging.\n\n**What changed**\n- **`prompt`:** the three nested loops are now one main loop plus a short one that re-asks for an empty confirmation.\n- **Abort handling:** `prompt` and `confirm` each caught Ctrl+C and end-of-file themselves. `_readline_prompt` now does it for both.\n- **`confirm`:** the `if`/`elif` chain is now a lookup table of accepted answers.\n- **`style`:** eight near-identical `if` blocks are now one loop over a table of on/off codes, emitted in the same order.\n- **Colour validation:** the repeated \"integer from 0 to 255, not a bool\" check is now `_is_byte`.\n- **Small cleanups:** `_build_prompt` has fewer temporary variables, and `pause` uses `contextlib.suppress`.\n\nPublic signatures and docstrings are unchanged, as are the names that `CliRunner` and the tests patch (`visible_prompt_func`, `hidden_prompt_func`, `_getchar`).\n\nThe file isn't much shorter (the diff is 99 lines added, 91 removed), largely because much of it is docstrings and type overloads for the public API. I didn't split it into several modules, since other code imports and patches names in this one.\n\n**A possible bug I noticed and left alone:** with `confirmation_prompt=True` and a non-string default such as `default=5`, pressing Enter and then typing `5` at the confirmation reports a mismatch. The code compares the integer `5` with the string `\"5\"`. Fixing it would change behaviour, so it would be better as a separate change with its own test."
+ },
+ {
+  "project": "click",
+  "file": "src/click/formatting.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [
+   {
+    "commit": "c2e187b736",
+    "title": "User interface improvements.",
+    "lines": [
+     318,
+     324,
+     326,
+     328
+    ]
+   }
+  ],
+  "answer": "I simplified `src/click/formatting.py`, but **I haven't run any tests**: both attempts to run pytest were blocked for lack of approval. I checked behaviour only by reading through the code. To verify it, run:\n\n```\npython -m pytest\n```\n\nWhat changed:\n\n- **`wrap_text`:** paragraph splitting moved into a new `_split_paragraphs` helper, replacing the nested `_flush_par` closure and its shared mutable state.\n- **`measure_table`:** now a two-line `zip_longest` expression.\n- **`write_usage`:** the two branches now only choose the indents, with a single shared `wrap_text` call.\n- **`write_dl`:** margins and text width are calculated once before the loop, with clearer names and one path for writing wrapped lines.\n- **`HelpFormatter.__init__`:** the width fallback is flatter.\n- **`section`:** now reuses `indentation()`.\n- **`join_options`:** replaced the manual loop and flag with a list, a sort and `any()`.\n\nPublic names and signatures are unchanged. There are two differences in edge cases:\n\n- **Unbalanced `dedent()`:** if the indentation goes negative, `write_heading` and `write_dl` used to raise `ValueError`; they now write with no indent. `write_usage` is unchanged.\n- **Subclasses overriding `indentation()`:** `section()` now goes through that override."
+ },
+ {
+  "project": "click",
+  "file": "src/click/testing.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [
+   {
+    "commit": "93c6966eb3",
+    "title": "testing/CliRunner: Fix regression related to EOF introduced in 262bdf0",
+    "lines": [
+     507,
+     508,
+     509,
+     520,
+     521
+    ]
+   }
+  ],
+  "answer": "I refactored `src/click/testing.py`, but **I haven't run the tests, type checkers or linter**: the test command needed approval that wasn't granted. I only checked the diff by reading it. Please run `pytest` (plus your type and lint checks) before merging, ideally including Linux or macOS, since `capture=\"fd\"` isn't supported on Windows.\n\n**What changed**\n- **`isolation()`:** this was the hard part to follow. It now builds the streams and replacements, then applies them in one `with` block. The list of what gets patched is in one place, so you no longer have to keep separate save, set and restore lines in step.\n- **New private helpers:**\n  - `_patch_attributes` and `_patch_environ` apply and restore the patches.\n  - `_make_prompt_funcs` and `_make_pdb_init` hold the code that was nested inside `isolation()`.\n  - `_start_fd_captures` moves the fd setup out of `invoke()`.\n- **Small cleanups:** the three `Result` decoding properties share `_decode()`, and the two prompt functions share one line reader.\n\nThe file isn't shorter (the diff adds 18 more lines than it removes). The gain is that the long methods are now split into smaller pieces. Public names and signatures, and the private names the tests import, are unchanged.\n\n**One intentional difference:** if setup inside `isolation()` fails partway (for example, an unknown `charset` with no input), global state is now left alone or restored. Before, `formatting.FORCED_WIDTH` could stay at 80.\n\n**Two likely bugs I noticed and left as they were**\n- With `echo_stdin=True`, if a prompt hits end of input, echoing stays paused for the rest of that run, because `_pause_echo` has no `try`/`finally`.\n- With `capture=\"fd\"`, some early errors leave file descriptors 1 and 2 redirected. An example is `args` with an unclosed quote, which makes `shlex.split` raise.\n\nBoth are small fixes, but they change behaviour, so I'd do them separately with tests."
+ },
+ {
+  "project": "jinja",
+  "file": "src/jinja2/loaders.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [
+   {
+    "commit": "679af7f816",
+    "title": "fix test_package_zip_list on 3.13",
+    "lines": [
+     250,
+     255,
+     257,
+     261,
+     262,
+     263,
+     265
+    ]
+   }
+  ],
+  "answer": "I refactored `src/jinja2/loaders.py`, but **I haven't been able to test it**: running `pytest` needed an approval I didn't get. I checked behaviour only by reading the code. Please run `pytest tests/test_loader.py` before committing, plus your type checker if you use one.\n\n**What changed**\n- **`PackageLoader`** (the hardest part to follow):\n  - The constructor now uses `_normalize_package_path()` and `_find_template_dir()`.\n  - Reading and listing are split into separate directory and zip methods, so `get_source` and `list_templates` are now short.\n- **`FileSystemLoader`:** the search loop moved into `_find_template()`, which returns as soon as it finds the file, replacing the `for`/`else`.\n- **`BaseLoader.load`:** the three separate bytecode cache checks are now one `if`/`else`.\n- **Shared code:** `FileSystemLoader` and `ModuleLoader` now use one `_to_path_list()` helper and one `_SearchPath` type for their path argument.\n- **Zip file listing:** the two version-specific copies of `_get_zipimporter_files` are now one function.\n\nPublic names, signatures and error messages are the same. The file isn't noticeably shorter (149 lines added, 145 removed); the gain is smaller methods that each do one thing.\n\nI left `PrefixLoader`, `ChoiceLoader`, `DictLoader` and `FunctionLoader` alone, as they're already simple.\n\n**A possible bug I noticed and didn't change:** in `ModuleLoader.load`, `getattr(self.module, module, None)` looks up the full dotted name (`package.tmpl_…`), not just `tmpl_…`. It looks like that lookup never succeeds, so the compiled template module is imported again on every call. Fixing it would change behaviour, so it should be a separate change, with a test to confirm the problem first."
+ },
+ {
+  "project": "jinja",
+  "file": "src/jinja2/utils.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [
+   {
+    "commit": "d4e54382cb",
+    "title": "Pessimistic locking for LRU cache.  This fixes #8",
+    "lines": [
+     519,
+     520,
+     524,
+     526,
+     536
+    ]
+   }
+  ],
+  "answer": "I refactored `src/jinja2/utils.py`, but **I couldn't run the tests**: running Python needed approval that wasn't granted. I only checked behaviour by reading through the diff, so please run `python -m pytest` before merging.\n\n**What changed**\n- **`urlize`:** the punctuation and bracket handling is now its own function, `_split_punctuation`, with precompiled patterns. The two near-identical link-building branches are merged, and `trim_url` is defined once instead of twice.\n- **`generate_lorem_ipsum`:** building a paragraph moved into `_lorem_paragraph`, with clearer variable names. Random numbers are drawn in the same order as before, so seeded output should match.\n- **`LRUCache`:** I removed the cached aliases for the queue methods (one was never used) and call `self._queue` directly. I also simplified `items()` and `values()` and used `suppress(ValueError)`.\n- **Small cleanups:** `_PassArg.from_obj` and the extension handling in `select_autoescape` are shorter.\n\nPublic names and signatures are unchanged, and I left the parts that were already clear alone.\n\n**One trade-off:** the `LRUCache` aliases existed to make method lookup faster. Removing them may cost a tiny amount of speed, which I haven't measured. Any outside code using those private attributes, such as `_popleft`, would also break. If either matters, that part is easy to revert."
+ },
+ {
+  "project": "jinja",
+  "file": "src/jinja2/ext.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [
+   {
+    "commit": "79c8475f80",
+    "title": "fix previous commit, which was kinda nonfunctional",
+    "lines": [
+     381,
+     384,
+     449,
+     548,
+     746,
+     801,
+     820,
+     822
+    ]
+   }
+  ],
+  "answer": "I simplified `src/jinja2/ext.py`, but **I haven't run the tests**. The commands to run them were blocked pending approval, so I only checked behaviour by reading the code. Please run `python -m pytest tests/test_ext.py` and your type check before merging.\n\n- **Newstyle gettext:** the autoescape and formatting steps repeated in all four wrappers are now in one `_format_translation` helper.\n- **`{% trans %}` parsing:** reading the opening tag's variables moved into `_parse_variables`. Picking the default plural count now happens once, after that, instead of inside the loop. I also removed the redundant `have_plural` flag.\n- **Null translations:** `_install_null` now reuses `_install` instead of repeating its setup.\n- **Comment finder:** I removed `last_lineno`, which was never updated, so its check could never trigger. The search loops are also simpler.\n- **`babel_extract`:** `getbool` is now a module-level `_getbool`, and `Environment` gets named arguments instead of a long positional list.\n- **Smaller tidy-ups:** I flattened some branching in `_make_node` and `extract_from_ast`.\n\nPublic names and signatures are unchanged. The only signature change is that the private `_trim_whitespace` lost an unused optional argument.\n\nThe file isn't meaningfully shorter, since the diff is 161 lines added and 159 removed. The gain is less duplication and a `parse` method that's easier to follow."
+ },
+ {
+  "project": "marshmallow",
+  "file": "src/marshmallow/utils.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [],
+  "answer": "I made a small cleanup to `src/marshmallow/utils.py`. The file was already in reasonable shape, so there wasn't much to simplify. **I haven't run the tests**, because running Python needed approval that I didn't get.\n\n**Changes**\n- **Timestamps:** `from_timestamp` and `from_timestamp_ms` each had their own copy of the boolean check and float conversion. Both now use one private helper, `_timestamp_to_float`.\n- **`get_value`:** I replaced the separate branches for dotted and plain keys with a single loop, since splitting a plain key just returns that key.\n- **Docstrings:** I added them to the functions that had none (`is_aware`, the four timestamp functions and `ensure_text_type`).\n\nAll public names and signatures are unchanged, and from reading the code I expect the same behaviour for valid inputs. There are two minor differences from the `get_value` change:\n- A plain key now goes through `split` too, which adds a very small cost each time a field is read during serialization.\n- A non-string key, which the type hint doesn't allow, may now raise a different error.\n\nIf either matters, I can put the original branch back.\n\nTo check the changes, run `python -m pytest`."
+ },
+ {
+  "project": "marshmallow",
+  "file": "src/marshmallow/validate.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [
+   {
+    "commit": "f07eadc87d",
+    "title": "Fix validate.Email to accept IDNs (#2937)",
+    "lines": [
+     113,
+     115,
+     117,
+     120,
+     122,
+     136,
+     138,
+     140,
+     264,
+     265,
+     266,
+     267,
+     268
+    ]
+   },
+   {
+    "commit": "76bc28ae74",
+    "title": "fix: add `file` handling to URL fields (#2800)",
+    "lines": [
+     238,
+     239,
+     241
+    ]
+   },
+   {
+    "commit": "794c6062b0",
+    "title": "Implement `absolute=False` URL validation",
+    "lines": [
+     104,
+     105,
+     162,
+     163,
+     164,
+     170,
+     172,
+     175,
+     177,
+     178,
+     180,
+     182,
+     183
+    ]
+   }
+  ],
+  "answer": "I refactored `src/marshmallow/validate.py`, but **I haven't run the tests**: the command needed an approval it didn't get. Behaviour should be unchanged, based only on reviewing the code and diff. Please run `python -m pytest` and your linters before merging.\n\n**What changed**\n- **URL regex:** the nested `URL.RegexMemoizer` class is now a `_url_regex` function cached with `lru_cache`, and the three-way branch that builds the pattern is simpler.\n- **Domain patterns:** `URL` and `Email` now build their regexes from a shared `_DOMAIN_LABEL`, instead of repeating long string concatenations.\n- **Joining values:** a `_join` helper replaces the repeated `\", \".join(str(...))` code in the choice validators.\n- **Smaller cleanups:**\n  - `Range` works out the \"greater than\" and \"less than\" wording once.\n  - `OneOf.options` pads labels more simply.\n  - The `ContainsOnly` and `ContainsNoneOf` loops use `any()`.\n  - A few conditions are flatter, and the type variables are together at the top.\n\nPublic class names, signatures and error messages are the same. The one thing removed is `URL.RegexMemoizer`. I found no other use of it in the repo, but outside code that reached into it would break.\n\n**A quirk I kept:** `URL` and `Email` format the error message before validating, even when the value is valid. A custom `error` with an unknown placeholder such as `{foo}` therefore raises `KeyError` on every call. Formatting only on failure would be a small fix, but it changes behaviour, so I'd do it separately."
+ },
+ {
+  "project": "marshmallow",
+  "file": "src/marshmallow/schema.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [
+   {
+    "commit": "9f751e1cef",
+    "title": "Fix handling data_key in ValidationErrors raised in schema validators (#2792)",
+    "lines": [
+     799,
+     802,
+     807,
+     808,
+     809,
+     811
+    ]
+   },
+   {
+    "commit": "12146245ca",
+    "title": "Fix treatment of dotted keys when unknown=INCLUDE (#1745)",
+    "lines": [
+     629,
+     640,
+     641,
+     689,
+     698,
+     705
+    ]
+   }
+  ],
+  "answer": "I refactored `src/marshmallow/schema.py` (204 lines added, 258 removed), but **I haven't run it**. The permission mode blocked `python` and `pytest`, so there's no test run before or after, only my review of the diff. Please run `pytest` before merging.\n\n**What changed**\n- **Loading:** the long `_deserialize` is now split, with declared fields in `_deserialize_declared_fields` and unknown keys in `_handle_unknown_fields`.\n- **Field setup:** the `only` / `exclude` / `fields` selection moved out of `_init_fields` into `_select_field_names`.\n- **Repeated code:** new `_data_key` and `_find_duplicates` helpers replace the copies. The separate single and `many` branches in field validation are now one loop, and the two schema-validator calls are one loop too.\n- **Simpler control flow:** I tidied hook discovery, field inheritance, schema-level error keys, nested `only` / `exclude` handling and the pre-load error path in `_do_load`, and removed a dead `meta` assignment.\n\nPublic methods and existing private method signatures are unchanged, except the name-mangled `__apply_nested_option`, which now takes an operator instead of `\"union\"` or `\"intersection\"`.\n\n**One behaviour difference:** if a `pre_load` hook raises an empty error such as `ValidationError({})`, the old code crashed with `UnboundLocalError`. From reading the code, `load` would now return `None`.\n\n**A possible bug I kept:** when a field validator fails, the invalid value is removed using the field's name, but it's stored under `attribute` if one is set. In that case the bad value probably stays in `valid_data`. It's worth a separate fix with a test."
+ },
+ {
+  "project": "packaging",
+  "file": "src/packaging/tags.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [
+   {
+    "commit": "823b44ed1f",
+    "title": "fix: make Tags pickle-safe (#1170)",
+    "lines": [
+     227,
+     228,
+     232,
+     234,
+     235,
+     236,
+     237,
+     238,
+     239,
+     240,
+     242,
+     243,
+     244,
+     245,
+     246
+    ]
+   },
+   {
+    "commit": "fda938fa33",
+    "title": "Fix debug handling for Python 3.8 Along the way, improve debug detection for Windows.",
+    "lines": [
+     390,
+     394,
+     395,
+     402
+    ]
+   },
+   {
+    "commit": "2c885fe91a",
+    "title": "Apply ruff/pyupgrade rules (UP) (#786)",
+    "lines": [
+     487,
+     760,
+     762,
+     765,
+     770,
+     775,
+     778,
+     787,
+     790,
+     793,
+     796,
+     798
+    ]
+   },
+   {
+    "commit": "b8b2f8aa47",
+    "title": "Add a \"cpNNN-none-any\" tag (#541)",
+    "lines": [
+     1171,
+     1172,
+     1173,
+     1175,
+     1176
+    ]
+   }
+  ],
+  "answer": "I refactored `src/packaging/tags.py` (98 lines added, 145 removed). **I haven't run the tests, mypy or ruff**, because running Python needed approval I didn't have. \"Same behaviour\" rests on my reading of the code, so please run `pytest tests/test_tags.py` before merging.\n\n**What changed**\n- **Stable ABI:** `_abi3_applies` and `_abi3t_applies` could never both be true, so they're now one `_stable_abi()` that returns `abi3`, `abi3t` or `None`. This removes the paired flags and branches in `cpython_tags`.\n- **CPython ABI flags:** moved debug detection and the pre-3.8 flags out of `_cpython_abis` into `_is_debug_build()` and `_legacy_abi_flags()`.\n- **macOS:** added `_mac_release_platforms()` to replace the repeated tag-building loops.\n- **iOS, tvOS, watchOS and visionOS:** three loops and a format template are now one nested loop.\n- **Version parsing:** the three copies are now `_parse_apple_version()`.\n- **Unpickling:** `Tag.__setstate__` uses one `_restore()` helper for both pickle formats.\n- **Small cleanups:** simpler logic in `sys_tags` and `_linux_platforms`, and no more `try/except` for removing ABIs.\n\nThe public API and docstrings are unchanged, and I kept the private names and signatures that the tests patch.\n\n**One edge-case difference:** if you pass an Apple mobile platform function a negative minor version, such as `ios_platforms((13, -1), ...)`, it no longer yields a tag ending in `_13_-1_...`. Real OS versions aren't affected.\n\nI left `parse_tag`, `_generic_abi`, `_mac_binary_formats` and the tag selector alone. They're already readable, and the selector was recently tuned for speed."
+ },
+ {
+  "project": "packaging",
+  "file": "src/packaging/requirements.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [
+   {
+    "commit": "a03bde12d5",
+    "title": "fix: Requirement pickle handle inner prereleases (#1462)",
+    "lines": [
+     237,
+     238,
+     244,
+     251,
+     252,
+     253,
+     267,
+     270,
+     271,
+     274,
+     275,
+     276
+    ]
+   },
+   {
+    "commit": "5c163f5382",
+    "title": "fix: preserve Requirement specifier prereleases across pickle (#1206)",
+    "lines": [
+     241,
+     242,
+     243,
+     245,
+     246,
+     263,
+     277,
+     278,
+     279,
+     280,
+     281
+    ]
+   },
+   {
+    "commit": "305a0ed6c4",
+    "title": "Parse markers inline when parsing requirements",
+    "lines": [
+     162,
+     163,
+     164
+    ]
+   }
+  ],
+  "answer": "I refactored `src/packaging/requirements.py`, but **I couldn't run the tests**: running them needed approval that I didn't have. I checked that behaviour is unchanged only by reading the diff, so please run this before merging:\n\n```\npython -m pytest tests/test_requirements.py tests/test_dependency_groups.py tests/test_metadata.py\n```\n\nA type check and lint are worth running too, as I didn't run those either.\n\n**What changed**\n- **Unpickling:** this was the hardest part to follow. `__setstate__` now handles the old dict format first, then hands the string and tuple formats to a new `_from_state` method. That replaces the three variables that were set in one branch and used much later.\n- **String formatting:** I merged `_iter_parts` into `__str__`, its only caller. The two separate marker checks for the space after a URL are now one.\n- **Marker construction:** `__init__` now uses the existing `Marker._from_markers` instead of setting `Marker`'s private fields by hand.\n- **Repeated logic:** two small helpers, `_canonical_extras` (used by `__eq__` and `__hash__`) and `_is_optional_bool` (used when unpickling).\n\nThe public API, pickle formats and error messages should all be as before.\n\nThe file is about the same length, so the gain is in readability rather than size. I left `__replace__`, the equality shortcuts that skip unnecessary normalization, and the old `TODO` comments as they were."
+ },
+ {
+  "project": "packaging",
+  "file": "src/packaging/metadata.py",
+  "new_failures": [],
+  "lines_from_commits_with_a_reason": [
+   {
+    "commit": "458b0ae53e",
+    "title": "fix(metadata): don't rewrite user values containing '{field}' in errors (#1327)",
+    "lines": [
+     635,
+     641,
+     648,
+     653,
+     731,
+     741,
+     754,
+     764,
+     772,
+     777,
+     785,
+     789,
+     790,
+     802,
+     807,
+     812
+    ]
+   }
+  ],
+  "answer": "I refactored `src/packaging/metadata.py`, but **I haven't run any tests, type checks or linting**, because running Python needed approval in this session. \"Behaviour unchanged\" rests only on my reading of the code. Please run these before merging:\n\n```\npython -m pytest tests/test_metadata.py\nmypy src/packaging/metadata.py\nruff check src/packaging/metadata.py\n```\n\n**What changed**\n- **`parse_email`:** the long loop body is now three helpers: `_decode_header_values` (encoding), `_convert_email_values` (per-field conversion) and `_add_payload_description` (message body).\n- **Validation:** `from_raw` now calls `_validate_all`, and the metadata version check is in `_check_field_allowed`. This replaces the nested `try` blocks and repeated `continue`s.\n- **Error messages:** `_invalid_value` and `_check_present` replace the repeated message formatting.\n- **License files:** the path rules are now in `_license_file_problem`.\n- **Writing:** `_write_metadata` first builds the list of header values, then writes them in one place.\n- **Version list:** `_VALID_METADATA_VERSIONS` is now derived from `_MetadataVersion`, so you no longer have to keep two lists in sync.\n\nThe public API, the field declarations and their docstrings, and the error message text are unchanged, as are the private names the tests use. The one difference I know of is that errors for unrecognized or too-new fields now carry a traceback, because they are raised and then collected.\n\nThe file is only about 20 lines shorter; the gain is mainly smaller functions. Splitting it into separate parsing and validation modules would be a bigger step, which I didn't take."
+ }
+]

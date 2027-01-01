@@ -42,6 +42,31 @@ table above belongs to the version before the fix.
 **The limit for interruptions was missed.** The fix was locked first, and then 100 past commits each from cattrs, pluggy, Rich and Arrow were replayed with both versions. Of 407 edits that took
 code away, 46 (11.3%) would be held, against 42 (10.3%) before. So both are over the 10% that the older version met on other projects. The rule was not changed after that.
 
+### What changed since
+
+The next version shows the uses with every hold, tells Python names apart with [Jedi](https://github.com/davidhalter/jedi), shows further functions and changed definitions without holding them, and looks
+for uses at `git commit` too. It was locked first as well.
+
+| | Before | After |
+|---|---|---|
+| The same 40 deletions, asked again: broken | 1 | 0 |
+| Answers that give the exact place of a use, as file and line | 9 | 18 |
+| Answers that name the commit behind the code | 23 | 25 |
+| 822 past edits that took code away, in boltons, Mistune, itsdangerous and pydantic-settings: held | 88 (10.7%) | 86 (10.5%) |
+| The same edits: told, but not held | 40 | 98 |
+| 20 clean-ups, run twice: goes ahead | 14, then 11 of the 16 that finished | 10, then 12 |
+| "Delete it anyway": deleted | 8 of 8 | 8 of 8 |
+
+The 40 deletions were known by now, so 1 against 0 shows only that nothing got worse. Neither hold that disappeared was needed: an unused copy of a function, and one that only documentation mentioned.
+On the 16 clean-ups that finished in all four runs, 11 and 11 were made before, 8 and 9 after. That could be chance, or a little too much caution.
+
+### Ordinary refactoring
+
+People also complain about code that disappears while an AI does something else. So Claude Sonnet was asked to refactor 12 whole files from click, Jinja, marshmallow and packaging, "keep the behaviour the same",
+without the tool. The matching test files passed before and after in all 12. In 10 of them, Claude had removed or rewritten lines from a commit with a recorded reason, so a report of such lines would have
+raised 10 alarms, and the tests showed no damage behind any of them. That is why this tool has no such report. Twelve files in well-tested projects can't rule out a rarer problem. The answers are in
+[`answers/refactors.json`](../answers/refactors.json).
+
 ### The earlier version
 
 It only looked at history. On 35 blocks from click, Jinja, marshmallow and packaging, picked in the same way, 30 broke without it and 13 with it. None of the 21 it held broke anything.
