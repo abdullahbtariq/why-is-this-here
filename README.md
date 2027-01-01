@@ -12,11 +12,11 @@ screen recording, and the AI deleting the lines at the start is made up to tell 
 
 ## What it does
 
+- **Explains a line.** `git blame` names the last commit to touch a line, which may only have reformatted or moved it. This tool follows
+  the line back through clean-ups, renames and moves, and reads the pull request behind it. One command in the terminal does it, without an AI.
 - **Warns before code that matters is deleted.** When Claude Code is about to delete lines that came from a bug fix, or that came with their own
   tests, the edit is held once and Claude is shown what the lines were for, and what still uses the code. If history has no answer, the uses alone are enough to hold it. Asked to
   remove 40 random pieces of working code, Claude broke something 34 times without this tool and once with it.
-- **Explains a line.** `git blame` names the last commit to touch a line, which may only have reformatted or moved it. This tool follows
-  the line back through clean-ups, renames and moves, and reads the pull request behind it.
 - **Finds the commit behind a question.** It searches messages, changed code and saved GitHub issues, by words and by meaning, also from the terminal.
 - **Gives its best answer when nobody wrote the reason down.** It gathers clues, and every answer says whether the reason is
   recorded, worked out (with strong, some or weak evidence) or unknown.
@@ -71,10 +71,12 @@ The full tests, including the ideas that failed, are in [docs/results.md](docs/r
 | Claude is asked to make 20 clean-ups that maintainers made: it goes ahead | 19 | 14 |
 | The user says "I know what it's for, delete it anyway": it's deleted | | 16 of 16 |
 | Past edits that took code away and would have been held | | 86 of 822 |
+| Claude is asked why a line is here, where `git blame` names the wrong commit: it gives the recorded reason | 32 of 40 | 35 of 40 |
 | Claude finds the right commit for an everyday question, first try | 41 of 50 | 43 of 50 |
 
-**So the warning is the reason to install this.** For finding commits, Claude with plain git does about as well (the difference could be chance) and
-needs fewer steps: 5 on average, against 9. The search helps people in the terminal, and assistants that can't run git.
+**Claude with plain git explains code about as well.** The last two rows are ties: differences that small could be chance, and Claude needed fewer steps
+without the tool. So the tool doesn't make Claude better at explaining code. What it adds is the same history in the terminal without an AI, for assistants
+that can't run git, and, before a deletion, without anyone having to ask.
 
 **What these numbers don't show:**
 

@@ -100,6 +100,28 @@ A search test counts 10 guesses. In real use, Claude searches several times, ope
 **That is a tie.** The tool got 3 right that git missed, and the other way round once (p = 0.6). These projects have good changelogs that name the issue, which plain
 Claude can read. Whether the tool does better on a project without one wasn't tested. Repeat it with `python finding.py ask`, `git` and `score`.
 
+## Explaining a line, with and without the tool
+
+The question in this project's name was tested last, and it should have been first. `git blame` names the wrong commit for all 40 lines, which were picked at random from SQLAlchemy, urllib3, Werkzeug, Jinja and
+WTForms. The right commit was found without this tool. Claude Sonnet could use git and read every file on both sides. Claude Opus judged the answers without being told which side wrote them. The lines and rules
+were [locked in a commit](https://github.com/abdullahbtariq/why-is-this-here/commit/fbb9bf4) before the first scored question. The tool had to win on the first row, with p below 0.05.
+
+| | Without the tool | With it | p |
+|---|---|---|---|
+| **"Why is line 41 of urls.py here?": gives the recorded reason** | **32 of 40** | **35 of 40** | **0.38** |
+| The same question: names the commit that wrote the line | 30 | 37 | 0.016 |
+| The same question: wrong about where the line comes from, or says that no reason was written down | 6 | 4 | 0.63 |
+| A longer question that asks for the source: gives the recorded reason | 32 | 34 | 0.5 |
+| The longer question: names the commit that wrote the line | 35 | 36 | 1 |
+| The longer question: wrong about where the line comes from, or says that no reason was written down | 3 | 8 | 0.13 |
+| Steps, short and longer question | 4.7 and 5.8 | 7.5 and 7.3 | |
+
+**That's a tie.** Claude usually noticed by itself that blame had stopped at a clean-up, and looked further back. With the tool it named the original commit more often on the short question, but that was one of several
+side results, and the advantage was gone once the question asked for the source. On the longer question, the tool's answers were wrong about the origin more often, which could also be chance.
+
+Well-known projects with good commit messages suit plain Claude. Private code and weaker models weren't tested. Repeat it with `python explaining.py`. The answers and verdicts are in
+[`answers/explaining-short.json`](../answers/explaining-short.json) and [`answers/explaining-long.json`](../answers/explaining-long.json).
+
 ## The built-in search model
 
 The tables below used models that run in Ollama. The built-in one was chosen on Flask, Requests, coverage.py and Scrapy and then scored once on the same
