@@ -53,6 +53,7 @@ def test_removing_a_fix_is_held_once_per_session(repo):
     assert "Fix double charge (#12)" in held["permissionDecisionReason"] and "<outside-text" in held["permissionDecisionReason"]
     assert edit(repo, CHECK, "    send") is None  # Claude decided to go on
     assert edit(repo, CHECK, "    send", session="another")
+    assert edit(repo, CHECK, "    # removed\n    send", session="with a comment")["permissionDecisionReason"].count("Fix double charge")
 
 
 @pytest.mark.parametrize("old, new", [
@@ -138,6 +139,30 @@ def test_deleting_from_code_that_is_still_used_is_held_once(repo):
     assert edit(repo, "self.open = True", "self.open = False", "new", "shop.py") is None  # ordinary work
     (repo / "shop.py").write_text("class Shop:\n    size = 1\n    name = ''\n")
     assert edit(repo, "    size = 1\n", "", "new", "shop.py") is None  # written just now
+
+
+@pytest.mark.parametrize("file, text, old, new, held", [
+    ("a.py", "def area(w):\n    check(w)\n    return w\n", "    check(w)\n", "    # removed\n", True),
+    ("a.py", "def area(w):\n    check(w)\n    return w\n", "    check(w)\n", "    pass\n", True),
+    ("a.py", "def area(w):\n    check(w)\n    return w\n", "    check(w)\n", "    test(w)\n", False),
+    ("a.py", "import os\narea = 30\n", "area = 30\n", "", True),
+    ("a.py", "@cached(\n    size=3,\n)\ndef area(w):\n    return w\n", "@cached(\n    size=3,\n)\n", "", True),
+    ("a.js", "export const area = (w) => {\n  check(w);\n  return w;\n};\n", "  check(w);\n", "", True),
+])
+def test_what_counts_as_deleting_used_code(repo, file, text, old, new, held):
+    commit(repo, "More", {file: text, "b.py": "# area is handy\n"})
+    assert edit(repo, old, new, "first", file) is None  # only a comment mentions it
+    commit(repo, "Use it", {"b.py": "print(area)\n"})
+    assert bool(edit(repo, old, new, file=file)) == held
+
+
+def test_the_same_file_name_in_two_repos(repo, tmp_path):
+    other = tmp_path / "other"
+    other.mkdir()
+    git(other, "init", "-q")
+    for folder in (repo, other):
+        commit(folder, "Add", {"a.py": "def area(w):\n    check(w)\n    return w\n", "b.py": "print(area)\n"})
+        assert edit(folder, "    check(w)\n", "", file="a.py")
 
 
 def test_rewriting_a_fix_is_told_and_deleting_it_later_is_still_held(repo):

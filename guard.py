@@ -81,9 +81,9 @@ def weight(repo: Path, c: why.Commit) -> int:
 
 
 def only_deletes(old: str, new: str) -> bool:
-    """Whether a change adds nothing at all. Ordinary edits rarely do that, "please remove this" always does."""
+    """Whether a change adds no code. Ordinary edits rarely do that, "please remove this" always does."""
     before, after = (Counter(line.strip() for line in text.splitlines() if line.strip()) for text in (old, new))
-    return not after - before
+    return all(COMMENT.match(line) or line in ("pass", "...") for line in after - before)  # "# removed" is still a deletion
 
 
 def its_tests(repo: Path, c: why.Commit) -> list[str]:
@@ -116,7 +116,7 @@ def reasons(repo: Path, file: str, lines: dict[int, bool], rev: str = "", pure: 
         for commit, numbers in zip(pool.map(origin, biggest), biggest):
             tested = pure and not TEST_FILE.search(file) and commit and its_tests(repo, commit)
             if commit and (strength := 2 if tested else weight(repo, commit)):
-                strength -= not any(lines[n] for n in numbers)
+                strength -= not (pure or any(lines[n] for n in numbers))
                 before = found.get(commit.sha, (0, commit, []))
                 found[commit.sha] = (max(strength, before[0]), commit, before[2] + numbers)
     return sorted((x for x in found.values() if x[0]), key=lambda x: (-x[0], -len(x[2])))[:MAX_COMMITS]
@@ -194,12 +194,13 @@ def hook(event: dict) -> dict | None:
             used = still_used(repo, file, text, lost)
     memory = seen_before(event.get("session_id", ""))
     seen = json.loads(memory.read_text()) if memory.exists() else {}
+    place = (repo / file).as_posix()  # not just the file, as a session can work on two repos
     changes = [(f, new) for f, found in changes if (new := [x for x in found if seen.get(x[1].sha, 0) < x[0]])]
-    if used and file in seen:  # once per file, or a clean-up of many functions would be held at each of them
+    if used and place in seen:  # once per file, or a clean-up of many functions would be held at each of them
         used = None
     if not changes and not used:
         return None
-    memory.write_text(json.dumps(seen | {c.sha: strength for _, found in changes for strength, c, _ in found} | ({file: 2} if used else {})))
+    memory.write_text(json.dumps(seen | {c.sha: strength for _, found in changes for strength, c, _ in found} | ({place: 2} if used else {})))
     evidence = why.quoted("\n\n".join([describe(repo, f, found) for f, found in changes[:MAX_COMMITS]] + ([used] if used else [])), secrets.token_hex(8))
     if used:
         return {"permissionDecision": "deny", "permissionDecisionReason": (

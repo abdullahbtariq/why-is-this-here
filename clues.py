@@ -5,9 +5,10 @@ import re
 from pathlib import Path
 
 import why
-from guard import TEST_FILE, TEST_START
+from guard import COMMENT, TEST_FILE, TEST_START
 
 DEFINES = re.compile(r"\s*(?:[\w@(){}<>&:*]+ +)*?(?:def|class|func|fn|function|module|interface|struct|trait|impl)\b\s*(?:\([^)]*\)\s*)?(?:self\.)?(\w+)")
+VALUE = re.compile(r"(?:export +)?(?:(?:const|let|var) +)?(\w+)(?:\s*:[^=]+)?\s*=(?!=)")  # LIMIT = 30, or const area = (w, h) => {
 SHOWN = 6  # of each kind
 COMMON = 40  # a name used more often than this says nothing about one line
 NEAR = 60  # days between a commit and its author's others
@@ -74,7 +75,11 @@ def neighbours(repo: Path, c: why.Commit, file: str) -> str:
 
 
 def enclosing(code: list[str], line: int) -> str:
-    """The name of the function or class a line is in, or that it starts."""
+    """The name of the function or class a line is in, or of what the line itself defines or decorates."""
+    if code[line - 1].lstrip().startswith("@"):
+        line = next((n for n in range(line, min(line + 10, len(code) + 1)) if DEFINES.match(code[n - 1])), line)
+    if (value := VALUE.match(code[line - 1])) and not value[1].startswith("__"):
+        return value[1]
     indent = len(code[line - 1]) - len(code[line - 1].lstrip())
     for n in range(line, 0, -1):
         text = code[n - 1]
@@ -82,13 +87,15 @@ def enclosing(code: list[str], line: int) -> str:
         if text.strip() and (n == line or depth < indent) and not text.lstrip().startswith(")"):  # that ends a long list of parameters
             if (found := DEFINES.match(text)) and not found[1].startswith("__"):  # nobody calls __init__ by its name, so its class says more
                 return found[1]
+            if "=>" in text and (arrow := VALUE.match(text.lstrip())):
+                return arrow[1]
             indent = min(indent, depth)
     return ""
 
 
 def uses(repo: Path, name: str) -> tuple[list[tuple[str, int, str]], list[tuple[str, int, str]]]:
-    """Where the code and its tests mention a function or class, apart from its definition."""
-    found = [p for p in places(repo, name) if not ((d := DEFINES.match(p[2])) and d[1] == name)]
+    """Where the code and its tests mention a name, apart from its definition and comments."""
+    found = [p for p in places(repo, name) if not COMMENT.match(p[2]) and name not in [d[1] for d in (DEFINES.match(p[2]), VALUE.match(p[2])) if d]]
     return [p for p in found if not TEST_FILE.search(p[0])], [p for p in found if TEST_FILE.search(p[0])]
 
 

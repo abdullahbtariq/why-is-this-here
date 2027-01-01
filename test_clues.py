@@ -45,7 +45,8 @@ def test_clues_in_other_languages():
     for line, name in [("func (s *Server) Close() error {", "Close"), ("  pub fn open(path: &str) {", "open"), ("export async function load() {", "load"),
                        ("  def self.call(x)", "call"), ("class Order:", "Order")]:
         assert clues.enclosing([line, "      work()"], 2) == name
-    assert clues.enclosing(["x = 1"], 1) == ""
+    assert clues.enclosing(["x = 1"], 1) == "x"
+    assert clues.enclosing(["x(1)"], 1) == ""
 
 
 def pytest_on(repo, *files, target="pay.py:5-6", sure=True):
