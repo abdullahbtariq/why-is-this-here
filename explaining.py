@@ -17,6 +17,7 @@ Rules, fixed before the first scored question:
 """
 
 import sys
+import threading
 import json
 import re
 import time
@@ -59,7 +60,15 @@ Reply with JSON only: {{"reason": "yes|partly|no", "wrong_origin": true|false, "
 mode, out = sys.argv[1], Path(sys.argv[2])
 t0 = time.time()
 R = json.loads(out.read_text("utf8")) if out.exists() else {}
-save = lambda: out.write_text(json.dumps(R, indent=1, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")
+LOCK = threading.Lock()
+
+
+def save(k, v):
+    with LOCK:
+        R[k] = v
+        out.write_text(json.dumps(R, indent=1, ensure_ascii=False) + "\n", encoding="utf8", newline="\n")
+
+
 if mode == "ask":
     C = json.loads((W / "answers/explaining-lines.json").read_text("utf8"))
     limit = float(sys.argv[3])
@@ -83,8 +92,7 @@ if mode == "ask":
         except why.WhyError as e:
             print(k, "failed", str(e)[:150], flush=True)
             return
-        R[k] = {**c, "arm": arm, "answer": d["result"], "turns": d.get("num_turns"), "ms": d.get("duration_ms")}
-        save()
+        save(k, {**c, "arm": arm, "answer": d["result"], "turns": d.get("num_turns"), "ms": d.get("duration_ms")})
         print(k, d.get("num_turns"), flush=True)
 
     jobs = [(c, a) for c in C for a in ("plain", "tool")]
@@ -111,8 +119,7 @@ if mode == "judge":
         )
         try:
             d = answers.call(JUDGE.format(**c | {"answer": a}, evidence=ev), "opus", S)
-            R[k]["verdict"] = json.loads(re.search(r"\{.*\}", d["result"], re.S)[0])
-            save()
+            save(k, c | {"verdict": json.loads(re.search(r"\{.*\}", d["result"], re.S)[0])})
         except Exception as e:
             print(k, repr(e)[:150], flush=True)
 
