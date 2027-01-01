@@ -56,7 +56,7 @@ def test_removing_a_fix_is_held_once_per_session(repo):
 
 
 @pytest.mark.parametrize("old, new", [
-    ("    send(order)\n", ""),  # not from a fix
+    ("    send(order)\n", "    post(order)\n"),  # not from a fix, and not only deleted
     ("    if order.paid:\n", "    if  order.paid :\n"),  # layout only
     ("    if order.paid:\n", "    if order.paid or order.free:\n"),  # extended
     (CHECK, "    # early exit\n" + CHECK),
@@ -123,9 +123,21 @@ def test_a_big_or_cosmetic_commit_with_tests_is_not_held(repo):
     lines = "    log(order)\n"
     many = {f"part{n}.py": "x = 1\n" for n in range(guard.SMALL)}
     commit(repo, "Add logging everywhere", {"pay.py": FIXED + lines, "tests/test_log.py": "def test_log():\n    pass\n", **many})
-    assert edit(repo, lines, "") is None
+    assert "came with" not in edit(repo, lines, "")["permissionDecisionReason"]  # only because `pay` is in use
     commit(repo, "Add type annotations", {"pay.py": FIXED + lines + "    note: str = order.id\n", "tests/test_log.py": "x: int = 1\n"})
     assert edit(repo, "    note: str = order.id\n", "") is None
+
+
+def test_deleting_from_code_that_is_still_used_is_held_once(repo):
+    commit(repo, "More", {"shop.py": "class Shop:\n    def __init__(\n        self, name\n    ):\n        self.name = name\n        self.open = True\n"})
+    assert edit(repo, "        self.open = True\n", "", file="shop.py") is None  # nothing uses it
+    commit(repo, "Use it", {"main.py": "from shop import Shop\nprint(Shop('a').open)\n"})
+    held = edit(repo, "        self.open = True\n", "", file="shop.py")
+    assert held["permissionDecision"] == "deny" and "main.py:2  print(Shop('a').open)" in held["permissionDecisionReason"]
+    assert edit(repo, "        self.open = True\n", "", file="shop.py") is None
+    assert edit(repo, "self.open = True", "self.open = False", "new", "shop.py") is None  # ordinary work
+    (repo / "shop.py").write_text("class Shop:\n    size = 1\n    name = ''\n")
+    assert edit(repo, "    size = 1\n", "", "new", "shop.py") is None  # written just now
 
 
 def test_rewriting_a_fix_is_told_and_deleting_it_later_is_still_held(repo):

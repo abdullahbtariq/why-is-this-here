@@ -1,7 +1,9 @@
 """Speak up when an edit is about to remove code that was added for a recorded reason.
 
 `hook` is called by Claude Code before each edit. If the edit deletes lines that came from a fix, or only deletes and the lines came
-with their own tests, the edit is held back once and Claude is told what the lines were for. Making the same edit again goes through: the point is that nobody removes them unknowingly.
+with their own tests, the edit is held back once and Claude is told what the lines were for. If history gives no such reason, an edit that
+only deletes is held once too when the function or class around the lines is still in use, and Claude is shown where. Making the same edit
+again goes through: the point is that nobody removes them unknowingly.
 If a fix is only rewritten, or the deleted lines came from a commit that explains itself without being a fix, Claude is told but
 not held back. Rewriting anything else is ordinary work and passes in silence.
 `check` does the same for a whole diff, so it also works before a commit, in CI, and without any AI.
@@ -145,35 +147,66 @@ def seen_before(session: str) -> Path:
     return Path(tempfile.gettempdir()) / f"why-{hashlib.sha256(session.encode()).hexdigest()[:20]}.json"
 
 
-def in_edit(tool: str, args: dict, folder: str) -> list[tuple[str, list[tuple[int, why.Commit, list[int]]]]]:
-    """The reasons behind the code that one tool call takes away, by file."""
-    if tool in ("Bash", "PowerShell"):
-        # Files can also be changed from the shell. That can't be foreseen, so it is caught when the change is committed.
-        return check(why.repo_root(Path(folder)), "HEAD") if COMMITS.search(args["command"]) else []
+def removed(tool: str, args: dict) -> tuple[Path, str, str, dict[int, bool], bool] | None:
+    """What an edit takes away: the repo, the file, its text before, the lost lines, and whether the edit only deletes."""
     path = Path(args["file_path"]).resolve()
     if tool not in ("Edit", "Write") or path.suffix not in CODE or not path.is_file():
-        return []
+        return None
     text = path.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
     new = after_edit(text, tool, args)
     if new is None or not (lost := lost_lines(text, new)):
-        return []
+        return None
     repo = why.repo_root(path.parent)
-    file = path.relative_to(repo.resolve()).as_posix()
-    found = reasons(repo, file, that_matter(file, text, lost), pure=only_deletes(text, new))
-    return [(file, found)] if found else []
+    return repo, path.relative_to(repo.resolve()).as_posix(), text, lost, only_deletes(text, new)
+
+
+def still_used(repo: Path, file: str, text: str, lost: dict[int, bool]) -> str | None:
+    """Where the function or class that is deleted, or that the deleted lines are in, is used. None if it isn't, or if the lines are new."""
+    import clues  # which needs this module too
+    code = text.split("\n")
+    line = next((n for n in sorted(lost) if clues.DEFINES.match(code[n - 1])), min(lost))
+    if TEST_FILE.search(file) or not (name := clues.enclosing(code, line)):
+        return None
+    used_by, tested_by = clues.uses(repo, name)
+    if not used_by + tested_by or why.git(repo, *why.BLAME, "-L", f"{line},{line}", "--", file).startswith("0" * 40):
+        return None
+    return "\n".join([f"{file}, line {line}, in `{name}`"] + [f"{title}:\n{clues.listed(found)}" for title, found in (
+        ("Used here", used_by), ("Tests that mention it", tested_by)) if found])
 
 
 def hook(event: dict) -> dict | None:
     """The answer to a PreToolUse event of Claude Code. None lets the edit through without a word."""
-    changes = in_edit(event["tool_name"], event["tool_input"], event.get("cwd", "."))
+    tool, args, folder = event["tool_name"], event["tool_input"], event.get("cwd", ".")
+    file, used = "", None
+    if tool in ("Bash", "PowerShell"):
+        # Files can also be changed from the shell. That can't be foreseen, so it is caught when the change is committed.
+        if not COMMITS.search(args["command"]):
+            return None
+        repo = why.repo_root(Path(folder))
+        changes = check(repo, "HEAD")
+    else:
+        if not (edit := removed(tool, args)):
+            return None
+        repo, file, text, lost, pure = edit
+        found = reasons(repo, file, that_matter(file, text, lost), pure=pure)
+        changes = [(file, found)] if found else []
+        if pure and not any(strength == 2 for strength, *_ in found):
+            used = still_used(repo, file, text, lost)
     memory = seen_before(event.get("session_id", ""))
-    seen = json.loads(memory.read_text()) if changes and memory.exists() else {}
-    changes = [(file, new) for file, found in changes if (new := [x for x in found if seen.get(x[1].sha, 0) < x[0]])]
-    if not changes:
+    seen = json.loads(memory.read_text()) if memory.exists() else {}
+    changes = [(f, new) for f, found in changes if (new := [x for x in found if seen.get(x[1].sha, 0) < x[0]])]
+    if used and file in seen:  # once per file, or a clean-up of many functions would be held at each of them
+        used = None
+    if not changes and not used:
         return None
-    memory.write_text(json.dumps(seen | {c.sha: strength for _, found in changes for strength, c, _ in found}))
-    repo = why.repo_root(Path(event["tool_input"].get("file_path", event.get("cwd", ".") + "/x")).resolve().parent)
-    evidence = why.quoted("\n\n".join(describe(repo, file, found) for file, found in changes[:MAX_COMMITS]), secrets.token_hex(8))
+    memory.write_text(json.dumps(seen | {c.sha: strength for _, found in changes for strength, c, _ in found} | ({file: 2} if used else {})))
+    evidence = why.quoted("\n\n".join([describe(repo, f, found) for f, found in changes[:MAX_COMMITS]] + ([used] if used else [])), secrets.token_hex(8))
+    if used:
+        return {"permissionDecision": "deny", "permissionDecisionReason": (
+            f"Held once by why-is-this-here. Git history gives no clear reason for this code, but what it is part of is still in use:\n\n{evidence}\n\n"
+            "Look at those places and check what they would do without these lines. If something would stop working, keep what the code does, or find "
+            "another way. If nothing would, or if the user has already said they know about it, do the same again: it won't be held a second time. In "
+            "your answer, tell the user what still depends on this code and what you did about it.")}
     if any(strength == 2 for _, found in changes for strength, *_ in found):
         return {"permissionDecision": "deny", "permissionDecisionReason": (
             f"Held once by why-is-this-here. This removes code that was added to fix something, or that came with its own tests:\n\n{evidence}\n\n"

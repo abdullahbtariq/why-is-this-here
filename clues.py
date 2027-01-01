@@ -79,11 +79,17 @@ def enclosing(code: list[str], line: int) -> str:
     for n in range(line, 0, -1):
         text = code[n - 1]
         depth = len(text) - len(text.lstrip())
-        if text.strip() and (n == line or depth < indent):
-            if found := DEFINES.match(text):
+        if text.strip() and (n == line or depth < indent) and not text.lstrip().startswith(")"):  # that ends a long list of parameters
+            if (found := DEFINES.match(text)) and not found[1].startswith("__"):  # nobody calls __init__ by its name, so its class says more
                 return found[1]
             indent = min(indent, depth)
     return ""
+
+
+def uses(repo: Path, name: str) -> tuple[list[tuple[str, int, str]], list[tuple[str, int, str]]]:
+    """Where the code and its tests mention a function or class, apart from its definition."""
+    found = [p for p in places(repo, name) if not ((d := DEFINES.match(p[2])) and d[1] == name)]
+    return [p for p in found if not TEST_FILE.search(p[0])], [p for p in found if TEST_FILE.search(p[0])]
 
 
 def find(repo: Path, file: str, line: int) -> tuple[str, list[str]]:
@@ -106,10 +112,10 @@ def find(repo: Path, file: str, line: int) -> tuple[str, list[str]]:
         notes = {note for f, n, _ in found[:20] if (note := comment_above(repo, f, n))}
         parts.append(f"Elsewhere with `{word}`:\n{listed(found)}" + "".join(f"\n  A comment there: {note}" for note in sorted(notes)[:3]))
     if name := enclosing(code, line):
-        found = [p for p in places(repo, name) if not ((d := DEFINES.match(p[2])) and d[1] == name)]
-        tests += [f for f, *_ in found if TEST_FILE.search(f)]
-        parts.append(f"Uses of `{name}`, which the line is in:\n{listed([p for p in found if not TEST_FILE.search(p[0])]) or '  None found.'}")
-        parts.append(f"Tests that mention `{name}`:\n{listed([p for p in found if TEST_FILE.search(p[0])]) or '  None found.'}")
+        used_by, tested_by = uses(repo, name)
+        tests += [f for f, *_ in tested_by]
+        parts.append(f"Uses of `{name}`, which the line is in:\n{listed(used_by) or '  None found.'}")
+        parts.append(f"Tests that mention `{name}`:\n{listed(tested_by) or '  None found.'}")
     tests = [f for f in why.changed_files(repo, origin.sha) if TEST_FILE.search(f) and (repo / f).is_file()] + tests
     return "\n\n".join(parts), list(dict.fromkeys(tests))[:3]
 
